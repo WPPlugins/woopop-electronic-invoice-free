@@ -67,7 +67,7 @@ class JsonProductList
     public $postType;
 
     /**
-     * JsonList constructor.
+     * JsonProductList constructor.
      *
      * @param Endpoints $endpoint
      */
