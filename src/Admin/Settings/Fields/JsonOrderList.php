@@ -1,6 +1,6 @@
 <?php
 /**
- * JsonOrderList.php
+ * JsonList.php
  *
  * @since      1.0.0
  * @package    WcElectronInvoiceFree\Admin\Settings\Fields
@@ -67,7 +67,7 @@ final class JsonOrderList
     public $postType;
 
     /**
-     * JsonOrderList constructor.
+     * JsonList constructor.
      *
      * @param Endpoints $endpoint
      */

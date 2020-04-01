@@ -52,7 +52,7 @@ class Radio extends Text
     private $allowHtml = array();
 
     /**
-     * Radio constructor.
+     * Checkbox constructor.
      *
      * @since 1.0.0
      *
@@ -175,7 +175,7 @@ class Radio extends Text
          * @since 1.0.0
          *
          * @param string $output The output of the input type.
-         * @param Radio The instance class
+         * @param KeyField The instance class
          */
         $output = apply_filters('wc_el_inv-input_radio_output', $output, $this);
 

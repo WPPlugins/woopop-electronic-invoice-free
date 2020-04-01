@@ -79,7 +79,7 @@ class Text
     private $allowHtml = array();
 
     /**
-     * Text constructor.
+     * KeyField constructor.
      *
      * @since 1.0.0
      *
@@ -212,7 +212,7 @@ class Text
          * @since 1.0.0
          *
          * @param string $output The output of the input type.
-         * @param Text The instance class
+         * @param KeyField The instance class
          */
         $output = apply_filters('wc_el_inv-input_text_output', $output, $this);
 
