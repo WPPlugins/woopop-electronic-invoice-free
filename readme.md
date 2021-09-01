@@ -2,8 +2,8 @@
 * **Contributors:** Picaland
 * **Tags:** piva, codice fiscale, codice univoco, fattura pdf, fattura elettronica, fattura xml, woocommerce
 * **Requires at least:** 4.6
-* **Tested up to:** 5.7
-* **Stable tag:** 1.3.1
+* **Tested up to:** 5.8
+* **Stable tag:** 1.3.2
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -46,7 +46,7 @@ In questa vengono visulizzati tutti gli ordini in lavorazione / completati con t
 E molto altro ancora...
 
 ### Tested up to/Testato fino alle versioni:
-* WooCommerce v. 5.2.x
+* WooCommerce v. 5.6.x
 
 ## Links
 
@@ -65,6 +65,11 @@ Questa sezione descrive come installare il plugin e farlo funzionare.
 * **WordPress** >= 4.6
 
 ## Changelog
+
+== 1.3.2 - 01/09/2021 ==
+
+* Add: support for WooCommerce 5.6.x
+* Add: support for WordPress 5.8.x
 
 == 1.3.1 - 12/05/2021 ==
 
