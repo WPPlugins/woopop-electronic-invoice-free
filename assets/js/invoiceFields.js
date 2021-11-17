@@ -47,7 +47,7 @@
 
             $(invoiceType).select2(
                 {
-                    minimumResultsForSearch: Infinity
+                    minimumResultsForSearch: 3
                 }
             );
 
@@ -62,7 +62,7 @@
 
             $(choiceType).select2(
                 {
-                    minimumResultsForSearch: Infinity
+                    minimumResultsForSearch: 3
                 }
             );
         }
