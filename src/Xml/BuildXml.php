@@ -31,11 +31,8 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
 use WcElectronInvoiceFree\Cache\CacheTransient;
 use WcElectronInvoiceFree\Plugin;
-use WcElectronInvoiceFree\Utils\TimeZone;
-use WcElectronInvoiceFree\WooCommerce\Fields\TaxFields;
 
 /**
  * Class BuildXml

@@ -31,7 +31,6 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
 use WcElectronInvoiceFree\Functions as F;
 
 /**

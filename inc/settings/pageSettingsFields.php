@@ -379,40 +379,6 @@ switch ($section) {
             'field_section'  => 'setting_section_wc-checkout',
         );
         break;
-    // Json Order Tab
-    case 'setting_section_json_order' :
-        $this->sectionArgs['wc_el_inv_settings'] = array(
-            'section_id'       => 'setting_section_json_order',
-            'section_title'    => array(
-                //$icon . '%1$s' . $mode,
-                esc_html__('Json Order list', WC_EL_INV_FREE_TEXTDOMAIN),
-            ),
-            // After option form
-            'section_callback' => function () {
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\JsonOrderList(
-                    new \WcElectronInvoiceFree\EndPoint\Endpoints()
-                );
-            },
-            'section_page'     => 'wc_el_inv-options-page',
-        );
-        break;
-    // Json Product Tab
-    case 'setting_section_json_product' :
-        $this->sectionArgs['wc_el_inv_settings'] = array(
-            'section_id'       => 'setting_section_json_product',
-            'section_title'    => array(
-                //$icon . '%1$s' . $mode,
-                esc_html__('Json Product list', WC_EL_INV_FREE_TEXTDOMAIN),
-            ),
-            // After option form
-            'section_callback' => function () {
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\JsonProductList(
-                    new \WcElectronInvoiceFree\EndPoint\Endpoints()
-                );
-            },
-            'section_page'     => 'wc_el_inv-options-page',
-        );
-        break;
     // Xml Invoice Tab
     case 'setting_section_xml' :
         $this->sectionArgs['wc_el_inv_settings'] = array(
@@ -426,21 +392,6 @@ switch ($section) {
                 new \WcElectronInvoiceFree\Admin\Settings\Fields\XmlOrdersList();
             },
             'section_page'     => 'wc_el_inv-options-page',
-        );
-        break;
-    case 'setting_section_changelog' :
-        $this->sectionArgs['wc_el_inv_settings'] = array(
-            'section_id'       => 'setting_section_changelog',
-            'section_title'    => esc_html__('Changelog', WC_EL_INV_FREE_TEXTDOMAIN),
-            'section_callback' => '',
-            'section_page'     => 'wc_el_inv-options-page',
-        );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => '',
-            'field_title'    => '',
-            'field_callback' => array($page, 'changelog'),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_changelog',
         );
         break;
     default:

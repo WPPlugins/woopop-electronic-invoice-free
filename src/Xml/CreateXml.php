@@ -27,13 +27,6 @@
 
 namespace WcElectronInvoiceFree\Xml;
 
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
-use WcElectronInvoiceFree\Plugin;
-use WcElectronInvoiceFree\Utils\TimeZone;
-use WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields;
-use WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields;
-use WcElectronInvoiceFree\WooCommerce\Fields\TaxFields;
-
 /**
  * Class CreateXml
  *

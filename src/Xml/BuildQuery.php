@@ -31,7 +31,6 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Cache\CacheTransient;
 use WcElectronInvoiceFree\EndPoint\Endpoints;
 use WcElectronInvoiceFree\Functions as F;
 use WcElectronInvoiceFree\Utils\Helpers;

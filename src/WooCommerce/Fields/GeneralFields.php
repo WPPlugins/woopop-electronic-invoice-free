@@ -27,8 +27,6 @@
 
 namespace WcElectronInvoiceFree\WooCommerce\Fields;
 
-use function WcElectronInvoiceFree\Functions\filterInput;
-
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }

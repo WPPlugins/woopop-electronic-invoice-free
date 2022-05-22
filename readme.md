@@ -3,7 +3,7 @@
 * **Tags:** piva, codice fiscale, codice univoco, fattura pdf, fattura elettronica, fattura xml, woocommerce
 * **Requires at least:** 4.6
 * **Tested up to:** 5.9
-* **Stable tag:** 2.0.1
+* **Stable tag:** 2.0.2
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -72,8 +72,12 @@ Questa sezione descrive come installare il plugin e farlo funzionare.
 
 ## Changelog
 
+= 2.0.2 - 22/05/2022 =
+* Fix: optimization code
+* Fix: filterInput filter for PHP >= 8.1
+
 = 2.0.1 - 21/05/2022 =
-Fix: Error due to missing file vendor
+* Fix: Error due to missing file vendor
 
 = 2.0.0 - 20/05/2022 =
 * Dev: autoload psr-4

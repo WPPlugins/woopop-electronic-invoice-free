@@ -33,7 +33,6 @@ if (! defined('ABSPATH')) {
 
 use WcElectronInvoiceFree\Sanitize\Arrays;
 use WcElectronInvoiceFree\Sanitize\Text;
-use WcElectronInvoiceFree\Plugin;
 
 /**
  * Filter Input
@@ -51,6 +50,11 @@ use WcElectronInvoiceFree\Plugin;
  */
 function filterInput($data, $key, $filter = FILTER_DEFAULT, $options = array())
 {
+    // Support for PHP >= 8.1
+    if ((phpversion() >= 8.1) && $filter === FILTER_SANITIZE_STRING) {
+        $filter = FILTER_UNSAFE_RAW;
+    }
+
     return isset($data[$key]) ? filter_var($data[$key], $filter, $options) : false;
 }
 
