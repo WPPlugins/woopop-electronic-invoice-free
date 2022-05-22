@@ -34,31 +34,62 @@ if (! $data) {
     return false;
 }
 
-$options = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
-
+// Dompdf
+$pdfObj = \WcElectronInvoiceFree\Pdf\CreatePdf::$pdf;
+// Options init
+$options              = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
+$invoiceHtml          = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init()->getOptions('invoice_html');
+$invoiceHtmlFromQuery = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'html_to_pdf', FILTER_SANITIZE_STRING);
 // Invoice type
 $type = isset($data->invoice_type) ? $data->invoice_type : null;
-
 // File name
 $fileName = \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState() .
             \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionVatNumber() . '_' .
-            $this->progressiveFileNumber($data) . '.pdf';
-
-?>
+            $this->progressiveFileNumber($data) . '.pdf'; ?>
     <!DOCTYPE html>
     <html>
     <head>
         <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
         <title><?php echo esc_attr($fileName); ?></title>
+        <style>
+          #watermark {
+            position:         fixed;
+            top:              45%;
+            width:            100%;
+            text-align:       center;
+            opacity:          .25;
+            font-size:        100px;
+            line-height:      .6rem;
+            transform:        rotate(-45deg);
+            transform-origin: 50% 50%;
+            z-index:          -1000;
+            color:            lightgrey;
+          }
+        </style>
     </head>
     <body>
+    <?php
+    // Watermark for only IT
+    if (! empty($data->billing) &&
+        'IT' === $data->billing['country'] &&
+        'no' === apply_filters('wc_el_inv-disable_watermark', 'no')
+    ) {
+        $text          = 'shop_order_refund' === $data->order_type ?
+            esc_html__('Credit note', WC_EL_INV_FREE_TEXTDOMAIN) :
+            esc_html__('Proforma invoice', WC_EL_INV_FREE_TEXTDOMAIN);
+        $watermarkText = apply_filters('wc_el_inv-invoice_watermark', $text, $data->order_type); ?>
+        <div id="watermark">
+            <?php echo $watermarkText; ?>
+        </div>
+    <?php }
+    ?>
     <div class="doc-wrapper">
         <?php
         /**
          * PDF template before content
          */
         do_action('wc_el_inv-pdf_template_before_content') ?>
-        <div id="pdf-content">
+        <div id="pdf-content" style="max-width:1024px;margin:0 auto;">
             <!-- head -->
             <?php $this->pdfHead($data); ?>
 
@@ -67,12 +98,12 @@ $fileName = \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields::getGeneralI
                 esc_html__($this->docType($data), WC_EL_INV_FREE_TEXTDOMAIN)
             ); ?>
 
-            <?php do_action('wc_el_inv-after_document_label_pdf', $this->pdf, $data); ?>
+            <?php do_action('wc_el_inv-after_document_label_pdf', $pdfObj, $data); ?>
 
             <!-- order addresses -->
             <?php $this->pdfAddresses($data); ?>
 
-            <?php do_action('wc_el_inv-before_order_details_pdf', $this->pdf, $data); ?>
+            <?php do_action('wc_el_inv-before_order_details_pdf', $pdfObj, $data); ?>
 
             <?php
             // Initialized
@@ -88,23 +119,7 @@ $fileName = \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields::getGeneralI
             <!-- order summary -->
             <?php $this->pdfSummary($data); ?>
 
-            <?php do_action('wc_el_inv-after_order_details_pdf', $this->pdf, $data); ?>
-
-            <?php if (! empty($data->customer_note)) : ?>
-                <!-- customer notes -->
-                <table class="customer-notes" width="100%" style="margin-top:2em;">
-                    <tr>
-                        <td style="border-bottom:1px solid #ddd;font-size:12px;">
-                            <div class="customer-notes">
-                                <h3><?php esc_html_e('Customer Notes', WC_EL_INV_FREE_TEXTDOMAIN); ?></h3>
-                                <p><?php echo \WcElectronInvoiceFree\Functions\stripTags($data->customer_note); ?></p>
-                            </div>
-                        </td>
-                    </tr>
-                </table>
-            <?php endif; ?>
-
-            <?php do_action('wc_el_inv-after_order_customer_note_pdf', $this->pdf, $data); ?>
+            <?php do_action('wc_el_inv-after_order_details_pdf', $pdfObj, $data); ?>
 
             <!-- footer -->
             <?php $this->pdfFooter($data); ?>
@@ -119,15 +134,18 @@ $fileName = \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields::getGeneralI
     </html>
 <?php
 // Invoice HTML view.
-if ('on' === \WcElectronInvoiceFree\Admin\Settings\OptionPage::init()->getOptions('invoice_html')) {
+if ('on' === $invoiceHtml || 'true' === $invoiceHtmlFromQuery) {
     die();
 }
 
 $html = ob_get_contents();
 ob_end_clean();
 
-// PDF output.
-$this->pdf->WriteHTML(trim($html));
-// Send PDF in the browser
-$this->pdf->Output($fileName, 'I');
+// Create PDF and browser preview
+$pdfObj->loadHtml($html);
+$pdfObj->setPaper('A4', 'portrait');
+$pdfObj->render();
+// 1 = download
+// 0 = preview
+$pdfObj->stream($fileName, array('Accept-Ranges' => 1, 'Attachment' => 0));
 die();

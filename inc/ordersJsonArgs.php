@@ -38,6 +38,20 @@ if (! isset($orderType) &&
     return (object)array();
 }
 
+// Set meta data
+if (! empty($itemsData)) {
+    foreach ($itemsData as $index => $data) {
+        if (! empty($data['meta_data'])) {
+            $itemsData[$index]['meta_data'] = array();
+            foreach ($data['meta_data'] as $meta) {
+                if ($meta instanceof WC_Meta_Data) {
+                    $itemsData[$index]['meta_data'][] = $meta->get_data();
+                }
+            }
+        }
+    }
+}
+
 // Initialized data array
 $data = array(
     'order_type'           => $orderType,
@@ -54,13 +68,14 @@ $data = array(
     'total'                => $orderData['total'],
     'total_tax'            => $orderData['total_tax'],
     'customer_id'          => $customerID,
-    'billing'              => $orderData['billing'],
+    'billing'              => array_map('\\WcElectronInvoiceFree\\Functions\\stripTags', $orderData['billing']),
     'tax_code'             => $invoiceMeta['tax_code'],
     'vat_number'           => $invoiceMeta['vat_number'],
     'invoice_type'         => $invoiceMeta['invoice_type'],
     'sdi_type'             => $invoiceMeta['sdi_type'],
     'choice_type'          => $invoiceMeta['choice_type'],
-    'shipping'             => $orderData['shipping'],
+    'shipping_check'       => isset($shippingCheck) ? $shippingCheck : '',
+    'shipping'             => array_map('\\WcElectronInvoiceFree\\Functions\\stripTags', $orderData['shipping']),
     'payment_method'       => $orderData['payment_method'],
     'payment_method_title' => $orderData['payment_method_title'],
     'customer_user_agent'  => $orderData['customer_user_agent'],
@@ -73,6 +88,14 @@ $data = array(
 
 if (! empty($itemsDataTax)) {
     $data['items_tax'] = $itemsDataTax;
+}
+
+if (! empty($itemsDataShip)) {
+    $data['items_shipping'] = $itemsDataShip;
+}
+
+if (! empty($itemsDataFee)) {
+    $data['items_fee'] = $itemsDataFee;
 }
 
 if (isset($invoiceNumber) && '' !== $invoiceNumber) {
@@ -124,6 +147,7 @@ $args = array(
     'invoice_type'         => FILTER_SANITIZE_STRING,
     'sdi_type'             => FILTER_SANITIZE_STRING,
     'choice_type'          => FILTER_SANITIZE_STRING,
+    'shipping_check'       => FILTER_SANITIZE_STRING,
     'shipping'             => array(
         'filter' => array(FILTER_SANITIZE_STRING),
         'flags'  => FILTER_FORCE_ARRAY,
@@ -151,6 +175,20 @@ $args = array(
 
 if (! empty($itemsDataTax)) {
     $args['items_tax'] = array(
+        'filter' => array(FILTER_SANITIZE_STRING),
+        'flags'  => FILTER_FORCE_ARRAY,
+    );
+}
+
+if (! empty($itemsDataShip)) {
+    $args['items_shipping'] = array(
+        'filter' => array(FILTER_SANITIZE_STRING),
+        'flags'  => FILTER_FORCE_ARRAY,
+    );
+}
+
+if (! empty($itemsDataFee)) {
+    $args['items_fee'] = array(
         'filter' => array(FILTER_SANITIZE_STRING),
         'flags'  => FILTER_FORCE_ARRAY,
     );

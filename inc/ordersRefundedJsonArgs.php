@@ -40,6 +40,20 @@ if (! isset($orderType) &&
     return (object)array();
 }
 
+// Set meta data
+if (! empty($itemsRefundedData)) {
+    foreach ($itemsRefundedData as $index => $data) {
+        if (! empty($data['meta_data'])) {
+            $itemsRefundedData[$index]['meta_data'] = array();
+            foreach ($data['meta_data'] as $meta) {
+                if ($meta instanceof WC_Meta_Data) {
+                    $itemsRefundedData[$index]['meta_data'][] = $meta->get_data();
+                }
+            }
+        }
+    }
+}
+
 // Initialized data array
 $data = array(
     'order_type'       => $orderType,
@@ -72,6 +86,14 @@ $data = array(
 
 if (! empty($itemsRefundedDataTax)) {
     $data['items_tax'] = $itemsRefundedDataTax;
+}
+
+if (! empty($itemsRefundedDataShipping)) {
+    $data['items_shipping'] = $itemsRefundedDataShipping;
+}
+
+if (! empty($itemsRefundedDataFee)) {
+    $data['items_fee'] = $itemsRefundedDataFee;
 }
 
 if (isset($invoiceNumber) && '' !== $invoiceNumber) {
@@ -140,6 +162,20 @@ $args = array(
 
 if (! empty($itemsRefundedDataTax)) {
     $args['items_tax'] = array(
+        'filter' => array(FILTER_SANITIZE_STRING),
+        'flags'  => FILTER_FORCE_ARRAY,
+    );
+}
+
+if (! empty($itemsRefundedDataShipping)) {
+    $args['items_shipping'] = array(
+        'filter' => array(FILTER_SANITIZE_STRING),
+        'flags'  => FILTER_FORCE_ARRAY,
+    );
+}
+
+if (! empty($itemsRefundedDataFee)) {
+    $args['items_fee'] = array(
         'filter' => array(FILTER_SANITIZE_STRING),
         'flags'  => FILTER_FORCE_ARRAY,
     );

@@ -2,7 +2,7 @@
 * **Contributors:** Picaland
 * **Tags:** piva, codice fiscale, codice univoco, fattura pdf, fattura elettronica, fattura xml, woocommerce
 * **Requires at least:** 4.6
-* **Tested up to:** 5.8
+* **Tested up to:** 5.9
 * **Stable tag:** 1.3.3
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
@@ -41,16 +41,22 @@ In questa vengono visulizzati tutti gli ordini in lavorazione / completati con t
 * Generare le fatture XML nella sezione "Fatture XML" e in ogni singolo ordine.
 * Scaricare le fatture sul tuo computer singolarmente o in formato .zip
 * Attivare il controllo VIES per i clienti dell'Unione Europea (non Italiani).
-* Marcare come inviate le fatture per una migliore gestione ed evitare errori.
 
 E molto altro ancora...
 
 ### Tested up to/Testato fino alle versioni:
-* WooCommerce v. 5.6.x
+* WooCommerce v. 6.5.x
 
 ## Links
 
-* VERSIONE PREMIUM: <a href="https://woopop.it/">woopop.it</a>
+* <b>VERSIONE PREMIUM:</b>
+* <a href="https://woopop.it/">woopop.it</a>
+* <a href="https://alfiopiccione.com/woopop/">alfiopiccione.com</a>
+
+* <b>ADDON DI INTEGRAZIONE PREMIUM:</b>
+* <a href="https://alfiopiccione.com/prodotto/woopop-solutionsdoc-addon/">SolutionsDoc addon</a>
+* <a href="https://alfiopiccione.com/prodotto/woopop-fattureincloud-addon/">Fatture in Cloud addon</a>
+* Aruba Fatturazione premium (in sviluppo)
 
 ## Installation
 
@@ -66,9 +72,15 @@ Questa sezione descrive come installare il plugin e farlo funzionare.
 
 ## Changelog
 
+== 2.0.0 - 20/05/2022 ==
+* Dev: autoload psr-4
+* Update: admin style
+* Add: support for WooCommerce 6.5.x
+* Add: support for WordPress 5.9.x
+
 == 1.3.3 - 17/11/2021 ==
 
-Fix: minor fix.
+* Fix: minor fix.
 * Add: support for WooCommerce 5.9.x
 * Add: support for WordPress 5.8.x
 

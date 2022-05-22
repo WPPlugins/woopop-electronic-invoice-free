@@ -29,15 +29,20 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+// No SoapClient message
+$noSoapMessage = '';
+if (! class_exists('SoapClient')) {
+    $noSoapMessage = '****** ' .
+                     __('the SoapClient service is not active on your server. The VIES control will always be true',
+                         WC_EL_INV_FREE_TEXTDOMAIN) .
+                     ' ******';
+}
+
 $page = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
 $tabs = $this->tabs;
 
 $active  = $this->checkPageTab($tabs);
 $section = isset($tabs[$active]['section_id']) ? $tabs[$active]['section_id'] : '';
-
-// Json info.
-$mode = sprintf('<code class="wc_el_inv-mode %1$s">MODE: %1$s</code>', WC_EL_INV_ENV);
-$icon = 'prod' === WC_EL_INV_ENV ? '<i class="dashicons dashicons-lock"></i>' : '<i class="dashicons dashicons-unlock"></i>';
 
 $invoiceNumber         = $page->getOptions('number_next_invoice');
 $invoiceNumberDisabled = isset($invoiceNumber) && '' !== $invoiceNumber ? 'disabled' : '';
@@ -50,6 +55,15 @@ switch ($section) {
             'section_title'    => esc_html__('Invoice settings', WC_EL_INV_FREE_TEXTDOMAIN),
             'section_callback' => '',
             'section_page'     => 'wc_el_inv-options-page',
+        );
+        $this->fieldsArgs[]                      = array(
+            'field_id'       => 'add_stamp_duty_options_fields',
+            'field_title'    => esc_html__('Add virtual stamp duty on invoices', WC_EL_INV_FREE_TEXTDOMAIN),
+            'field_callback' => function () {
+                echo '<strong style="color:red">' . WC_EL_INV_PREMIUM . '</strong>';
+            },
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_invoice',
         );
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'prefix_invoice_number_options_fields',
@@ -109,6 +123,22 @@ switch ($section) {
             'field_section'  => 'setting_section_invoice',
         );
         $this->fieldsArgs[]                      = array(
+            'field_id'       => 'disable_invoice_number_order_zero_options_fields',
+            'field_title'    => esc_html__('Disable invoice if total zero', WC_EL_INV_FREE_TEXTDOMAIN),
+            'field_callback' => array(
+                new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
+                    'id'          => 'wc_el_inv-settings-disable_invoice_number_order_zero',
+                    'name'        => 'wc_el_inv-settings-disable_invoice_number_order_zero',
+                    'label'       => esc_html__('Disable increment', WC_EL_INV_FREE_TEXTDOMAIN),
+                    'description' => esc_html__('Disable invoice number increment if order total is zero.',
+                        WC_EL_INV_FREE_TEXTDOMAIN),
+                ), $this, $page),
+                'field',
+            ),
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_invoice',
+        );
+        $this->fieldsArgs[]                      = array(
             'field_id'       => 'suffix_invoice_number_options_fields',
             'field_title'    => esc_html__('Suffix invoice number', WC_EL_INV_FREE_TEXTDOMAIN),
             'field_callback' => array(
@@ -121,7 +151,23 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
-        $this->fieldsArgs[] = array(
+        $this->fieldsArgs[]                      = array(
+            'field_id'       => 'suffix_year_invoice_number_options_fields',
+            'field_title'    => esc_html__('Suffix year', WC_EL_INV_FREE_TEXTDOMAIN),
+            'field_callback' => array(
+                new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
+                    'id'          => 'wc_el_inv-settings-suffix_year_invoice_number',
+                    'name'        => 'wc_el_inv-settings-suffix_year_invoice_number',
+                    'label'       => esc_html__('Set the year as a suffix', WC_EL_INV_FREE_TEXTDOMAIN),
+                    'description' => esc_html__('Selecting the option the year of order creation will be set as a suffix.',
+                        WC_EL_INV_FREE_TEXTDOMAIN),
+                ), $this, $page),
+                'field',
+            ),
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_invoice',
+        );
+        $this->fieldsArgs[]                      = array(
             'field_id'       => 'invoice_choice_type_options_fields',
             'field_title'    => esc_html__('Invoice or Receipt', WC_EL_INV_FREE_TEXTDOMAIN),
             'field_callback' => array(
@@ -185,82 +231,96 @@ switch ($section) {
             'field_section'  => 'setting_section_invoice',
         );
         $this->fieldsArgs[]                      = array(
-            'field_id'       => 'invoice_in_my_orders_options_fields',
-            'field_title'    => esc_html__('My Orders invoice', WC_EL_INV_FREE_TEXTDOMAIN),
-            'field_callback' => array(
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
-                    'id'          => 'wc_el_inv-settings-invoice_in_my_orders',
-                    'name'        => 'wc_el_inv-settings-invoice_in_my_orders',
-                    'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
-                    'description' => esc_html__('Activate to view the link to download the pdf in the list of orders in my account',
-                        WC_EL_INV_FREE_TEXTDOMAIN),
-                ), $this, $page),
-                'field',
-            ),
+            'field_id'       => 'invoice_active_js_cf_check_options_fields',
+            'field_title'    => esc_html__('Verify Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
+            'field_callback' => function () {
+                echo '<strong style="color:red">' . WC_EL_INV_PREMIUM . '</strong>';
+            },
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => 'invoice_via_email_options_fields',
-            'field_title'    => esc_html__('Email invoice', WC_EL_INV_FREE_TEXTDOMAIN),
-            'field_callback' => array(
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
-                    'id'          => 'wc_el_inv-settings-invoice_via_email',
-                    'name'        => 'wc_el_inv-settings-invoice_via_email',
-                    'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
-                    'description' => esc_html__('Active the sending of the invoice in PDF format via e-mail upon completion of the order',
-                        WC_EL_INV_FREE_TEXTDOMAIN),
-                ), $this, $page),
-                'field',
-            ),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_invoice',
-        );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => 'invoice_html_options_fields',
-            'field_title'    => esc_html__('Invoice HTML', WC_EL_INV_FREE_TEXTDOMAIN),
-            'field_callback' => array(
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
-                    'id'          => 'wc_el_inv-settings-invoice_html',
-                    'name'        => 'wc_el_inv-settings-invoice_html',
-                    'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
-                    'description' => esc_html__('View the invoice (pdf) in HTML',
-                        WC_EL_INV_FREE_TEXTDOMAIN),
-                ), $this, $page),
-                'field',
-            ),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_invoice',
-        );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => 'invoice_pdf_logo_url_options_fields',
-            'field_title'    => esc_html__('Invoice PDF Logo', WC_EL_INV_FREE_TEXTDOMAIN),
-            'field_callback' => array(
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\Text(array(
-                    'type'        => 'url',
-                    'id'          => 'wc_el_inv-settings-invoice_pdf_logo_url',
-                    'name'        => 'wc_el_inv-settings-invoice_pdf_logo_url',
-                    'description' => esc_html__('Enter the url of the logo for the invoice', WC_EL_INV_FREE_TEXTDOMAIN),
-                ), $this, $page),
-                'field',
-            ),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_invoice',
-        );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => 'invoice_pdf_footer_options_fields',
-            'field_title'    => esc_html__('Invoice pdf footer text', WC_EL_INV_FREE_TEXTDOMAIN),
-            'field_callback' => array(
-                new \WcElectronInvoiceFree\Admin\Settings\Fields\TextArea(array(
-                    'id'          => 'wc_el_inv-settings-invoice_pdf_footer',
-                    'name'        => 'wc_el_inv-settings-invoice_pdf_footer',
-                    'description' => esc_html__('Enter the text for the PDF invoice footer.', WC_EL_INV_FREE_TEXTDOMAIN),
-                ), $this, $page),
-                'field',
-            ),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_invoice',
-        );
+
+        // Only Dompdf exists
+        if (class_exists('\Dompdf\Dompdf')) {
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'invoice_in_my_orders_options_fields',
+                'field_title'    => esc_html__('My Orders invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+                'field_callback' => array(
+                    new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
+                        'id'          => 'wc_el_inv-settings-invoice_in_my_orders',
+                        'name'        => 'wc_el_inv-settings-invoice_in_my_orders',
+                        'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
+                        'description' => esc_html__('Activate to view the link to download the pdf in the list of orders in my account',
+                            WC_EL_INV_FREE_TEXTDOMAIN),
+                    ), $this, $page),
+                    'field',
+                ),
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+            );
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'invoice_via_email_options_fields',
+                'field_title'    => esc_html__('Email invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+                'field_callback' => array(
+                    new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
+                        'id'          => 'wc_el_inv-settings-invoice_via_email',
+                        'name'        => 'wc_el_inv-settings-invoice_via_email',
+                        'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
+                        'description' => esc_html__('Active the sending of the invoice in PDF format via e-mail upon completion of the order',
+                            WC_EL_INV_FREE_TEXTDOMAIN),
+                    ), $this, $page),
+                    'field',
+                ),
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+            );
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'invoice_html_options_fields',
+                'field_title'    => esc_html__('Invoice HTML', WC_EL_INV_FREE_TEXTDOMAIN),
+                'field_callback' => array(
+                    new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
+                        'id'          => 'wc_el_inv-settings-invoice_html',
+                        'name'        => 'wc_el_inv-settings-invoice_html',
+                        'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
+                        'description' => esc_html__('View the invoice (pdf) in HTML - (activate only if the PDF generation presents problems)',
+                            WC_EL_INV_FREE_TEXTDOMAIN),
+                    ), $this, $page),
+                    'field',
+                ),
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+            );
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'invoice_pdf_logo_url_options_fields',
+                'field_title'    => esc_html__('Invoice PDF Logo', WC_EL_INV_FREE_TEXTDOMAIN),
+                'field_callback' => array(
+                    new \WcElectronInvoiceFree\Admin\Settings\Fields\Text(array(
+                        'type'        => 'url',
+                        'id'          => 'wc_el_inv-settings-invoice_pdf_logo_url',
+                        'name'        => 'wc_el_inv-settings-invoice_pdf_logo_url',
+                        'description' => esc_html__('Enter the url of the logo for the invoice (.jpg format)',
+                            WC_EL_INV_FREE_TEXTDOMAIN),
+                    ), $this, $page),
+                    'field',
+                ),
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+            );
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'invoice_pdf_footer_options_fields',
+                'field_title'    => esc_html__('Invoice pdf footer text', WC_EL_INV_FREE_TEXTDOMAIN),
+                'field_callback' => array(
+                    new \WcElectronInvoiceFree\Admin\Settings\Fields\TextArea(array(
+                        'id'          => 'wc_el_inv-settings-invoice_pdf_footer',
+                        'name'        => 'wc_el_inv-settings-invoice_pdf_footer',
+                        'description' => esc_html__('Enter the text for the PDF invoice footer.', WC_EL_INV_FREE_TEXTDOMAIN),
+                    ), $this, $page),
+                    'field',
+                ),
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+            );
+        }
         break;
     // WC Checkout
     case 'setting_section_wc-checkout':
@@ -324,7 +384,7 @@ switch ($section) {
         $this->sectionArgs['wc_el_inv_settings'] = array(
             'section_id'       => 'setting_section_json_order',
             'section_title'    => array(
-                $icon . '%1$s' . $mode,
+                //$icon . '%1$s' . $mode,
                 esc_html__('Json Order list', WC_EL_INV_FREE_TEXTDOMAIN),
             ),
             // After option form
@@ -341,7 +401,7 @@ switch ($section) {
         $this->sectionArgs['wc_el_inv_settings'] = array(
             'section_id'       => 'setting_section_json_product',
             'section_title'    => array(
-                $icon . '%1$s' . $mode,
+                //$icon . '%1$s' . $mode,
                 esc_html__('Json Product list', WC_EL_INV_FREE_TEXTDOMAIN),
             ),
             // After option form
@@ -358,7 +418,7 @@ switch ($section) {
         $this->sectionArgs['wc_el_inv_settings'] = array(
             'section_id'       => 'setting_section_xml',
             'section_title'    => array(
-                $icon . '%1$s' . $mode,
+                //$icon . '%1$s' . $mode,
                 esc_html__('Xml for the electron invoice', WC_EL_INV_FREE_TEXTDOMAIN),
             ),
             // After option form
@@ -366,6 +426,21 @@ switch ($section) {
                 new \WcElectronInvoiceFree\Admin\Settings\Fields\XmlOrdersList();
             },
             'section_page'     => 'wc_el_inv-options-page',
+        );
+        break;
+    case 'setting_section_changelog' :
+        $this->sectionArgs['wc_el_inv_settings'] = array(
+            'section_id'       => 'setting_section_changelog',
+            'section_title'    => esc_html__('Changelog', WC_EL_INV_FREE_TEXTDOMAIN),
+            'section_callback' => '',
+            'section_page'     => 'wc_el_inv-options-page',
+        );
+        $this->fieldsArgs[]                      = array(
+            'field_id'       => '',
+            'field_title'    => '',
+            'field_callback' => array($page, 'changelog'),
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_changelog',
         );
         break;
     default:

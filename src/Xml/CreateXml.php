@@ -27,9 +27,12 @@
 
 namespace WcElectronInvoiceFree\Xml;
 
-if (! defined('ABSPATH')) {
-    exit; // Exit if accessed directly.
-}
+use WcElectronInvoiceFree\Admin\Settings\OptionPage;
+use WcElectronInvoiceFree\Plugin;
+use WcElectronInvoiceFree\Utils\TimeZone;
+use WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields;
+use WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields;
+use WcElectronInvoiceFree\WooCommerce\Fields\TaxFields;
 
 /**
  * Class CreateXml
@@ -39,6 +42,8 @@ if (! defined('ABSPATH')) {
  */
 final class CreateXml
 {
+    /* ... PREMIUM VERSION ... */
+
     /**
      * Filter Order data
      *

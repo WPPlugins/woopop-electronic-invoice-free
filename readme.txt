@@ -46,11 +46,18 @@ In questa vengono visulizzati tutti gli ordini in lavorazione / completati con t
 E molto altro ancora...
 
 = Tested up to/Testato fino alle versioni: =
-* WooCommerce v. 5.6.x
+* WooCommerce v. 6.5.x
 
 = Links =
 
-* VERSIONE PREMIUM: <a href="https://woopop.it/">woopop.it</a>
+* VERSIONE PREMIUM:
+* <a href="https://woopop.it/">woopop.it</a>
+* <a href="https://alfiopiccione.com/woopop/">alfiopiccione.com</a>
+
+* ADDON DI INTEGRAZIONE PREMIUM:
+* <a href="https://alfiopiccione.com/prodotto/woopop-solutionsdoc-addon/">SolutionsDoc addon</a>
+* <a href="https://alfiopiccione.com/prodotto/woopop-fattureincloud-addon/">Fatture in Cloud addon</a>
+* Aruba Fatturazione premium (in sviluppo)
 
 == Installation ==
 
@@ -72,9 +79,16 @@ WordPress: >= 4.6
 
 == Changelog ==
 
+== 2.0.0 - 20/05/2022 ==
+
+* Dev: autoload psr-4
+* Update: admin style
+* Add: support for WooCommerce 6.5.x
+* Add: support for WordPress 5.9.x
+
 == 1.3.3 - 17/11/2021 ==
 
-Fix: minor fix.
+* Fix: minor fix.
 * Add: support for WooCommerce 5.9.x
 * Add: support for WordPress 5.8.x
 

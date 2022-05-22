@@ -81,9 +81,9 @@ abstract class OptionFields
     /**
      * Add settings section and setting fields in an array
      *
+     * @return array|bool $settings_and_fields The settings section and setting fields in an array
      * @since 1.0.0
      *
-     * @return array|bool $settings_and_fields The settings section and setting fields in an array
      */
     public function sectionAndFieldsOptions()
     {
@@ -132,8 +132,10 @@ abstract class OptionFields
         $output .= '<thead>';
         $output .= '<tr>';
         $output .= '<td width="18%"><strong>' . esc_html__('Customer Country', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Freelance', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td width="18%"><strong>' . esc_html__('The user selects: Private', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
+        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Freelance',
+                WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
+        $output .= '<td width="18%"><strong>' . esc_html__('The user selects: Private',
+                WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
         $output .= '<tr>';
         $output .= '</thead>';
         $output .= '<tbody>';
@@ -143,7 +145,8 @@ abstract class OptionFields
                 WC_EL_INV_FREE_TEXTDOMAIN),
                 "<strong class='req'>{$required}</strong>"
             ) . '</td>';
-        $output .= '<td>' . sprintf("<strong class='req'>%s %s</strong>", $required, esc_html__('(Tax Code)', WC_EL_INV_FREE_TEXTDOMAIN)) . '</td>';
+        $output .= '<td>' . sprintf("<strong class='req'>%s %s</strong>", $required,
+                esc_html__('(Tax Code)', WC_EL_INV_FREE_TEXTDOMAIN)) . '</td>';
         $output .= '</tr>';
         $output .= '<tr>';
         $output .= '<td><strong>' . esc_html__('UE', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
@@ -166,6 +169,34 @@ abstract class OptionFields
         $output .= '</tr>';
         $output .= '</tbody>';
         $output .= '</table>';
+
+        echo $output;
+    }
+
+    /**
+     * changelog page
+     *
+     * @return void
+     */
+    public function changelog()
+    {
+        // Close current table
+        $output = '</tr></tbody></table>';
+        $output .= '<style>.form-table{display:none;}</style>';
+        $output .= '<!-- changelog_content --><div class="changelog_content">';
+
+        // Current version
+        $output .= '<ul>';
+        $output .= sprintf('<li><strong>%s:</strong> %s</li>',
+            __('Versione corrente', WC_EL_INV_FREE_TEXTDOMAIN),
+            WC_EL_INV_FREE_VERSION
+        );
+
+        $output .= '<hr>';
+        $output .= '<p><strong>Changelog completo consultabile <a target="_blank" href="' . WC_EL_INV_FREE_URL . 'changelog.txt">qui</a></strong></p>';
+        // Current version
+
+        $output .= '</div><!--/ changelog_content -->';
 
         echo $output;
     }

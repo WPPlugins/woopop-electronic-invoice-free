@@ -31,8 +31,11 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+use WcElectronInvoiceFree\Admin\Settings\OptionPage;
+use WcElectronInvoiceFree\Cache\CacheTransient;
 use WcElectronInvoiceFree\Plugin;
-use function WcElectronInvoiceFree\Functions\wcOrderClassName;
+use WcElectronInvoiceFree\Utils\TimeZone;
+use WcElectronInvoiceFree\WooCommerce\Fields\TaxFields;
 
 /**
  * Class BuildXml
@@ -54,44 +57,69 @@ class BuildXml extends BuildQuery
     /**
      * Send Xml
      *
+     * @return bool
      * @since 1.0.0
      *
-     * @return bool
      */
     public function send()
     {
-        // Get query
-        $query = $this->xmlQuery();
+        // Initialized var for check xml type: loop xml, single xml or bulk actions save
+        $customerID = get_query_var('customer_id');
+        $format     = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_SANITIZE_STRING);
+        $saveBulk   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'all', FILTER_SANITIZE_STRING);
+        // Used for maker invoices csv
+        $saveBulkType = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_SANITIZE_STRING);
 
-        // Return if instance of the query don't in condition.
-        if (! $this->typeXmlCondition($query)) {
-            return false;
+        // If stored data use this.
+        // Store filtered order in table list
+        $storedTempData = get_option('temp_order_filtered');
+        if ($storedTempData && ! empty($storedTempData) && 'xml' === $format && 'true' === $saveBulk) {
+            $xmlData = $storedTempData;
+        } else {
+            // Get query
+            $query = $this->xmlQuery();
+
+            // Return if instance of the query don't in condition.
+            if (! $this->typeXmlCondition($query)) {
+                return false;
+            }
+
+            $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+            $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
+
+            switch ($query) {
+                // All orders
+                case $query instanceof \WC_Order_Query:
+                    $var = $query->get_query_vars();
+                    // All order only isset billing_email or customer_id or date completed
+                    if (isset($var['billing_email']) &&
+                        empty($var['customer_id']) &&
+                        (empty($var['date_completed']) && empty($var['date_modified']))
+                    ) {
+                        wp_safe_redirect(wp_get_referer() . "&disabled_view=yes");
+                    }
+                    try {
+                        $this->ordersLoop($query);
+                    } catch (\Exception $e) {
+                        return false;
+                    };
+                    break;
+                // Single order
+                case $query instanceof $wcOrderClass:
+                    $this->singleOrder($query, $wcOrderClass);
+                    break;
+                // Single order refund
+                case $query instanceof $wcOrderRefundClass:
+                    $this->singleOrderRefund($query, $wcOrderRefundClass);
+                    break;
+                default:
+                    // No Xml
+                    break;
+            }
+
+            // Get json data.
+            $xmlData = $this->getXmlData();
         }
-
-        switch ($query) {
-            // All orders
-            case $query instanceof \WC_Order_Query:
-                try {
-                    $this->ordersLoop($query);
-                } catch (\Exception $e) {
-                    return false;
-                };
-                break;
-            // Single order
-            case $query instanceof \WC_Order:
-                $this->singleOrder($query);
-                break;
-            // Single order refund
-            case $query instanceof \WC_Order_Refund:
-                $this->singleOrderRefund($query);
-                break;
-            default:
-                // No Xml
-                break;
-        }
-
-        // Get json data.
-        $xmlData = $this->getXmlData();
 
         /**
          * Filter json data
@@ -108,9 +136,9 @@ class BuildXml extends BuildQuery
     /**
      * Get Xml Data
      *
+     * @return array
      * @since 1.0.0
      *
-     * @return array
      */
     public function getXmlData()
     {
@@ -120,11 +148,13 @@ class BuildXml extends BuildQuery
     /**
      * Set Xml Data
      *
+     * @param \stdClass $data
+     * @param string    $type
+     *
      * @since 1.0.0
      *
-     * @param \stdClass $data
      */
-    public function setXmlData(\stdClass $data)
+    public function setXmlData(\stdClass $data, $type = '')
     {
         if (! $data instanceof \stdClass) {
             $this->xmlData = array();
@@ -133,17 +163,25 @@ class BuildXml extends BuildQuery
         if (! empty($data)) {
             $this->xmlData[] = $data;
         }
+
+        if ('' !== $type) {
+            $cacher      = new CacheTransient();
+            $currentData = $cacher->get($type);
+            $data        = is_array($currentData) ? array_merge($this->xmlData, $currentData) : $this->xmlData;
+            $json        = maybe_serialize($data);
+            $cacher->set($json, $type);
+        }
     }
 
     /**
      * Orders Loop
      *
-     * @since 1.0.0
-     *
      * @param \WC_Order_Query $query
      *
      * @return array
      * @throws \Exception
+     * @since 1.0.0
+     *
      */
     private function ordersLoop(\WC_Order_Query $query)
     {
@@ -163,13 +201,15 @@ class BuildXml extends BuildQuery
 
         if (! empty($orders)) {
             foreach ($orders as $order) {
+                $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+                $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
                 switch ($order) {
                     // Shop Order
-                    case $order instanceof \WC_Order:
+                    case $order instanceof $wcOrderClass:
                         $this->getDataOrder($order);
                         break;
                     // Order Refunded
-                    case $order instanceof \WC_Order_Refund:
+                    case $order instanceof $wcOrderRefundClass:
                         $this->getDataRefundOrder($order);
                         break;
                     default:
@@ -182,16 +222,17 @@ class BuildXml extends BuildQuery
     /**
      * Data Order
      *
-     * @since 1.0.0
-     *
      * @param $order
      *
      * @return array
+     * @since 1.0.0
+     *
      */
     public function getDataOrder($order)
     {
         // Customer ID
         $customerID = $order->get_user_id();
+        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $order->get_type();
@@ -216,45 +257,114 @@ class BuildXml extends BuildQuery
         $orderItems      = $order->get_items();
         $orderItemsTaxes = $order->get_items('tax');
         $orderItemsShip  = $order->get_items('shipping');
+        $orderItemsFee   = $order->get_items('fee');
         $itemsDataTax    = array();
         $itemsDataShip   = array();
+        $itemsDataFee    = array();
         $itemsData       = array();
         $refundedItem    = array();
 
-        foreach ($orderItems as $item) {
-            if ($item instanceof \WC_Order_Item_Product) {
-                $varID   = $item->get_variation_id();
-                $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                $product = wc_get_product($id);
-                $sku     = null;
-                if ($product instanceof \WC_Product) {
-                    $sku = $product->get_sku();
-                }
-                $itemsData[] = array_merge(
-                    $item->get_data(),
-                    isset($sku) ? array('sku' => $sku) : array()
-                );
-
-                if (0 !== $order->get_qty_refunded_for_item($item->get_id())) {
-                    $refundedItem[] = array(
-                        'product_id'            => $item->get_product_id(),
-                        'name'                  => $item->get_name(),
-                        'total_price'           => $item->get_total(),
-                        'total_tax'             => $item->get_total_tax(),
-                        'qty_refunded_for_item' => abs($order->get_qty_refunded_for_item($item->get_id())),
+        if (! empty($orderItems)) {
+            foreach ($orderItems as $item) {
+                if ($item instanceof \WC_Order_Item_Product) {
+                    $varID   = $item->get_variation_id();
+                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product = wc_get_product($id);
+                    $sku     = null;
+                    if ($product instanceof \WC_Product) {
+                        $sku = $product->get_sku();
+                    }
+                    $itemsData[] = array_merge(
+                        $item->get_data(),
+                        isset($sku) ? array('sku' => $sku) : array()
                     );
+
+                    if (0 !== $order->get_qty_refunded_for_item($item->get_id())) {
+                        $refundedItem[] = array(
+                            'product_id'            => $item->get_product_id(),
+                            'name'                  => $item->get_name(),
+                            'total_price'           => $item->get_total(),
+                            'total_tax'             => $item->get_total_tax(),
+                            'qty_refunded_for_item' => abs($order->get_qty_refunded_for_item($item->get_id())),
+                        );
+                    }
                 }
             }
         }
 
-        foreach ($orderItemsTaxes as $itemID => $itemTax) {
-            $itemsDataTax[] = $itemTax->get_data();
-            $itemsDataTax   = array_filter($itemsDataTax);
+        // Tax
+        if (! empty($orderItemsTaxes)) {
+            foreach ($orderItemsTaxes as $itemID => $itemTax) {
+                $itemsDataTax[] = $itemTax->get_data();
+                $itemsDataTax   = array_filter($itemsDataTax);
+            }
         }
 
-        foreach ($orderItemsShip as $itemID => $itemShip) {
-            $itemsDataShip[] = $itemShip->get_data();
-            $itemsDataShip   = array_filter($itemsDataShip);
+        // Shipping
+        if (! empty($orderItemsShip)) {
+            foreach ($orderItemsShip as $itemID => $itemShip) {
+                $dataShip   = $itemShip->get_data();
+                $refundShip = $refundShipTax = 0;
+                foreach ($dataShip as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id            = array_keys($taxRates);
+                            $refundShip    = $order->get_total_refunded_for_item($data, 'shipping');
+                            $refundShipTax = $order->get_tax_refunded_for_item($data, $id[0], 'shipping');
+                        }
+                    }
+                }
+
+                $itemsDataShip[] = $dataShip;
+                if (0 !== $refundShip || 0 !== $refundShipTax) {
+                    $itemsDataShip[]['refund_shipping'] = array(
+                        'total'     => $refundShip,
+                        'total_tax' => $refundShipTax,
+                    );
+                }
+                $itemsDataShip = array_filter($itemsDataShip);
+            }
+        }
+
+        // Fee
+        if (! empty($orderItemsFee)) {
+            foreach ($orderItemsFee as $itemID => $itemFee) {
+                $dataFee   = $itemFee->get_data();
+                $refundFee = $refundFeeTax = 0;
+                foreach ($dataFee as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id           = array_keys($taxRates);
+                            $refundFee    = $order->get_total_refunded_for_item($data, 'fee');
+                            $refundFeeTax = $order->get_tax_refunded_for_item($data, $id[0], 'fee');
+                        }
+                    }
+                }
+                $itemsDataFee[] = $dataFee;
+                if (0 !== $refundFee || 0 !== $refundFeeTax) {
+                    $itemsDataFee[]['refund_fee'] = array(
+                        'total'     => $refundFee,
+                        'total_tax' => $refundFeeTax,
+                    );
+                }
+                $itemsDataFee = array_filter($itemsDataFee);
+            }
         }
 
         $filePath = '/inc/ordersJsonArgs.php';
@@ -267,11 +377,11 @@ class BuildXml extends BuildQuery
     /**
      * Data Refund Order
      *
-     * @since 1.0.0
-     *
      * @param $order
      *
      * @return array
+     * @since 1.0.0
+     *
      */
     public function getDataRefundOrder($order)
     {
@@ -280,6 +390,7 @@ class BuildXml extends BuildQuery
 
         // Customer ID
         $customerID = $order->get_user_id();
+        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $order->get_type();
@@ -315,18 +426,24 @@ class BuildXml extends BuildQuery
         );
 
         // Initialize Order Items
-        $orderItems           = $parentOrder->get_items();
-        $orderItemsTaxes      = $parentOrder->get_items('tax');
-        $orderItemsShipping   = $parentOrder->get_items('shipping');
-        $itemsRefundedDataTax = array();
-        $itemsRefundedData    = array();
-        $refundedItem         = array();
+        $orderItems                = $parentOrder->get_items();
+        $orderItemsTaxes           = $parentOrder->get_items('tax');
+        $orderItemsShipping        = $parentOrder->get_items('shipping');
+        $orderItemsFee             = $parentOrder->get_items('fee');
+        $itemsRefundedDataTax      = array();
+        $itemsRefundedDataFee      = array();
+        $itemsRefundedDataShipping = array();
+        $itemsRefundedData         = array();
+        $refundedItem              = array();
 
         // Current order refund item data
         // Product line
         $refundOrder      = wc_get_order($order->get_id());
         $refundOrderItems = $refundOrder->get_items();
-        $currentRefund    = array();
+        // Items refunded
+        $refundItemsShipping = $refundOrder->get_items('shipping');
+        $refundItemsFee      = $refundOrder->get_items('fee');
+        $currentRefund       = array();
         if (! empty($refundOrderItems)) {
             foreach ($refundOrderItems as $item) {
                 $data            = $item->get_data();
@@ -344,13 +461,14 @@ class BuildXml extends BuildQuery
                 );
             }
         }
-        // Shipping
-        if (! empty($orderItemsShipping) && false !== strpos($order->get_shipping_total(), '-')) {
+        // Refund Shipping
+        if (! empty($refundItemsShipping) && false !== strpos($order->get_shipping_total(), '-')) {
             foreach ($orderItemsShipping as $item) {
                 $data            = $item->get_data();
                 $currentRefund[] = array(
                     'order_id'     => $order->get_parent_id(),
                     'refund_id'    => $order->get_id(),
+                    'refund_type'  => 'shipping',
                     'name'         => $data['name'],
                     'method_title' => $data['method_title'],
                     'method_id'    => $data['method_id'],
@@ -361,35 +479,143 @@ class BuildXml extends BuildQuery
             }
         }
 
-        foreach ($orderItems as $item) {
-            if ($item instanceof \WC_Order_Item_Product) {
-                $varID   = $item->get_variation_id();
-                $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                $product = wc_get_product($id);
-                $sku     = null;
-                if ($product instanceof \WC_Product) {
-                    $sku = $product->get_sku();
-                }
-                $itemsRefundedData[] = array_merge(
-                    $item->get_data(),
-                    isset($sku) ? array('sku' => $sku) : array()
-                );
+        // Refund Fee
+        if (! empty($refundItemsFee)) {
+            foreach ($orderItemsFee as $itemID => $itemFee) {
+                $dataFee   = $itemFee->get_data();
+                $refundFee = $refundFeeTax = $rate = 0;
+                foreach ($dataFee as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
 
-                if (0 !== $parentOrder->get_qty_refunded_for_item($item->get_id())) {
-                    $refundedItem[] = array(
-                        'product_id'            => $item->get_product_id(),
-                        'name'                  => $item->get_name(),
-                        'total_price'           => $item->get_total(),
-                        'total_tax'             => $item->get_total_tax(),
-                        'qty_refunded_for_item' => abs($parentOrder->get_qty_refunded_for_item($item->get_id())),
+                        if (! empty($taxRates)) {
+                            $taxRate      = reset($taxRates);
+                            $rate         = $taxRate['rate'];
+                            $id           = array_keys($taxRates);
+                            $refundFee    = $parentOrder->get_total_refunded_for_item($data, 'fee');
+                            $refundFeeTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'fee');
+                        }
+                    }
+                }
+                $currentRefund[] = array(
+                    'order_id'    => $order->get_parent_id(),
+                    'refund_id'   => $order->get_id(),
+                    'refund_type' => 'fee',
+                    'name'        => trim($dataFee['name']),
+                    'tax_rate'    => $rate,
+                    'total'       => $refundFee,
+                    'total_tax'   => $refundFeeTax,
+                );
+            }
+        }
+
+        // Orders
+        if (! empty($orderItems)) {
+            foreach ($orderItems as $item) {
+                if ($item instanceof \WC_Order_Item_Product) {
+                    $varID   = $item->get_variation_id();
+                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product = wc_get_product($id);
+                    $sku     = null;
+                    if ($product instanceof \WC_Product) {
+                        $sku = $product->get_sku();
+                    }
+                    $itemsRefundedData[] = array_merge(
+                        $item->get_data(),
+                        isset($sku) ? array('sku' => $sku) : array()
                     );
+
+                    if (0 !== $parentOrder->get_qty_refunded_for_item($item->get_id())) {
+                        $refundedItem[] = array(
+                            'product_id'            => $item->get_product_id(),
+                            'name'                  => $item->get_name(),
+                            'total_price'           => $item->get_total(),
+                            'total_tax'             => $item->get_total_tax(),
+                            'qty_refunded_for_item' => abs($parentOrder->get_qty_refunded_for_item($item->get_id())),
+                        );
+                    }
                 }
             }
         }
 
-        foreach ($orderItemsTaxes as $itemID => $itemTax) {
-            $itemsRefundedDataTax[] = $itemTax->get_data();
-            $itemsRefundedDataTax   = array_filter($itemsRefundedDataTax);
+        // Tax
+        if (! empty($orderItemsTaxes)) {
+            foreach ($orderItemsTaxes as $itemID => $itemTax) {
+                $itemsRefundedDataTax[] = $itemTax->get_data();
+                $itemsRefundedDataTax   = array_filter($itemsRefundedDataTax);
+            }
+        }
+
+        // Shipping
+        if (! empty($orderItemsShipping)) {
+            foreach ($orderItemsShipping as $itemID => $itemShip) {
+                $dataShip   = $itemShip->get_data();
+                $refundShip = $refundShipTax = 0;
+                foreach ($dataShip as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id            = array_keys($taxRates);
+                            $refundShip    = $parentOrder->get_total_refunded_for_item($data, 'shipping');
+                            $refundShipTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'shipping');
+                        }
+                    }
+                }
+                $itemsRefundedDataShipping[] = $dataShip;
+                if (0 !== $refundShip || 0 !== $refundShipTax) {
+                    $itemsRefundedDataShipping[]['refund_shipping'] = array(
+                        'total'     => $refundShip,
+                        'total_tax' => $refundShipTax,
+                    );
+                }
+                $itemsRefundedDataShipping = array_filter($itemsRefundedDataShipping);
+            }
+        }
+
+        // Fee
+        if (! empty($orderItemsFee)) {
+            foreach ($orderItemsFee as $itemID => $itemFee) {
+                $dataFee   = $itemFee->get_data();
+                $refundFee = $refundFeeTax = 0;
+                foreach ($dataFee as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id           = array_keys($taxRates);
+                            $refundFee    = $parentOrder->get_total_refunded_for_item($data, 'fee');
+                            $refundFeeTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'fee');
+                        }
+                    }
+                }
+                $itemsRefundedDataFee[] = $dataFee;
+                if (0 !== $refundFee || 0 !== $refundFeeTax) {
+                    $itemsRefundedDataFee[]['refund_fee'] = array(
+                        'total'     => $refundFee,
+                        'total_tax' => $refundFeeTax,
+                    );
+                }
+                $itemsRefundedDataFee = array_filter($itemsRefundedDataFee);
+            }
         }
 
         $filePath = '/inc/ordersRefundedJsonArgs.php';
@@ -402,21 +628,22 @@ class BuildXml extends BuildQuery
     /**
      * Single Order
      *
-     * @since 1.0.0
-     *
-     * @param \WC_Order $query
+     * @param $query
+     * @param $wcOrderClass
      *
      * @return array
+     * @since 1.0.0
+     *
      */
-    private function singleOrder(\WC_Order $query)
+    private function singleOrder($query, $wcOrderClass)
     {
-        $wcOrderClass = wcOrderClassName('\WC_Order');
         if (! $query instanceof $wcOrderClass) {
             return array();
         }
 
         // Customer ID
         $customerID = $query->get_user_id();
+        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $query->get_type();
@@ -441,45 +668,114 @@ class BuildXml extends BuildQuery
         $orderItems         = $query->get_items();
         $orderItemsTaxes    = $query->get_items('tax');
         $orderItemsShipping = $query->get_items('shipping');
+        $orderItemsFee      = $query->get_items('fee');
         $itemsDataTax       = array();
         $itemsDataShip      = array();
+        $itemsDataFee       = array();
         $itemsData          = array();
         $refundedItem       = array();
 
-        foreach ($orderItems as $item) {
-            if ($item instanceof \WC_Order_Item_Product) {
-                $varID   = $item->get_variation_id();
-                $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                $product = wc_get_product($id);
-                $sku     = null;
-                if ($product instanceof \WC_Product) {
-                    $sku = $product->get_sku();
-                }
-                $itemsData[] = array_merge(
-                    $item->get_data(),
-                    isset($sku) ? array('sku' => $sku) : array()
-                );
-
-                if (0 !== $query->get_qty_refunded_for_item($item->get_id())) {
-                    $refundedItem[] = array(
-                        'product_id'            => $item->get_product_id(),
-                        'name'                  => $item->get_name(),
-                        'total_price'           => $item->get_total(),
-                        'total_tax'             => $item->get_total_tax(),
-                        'qty_refunded_for_item' => $query->get_qty_refunded_for_item($item->get_id()),
+        if (! empty($orderItems)) {
+            foreach ($orderItems as $item) {
+                if ($item instanceof \WC_Order_Item_Product) {
+                    $varID   = $item->get_variation_id();
+                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product = wc_get_product($id);
+                    $sku     = null;
+                    if ($product instanceof \WC_Product) {
+                        $sku = $product->get_sku();
+                    }
+                    $itemsData[] = array_merge(
+                        $item->get_data(),
+                        isset($sku) ? array('sku' => $sku) : array()
                     );
+
+                    if (0 !== $query->get_qty_refunded_for_item($item->get_id())) {
+                        $refundedItem[] = array(
+                            'product_id'            => $item->get_product_id(),
+                            'name'                  => $item->get_name(),
+                            'total_price'           => $item->get_total(),
+                            'total_tax'             => $item->get_total_tax(),
+                            'qty_refunded_for_item' => $query->get_qty_refunded_for_item($item->get_id()),
+                        );
+                    }
                 }
             }
         }
 
-        foreach ($orderItemsTaxes as $itemID => $itemTax) {
-            $itemsDataTax[] = $itemTax->get_data();
-            $itemsDataTax   = array_filter($itemsDataTax);
+        // Tax
+        if (! empty($orderItemsTaxes)) {
+            foreach ($orderItemsTaxes as $itemID => $itemTax) {
+                $itemsDataTax[] = $itemTax->get_data();
+                $itemsDataTax   = array_filter($itemsDataTax);
+            }
         }
 
-        foreach ($orderItemsShipping as $itemID => $itemShip) {
-            $itemsDataShip[] = $itemShip->get_data();
-            $itemsDataShip   = array_filter($itemsDataShip);
+        // Shipping
+        if (! empty($orderItemsShipping)) {
+            foreach ($orderItemsShipping as $itemID => $itemShip) {
+                $dataShip   = $itemShip->get_data();
+                $refundShip = $refundShipTax = 0;
+                foreach ($dataShip as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id            = array_keys($taxRates);
+                            $refundShip    = $query->get_total_refunded_for_item($data, 'shipping');
+                            $refundShipTax = $query->get_tax_refunded_for_item($data, $id[0], 'shipping');
+                        }
+                    }
+                }
+
+                $itemsDataShip[] = $dataShip;
+                if (0 !== $refundShip || 0 !== $refundShipTax) {
+                    $itemsDataShip[]['refund_shipping'] = array(
+                        'total'     => $refundShip,
+                        'total_tax' => $refundShipTax,
+                    );
+                }
+                $itemsDataShip = array_filter($itemsDataShip);
+            }
+        }
+
+        // Fee
+        if (! empty($orderItemsFee)) {
+            foreach ($orderItemsFee as $itemID => $itemFee) {
+                $dataFee   = $itemFee->get_data();
+                $refundFee = $refundFeeTax = 0;
+                foreach ($dataFee as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id           = array_keys($taxRates);
+                            $refundFee    = $query->get_total_refunded_for_item($data, 'fee');
+                            $refundFeeTax = $query->get_tax_refunded_for_item($data, $id[0], 'fee');
+                        }
+                    }
+                }
+                $itemsDataFee[] = $dataFee;
+                if (0 !== $refundFee || 0 !== $refundFeeTax) {
+                    $itemsDataFee[]['refund_fee'] = array(
+                        'total'     => $refundFee,
+                        'total_tax' => $refundFeeTax,
+                    );
+                }
+                $itemsDataFee = array_filter($itemsDataFee);
+            }
         }
 
         $filePath = '/inc/ordersJsonArgs.php';
@@ -492,15 +788,16 @@ class BuildXml extends BuildQuery
     /**
      * Single Order
      *
-     * @since 1.0.0
-     *
-     * @param \WC_Order_Refund $query
+     * @param $query
+     * @param $wcOrderRefundClass
      *
      * @return array
+     * @since 1.0.0
+     *
      */
-    private function singleOrderRefund(\WC_Order_Refund $query)
+    private function singleOrderRefund($query, $wcOrderRefundClass)
     {
-        if (! $query instanceof \WC_Order_Refund) {
+        if (! $query instanceof $wcOrderRefundClass) {
             return array();
         }
 
@@ -509,6 +806,7 @@ class BuildXml extends BuildQuery
 
         // Customer ID
         $customerID = $query->get_user_id();
+        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $query->get_type();
@@ -544,18 +842,24 @@ class BuildXml extends BuildQuery
         );
 
         // Initialize Order Items
-        $orderItems           = $parentOrder->get_items();
-        $orderItemsTaxes      = $parentOrder->get_items('tax');
-        $orderItemsShipping   = $parentOrder->get_items('shipping');
-        $itemsRefundedDataTax = array();
-        $itemsRefundedData    = array();
-        $refundedItem         = array();
+        $orderItems                = $parentOrder->get_items();
+        $orderItemsTaxes           = $parentOrder->get_items('tax');
+        $orderItemsShipping        = $parentOrder->get_items('shipping');
+        $orderItemsFee             = $parentOrder->get_items('fee');
+        $itemsRefundedDataTax      = array();
+        $itemsRefundedDataFee      = array();
+        $itemsRefundedDataShipping = array();
+        $itemsRefundedData         = array();
+        $refundedItem              = array();
 
         // Current order refund item data
         // Product line
         $refundOrder      = wc_get_order($query->get_id());
         $refundOrderItems = $refundOrder->get_items();
-        $currentRefund    = array();
+        // Items refunded
+        $refundItemsShipping = $refundOrder->get_items('shipping');
+        $refundItemsFee      = $refundOrder->get_items('fee');
+        $currentRefund       = array();
         if (! empty($refundOrderItems)) {
             foreach ($refundOrderItems as $item) {
                 $data            = $item->get_data();
@@ -574,12 +878,13 @@ class BuildXml extends BuildQuery
             }
         }
         // Shipping
-        if (! empty($orderItemsShipping) && false !== strpos($query->get_shipping_total(), '-')) {
+        if (! empty($refundItemsShipping) && false !== strpos($query->get_shipping_total(), '-')) {
             foreach ($orderItemsShipping as $item) {
                 $data            = $item->get_data();
                 $currentRefund[] = array(
                     'order_id'     => $query->get_parent_id(),
                     'refund_id'    => $query->get_id(),
+                    'refund_type'  => 'shipping',
                     'name'         => $data['name'],
                     'method_title' => $data['method_title'],
                     'method_id'    => $data['method_id'],
@@ -589,36 +894,142 @@ class BuildXml extends BuildQuery
                 );
             }
         }
+        // Fee
+        if (! empty($refundItemsFee)) {
+            foreach ($orderItemsFee as $itemID => $itemFee) {
+                $dataFee   = $itemFee->get_data();
+                $refundFee = $refundFeeTax = $rate = 0;
+                foreach ($dataFee as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
 
-        foreach ($orderItems as $item) {
-            if ($item instanceof \WC_Order_Item_Product) {
-                $varID   = $item->get_variation_id();
-                $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                $product = wc_get_product($id);
-                $sku     = null;
-                if ($product instanceof \WC_Product) {
-                    $sku = $product->get_sku();
+                        if (! empty($taxRates)) {
+                            $taxRate      = reset($taxRates);
+                            $rate         = $taxRate['rate'];
+                            $id           = array_keys($taxRates);
+                            $refundFee    = $parentOrder->get_total_refunded_for_item($data, 'fee');
+                            $refundFeeTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'fee');
+                        }
+                    }
                 }
-                $itemsRefundedData[] = array_merge(
-                    $item->get_data(),
-                    isset($sku) ? array('sku' => $sku) : array()
+                $currentRefund[] = array(
+                    'order_id'    => $query->get_parent_id(),
+                    'refund_id'   => $query->get_id(),
+                    'refund_type' => 'fee',
+                    'name'        => trim($dataFee['name']),
+                    'tax_rate'    => $rate,
+                    'total'       => $refundFee,
+                    'total_tax'   => $refundFeeTax,
                 );
+            }
+        }
 
-                if (0 !== $parentOrder->get_qty_refunded_for_item($item->get_id())) {
-                    $refundedItem[] = array(
-                        'product_id'            => $item->get_product_id(),
-                        'name'                  => $item->get_name(),
-                        'total_price'           => $item->get_total(),
-                        'total_tax'             => $item->get_total_tax(),
-                        'qty_refunded_for_item' => $parentOrder->get_qty_refunded_for_item($item->get_id()),
+        if (! empty($orderItems)) {
+            foreach ($orderItems as $item) {
+                if ($item instanceof \WC_Order_Item_Product) {
+                    $varID   = $item->get_variation_id();
+                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product = wc_get_product($id);
+                    $sku     = null;
+                    if ($product instanceof \WC_Product) {
+                        $sku = $product->get_sku();
+                    }
+                    $itemsRefundedData[] = array_merge(
+                        $item->get_data(),
+                        isset($sku) ? array('sku' => $sku) : array()
                     );
+
+                    if (0 !== $parentOrder->get_qty_refunded_for_item($item->get_id())) {
+                        $refundedItem[] = array(
+                            'product_id'            => $item->get_product_id(),
+                            'name'                  => $item->get_name(),
+                            'total_price'           => $item->get_total(),
+                            'total_tax'             => $item->get_total_tax(),
+                            'qty_refunded_for_item' => $parentOrder->get_qty_refunded_for_item($item->get_id()),
+                        );
+                    }
                 }
             }
         }
 
-        foreach ($orderItemsTaxes as $itemID => $itemTax) {
-            $itemsRefundedDataTax[] = $itemTax->get_data();
-            $itemsRefundedDataTax   = array_filter($itemsRefundedDataTax);
+        // Tax
+        if (! empty($orderItemsTaxes)) {
+            foreach ($orderItemsTaxes as $itemID => $itemTax) {
+                $itemsRefundedDataTax[] = $itemTax->get_data();
+                $itemsRefundedDataTax   = array_filter($itemsRefundedDataTax);
+            }
+        }
+
+        // Shipping
+        if (! empty($orderItemsShipping)) {
+            foreach ($orderItemsShipping as $itemID => $itemShip) {
+                $dataShip   = $itemShip->get_data();
+                $refundShip = $refundShipTax = 0;
+                foreach ($dataShip as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id            = array_keys($taxRates);
+                            $refundShip    = $parentOrder->get_total_refunded_for_item($data, 'shipping');
+                            $refundShipTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'shipping');
+                        }
+                    }
+                }
+                $itemsRefundedDataShipping[] = $dataShip;
+                if (0 !== $refundShip || 0 !== $refundShipTax) {
+                    $itemsRefundedDataShipping[]['refund_shipping'] = array(
+                        'total'     => $refundShip,
+                        'total_tax' => $refundShipTax,
+                    );
+                }
+                $itemsRefundedDataShipping = array_filter($itemsRefundedDataShipping);
+            }
+        }
+
+        // Fee
+        if (! empty($orderItemsFee)) {
+            foreach ($orderItemsFee as $itemID => $itemFee) {
+                $dataFee   = $itemFee->get_data();
+                $refundFee = $refundFeeTax = 0;
+                foreach ($dataFee as $key => $data) {
+                    if ('id' === $key) {
+                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        if (empty($taxRates)) {
+                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $id           = array_keys($taxRates);
+                            $refundFee    = $parentOrder->get_total_refunded_for_item($data, 'fee');
+                            $refundFeeTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'fee');
+                        }
+                    }
+                }
+                $itemsRefundedDataFee[] = $dataFee;
+                if (0 !== $refundFee || 0 !== $refundFeeTax) {
+                    $itemsRefundedDataFee[]['refund_fee'] = array(
+                        'total'     => $refundFee,
+                        'total_tax' => $refundFeeTax,
+                    );
+                }
+                $itemsRefundedDataFee = array_filter($itemsRefundedDataFee);
+            }
         }
 
         $filePath = '/inc/ordersRefundedJsonArgs.php';
@@ -631,19 +1042,19 @@ class BuildXml extends BuildQuery
     /**
      * Global condition
      *
-     * @since 1.0.0
-     *
      * @param $query
      *
      * @return bool
+     * @since 1.0.0
+     *
      */
     private function typeXmlCondition($query)
     {
-        $wcOrderClass = wcOrderClassName('\WC_Order');
-        $wcOrderRefundClass = wcOrderClassName('\WC_Order_Refund');
+        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
 
-        return $query instanceof $wcOrderClass ||
-               $query instanceof $wcOrderRefundClass ||
-               $query instanceof \WC_Order_Query;
+        return $query instanceof \WC_Order_Query ||
+               $query instanceof $wcOrderClass ||
+               $query instanceof $wcOrderRefundClass;
     }
 }
