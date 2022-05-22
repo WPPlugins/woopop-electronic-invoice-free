@@ -31,7 +31,6 @@ if (! defined('ABSPATH')) {
 
 $billingFields = include_once \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/wc/billingFields.php');
 $generalFields = include_once \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/wc/generalInvoiceFields.php');
-$taxFields     = include_once \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/wc/taxInvoiceFields.php');
 
 $resources         = new \WcElectronInvoiceFree\Resources();
 $optionPage        = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();

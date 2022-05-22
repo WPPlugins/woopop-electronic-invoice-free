@@ -1,3 +1,6 @@
+== 2.0.1 - 21/05/2022 ==
+Fix: Error due to missing file vendor
+
 == 2.0.0 - 20/05/2022 ==
 Dev: autoload psr-4
 Update: admin style
