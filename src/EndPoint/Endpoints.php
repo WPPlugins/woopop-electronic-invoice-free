@@ -73,7 +73,7 @@ class Endpoints implements EndpointsInterface
      *
      * @var string The post type for this json
      */
-    public $postType = array('product', 'shop_order');
+    public $postType = array('shop_order');
 
     /**
      * JsonEndpoint constructor.
@@ -177,14 +177,14 @@ class Endpoints implements EndpointsInterface
     {
         $query = F\getWpQuery();
 
-        $idsArgs            = F\filterInput($_GET, 'get_ids', FILTER_SANITIZE_STRING);
-        $format             = F\filterInput($_GET, 'format', FILTER_SANITIZE_STRING);
-        $customerID         = F\filterInput($_GET, 'customer_id', FILTER_SANITIZE_STRING);
-        $billingEmail       = F\filterInput($_GET, 'billing_email', FILTER_SANITIZE_STRING);
-        $dateOrderCompleted = F\filterInput($_GET, 'date_completed', FILTER_SANITIZE_STRING);
-        $dateOrderModified  = F\filterInput($_GET, 'date_modified', FILTER_SANITIZE_STRING);
-        $dateOrderIN        = F\filterInput($_GET, 'date_in', FILTER_SANITIZE_STRING);
-        $dateOrderOUT       = F\filterInput($_GET, 'date_out', FILTER_SANITIZE_STRING);
+        $idsArgs            = F\filterInput($_GET, 'get_ids', FILTER_UNSAFE_RAW);
+        $format             = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $customerID         = F\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
+        $billingEmail       = F\filterInput($_GET, 'billing_email', FILTER_UNSAFE_RAW);
+        $dateOrderCompleted = F\filterInput($_GET, 'date_completed', FILTER_UNSAFE_RAW);
+        $dateOrderModified  = F\filterInput($_GET, 'date_modified', FILTER_UNSAFE_RAW);
+        $dateOrderIN        = F\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
+        $dateOrderOUT       = F\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
 
         if (! $query) {
             return null;

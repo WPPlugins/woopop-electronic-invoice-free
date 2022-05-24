@@ -33,7 +33,7 @@ use \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields as G;
 
 $options              = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
 $invoiceHtml          = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init()->getOptions('invoice_html');
-$invoiceHtmlFromQuery = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'html_to_pdf', FILTER_SANITIZE_STRING);
+$invoiceHtmlFromQuery = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'html_to_pdf', FILTER_UNSAFE_RAW);
 
 // Invoice Logo
 $logoUrl = $options->getOptions('invoice_pdf_logo_url');

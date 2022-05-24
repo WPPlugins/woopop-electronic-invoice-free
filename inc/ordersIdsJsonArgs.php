@@ -43,9 +43,9 @@ $data = array(
 $args = array(
     'id'            => FILTER_VALIDATE_INT,
     'date_modified' => array(
-        'data'          => FILTER_SANITIZE_STRING,
+        'data'          => FILTER_UNSAFE_RAW,
         'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_SANITIZE_STRING,
+        'timezone'      => FILTER_UNSAFE_RAW,
     ),
 );
 

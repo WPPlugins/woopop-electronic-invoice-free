@@ -1094,12 +1094,12 @@ final class CreatePdf
      */
     public function buildPdf($xmlData)
     {
-        $getFormat = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_SANITIZE_STRING);
-        $getNonce  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'nonce', FILTER_SANITIZE_STRING);
+        $getFormat = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $getNonce  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'nonce', FILTER_UNSAFE_RAW);
         $data      = ! empty($xmlData) && ! empty($xmlData[0]) ? (object)$xmlData[0] : null;
 
         // Override choice_type from $_GET['choice_type'] value
-        $choiceType = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'choice_type', FILTER_SANITIZE_STRING);
+        $choiceType = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'choice_type', FILTER_UNSAFE_RAW);
 
         if (! $data) {
             return $xmlData;

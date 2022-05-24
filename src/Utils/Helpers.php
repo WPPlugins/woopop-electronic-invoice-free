@@ -63,7 +63,7 @@ class Helpers
             return null;
         }
 
-        if (! isset($wpQuery->query['shop_order']) && ! isset($wpQuery->query['product'])) {
+        if (! isset($wpQuery->query['shop_order'])) {
             return null;
         }
 
@@ -149,13 +149,6 @@ class Helpers
                     $query = wc_get_order(intval($args['order_id']));
                 }
                 break;
-            case 'product':
-                if (! isset($args['product_id'])) {
-                    $query = new \WC_Product_Query($args);
-                } else {
-                    $query = wc_get_product(intval($args['product_id']));
-                }
-                break;
             default:
                 break;
         }
@@ -235,16 +228,6 @@ class Helpers
                 if (isset($args['order_id'])) {
                     // Set Order Cache
                     $cache->set(maybe_serialize($query), "shop_order-{$args['order_id']}");
-                }
-                break;
-            case $query instanceof \WC_Product_Query :
-                // Set Products Cache
-                $cache->set(maybe_serialize($query), 'product');
-                break;
-            case $query instanceof \WC_Product :
-                if (isset($args['product_id'])) {
-                    // Set Product Cache
-                    $cache->set(maybe_serialize($query), "product-{$args['product_id']}");
                 }
                 break;
             default:

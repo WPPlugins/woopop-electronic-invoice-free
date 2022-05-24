@@ -1085,10 +1085,10 @@ class XmlOrderListTable extends \WP_List_Table
         $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
 
         // @codingStandardsIgnoreLine
-        $customer      = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_SANITIZE_STRING);
-        $type          = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_SANITIZE_STRING);
-        $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_SANITIZE_STRING);
-        $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_SANITIZE_STRING);
+        $customer      = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
+        $type          = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
+        $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
+        $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
         $orderToSearch = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
 
         if ($customer && isset($customer) && '' !== $customer) {
@@ -1369,10 +1369,10 @@ class XmlOrderListTable extends \WP_List_Table
     {
         if (isset($_POST['woopop-invoice'])) {
 
-            $action = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'bulk-sent', FILTER_SANITIZE_STRING);
+            $action = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'bulk-sent', FILTER_UNSAFE_RAW);
 
             $args['woopop-invoice'] = array(
-                'filter' => array(FILTER_SANITIZE_STRING),
+                'filter' => array(FILTER_UNSAFE_RAW),
                 'flags'  => FILTER_FORCE_ARRAY,
             );
 

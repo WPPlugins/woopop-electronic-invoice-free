@@ -97,7 +97,7 @@ class Text
             'label'          => '',
             'description'    => '',
             'placeholder'    => '',
-            'filter'         => FILTER_SANITIZE_STRING,
+            'filter'         => FILTER_UNSAFE_RAW,
             'filter_options' => array(
                 'flags' => FILTER_FLAG_NO_ENCODE_QUOTES | FILTER_FLAG_ENCODE_AMP,
             ),

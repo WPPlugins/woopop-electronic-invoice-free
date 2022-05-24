@@ -536,7 +536,7 @@ final class OptionPage extends OptionFields
      */
     public function checkPageTab($tabs)
     {
-        $tab = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'tab', FILTER_SANITIZE_STRING);
+        $tab = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
         // Default active tab
         $activeTab = 'wc-checkout';
         if ($tab && is_array($tabs)) {
@@ -683,7 +683,7 @@ final class OptionPage extends OptionFields
     {
         // Sanitize input
         $sanitizedValue = \WcElectronInvoiceFree\Functions\sanitize($input);
-        $tab            = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'tab', FILTER_SANITIZE_STRING);
+        $tab            = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'tab', FILTER_UNSAFE_RAW);
 
         // If is not options
         if (! $this->options) {
@@ -733,7 +733,7 @@ final class OptionPage extends OptionFields
         $active = $this->checkPageTab($this->tabs);
 
         $args[$this->optionsName] = array(
-            'filter' => array(FILTER_SANITIZE_STRING),
+            'filter' => array(FILTER_UNSAFE_RAW),
             'flags'  => FILTER_FORCE_ARRAY,
         );
 

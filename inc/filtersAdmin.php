@@ -127,7 +127,6 @@ $filtersAdmin = array(
              */
             array(
                 'filter'   => array(
-                    'save_post_product',
                     'save_post_shop_order',
                     'before_delete_post',
                 ),
@@ -135,13 +134,11 @@ $filtersAdmin = array(
                     $cacher = new \WcElectronInvoiceFree\Cache\CacheTransient();
                     $type   = get_post_type($postID);
                     switch ($type) {
-                        case 'product':
-                            $cacher->delete('product');
-                            $cacher->delete("product-{$postID}");
-                            break;
                         case 'shop_order':
                             $cacher->delete('shop_order');
                             $cacher->delete("shop_order-{$postID}");
+                            break;
+                        default:
                             break;
                     }
                 },

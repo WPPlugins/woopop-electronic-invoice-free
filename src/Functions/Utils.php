@@ -51,7 +51,8 @@ use WcElectronInvoiceFree\Sanitize\Text;
 function filterInput($data, $key, $filter = FILTER_DEFAULT, $options = array())
 {
     // Support for PHP >= 8.1
-    if ((phpversion() >= 8.1) && $filter === FILTER_SANITIZE_STRING) {
+    // 513 = FILTER_SANITIZE_STRING
+    if ((phpversion() >= 8.1) && $filter === 513) {
         $filter = FILTER_UNSAFE_RAW;
     }
 

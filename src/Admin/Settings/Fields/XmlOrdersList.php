@@ -110,8 +110,8 @@ final class XmlOrdersList
     private function filterSelects()
     {
         // @codingStandardsIgnoreLine
-        $customer    = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_SANITIZE_STRING);
-        $type        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_SANITIZE_STRING);
+        $customer    = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
+        $type        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
         $current     = null;
         $currentType = null;
         if (isset($customer) && '' !== $customer) {
@@ -191,9 +191,9 @@ final class XmlOrdersList
     private function bulkActions($orders)
     {
         // @codingStandardsIgnoreLine
-        $customer = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_SANITIZE_STRING);
-        $dateIN   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_SANITIZE_STRING);
-        $dateOUT  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_SANITIZE_STRING);
+        $customer = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
+        $dateIN   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
+        $dateOUT  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
 
         // Js error not set date value
         $dateIN  = 'NaN' !== $dateIN ? $dateIN : time();
@@ -279,8 +279,8 @@ final class XmlOrdersList
     private function notice()
     {
         // Notice no found or disabled view
-        $foundOrder   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'found_order', FILTER_SANITIZE_STRING);
-        $disabledView = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'disabled_view', FILTER_SANITIZE_STRING);
+        $foundOrder   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'found_order', FILTER_UNSAFE_RAW);
+        $disabledView = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'disabled_view', FILTER_UNSAFE_RAW);
 
         if (isset($foundOrder) && 'no' === $foundOrder) : ?>
             <div class="notice notice-error is-dismissible">
@@ -315,8 +315,8 @@ final class XmlOrdersList
         $xmlOrdersListTable = new XmlOrderListTable(array());
         $orders             = $xmlOrdersListTable->getOrders(true);
 
-        $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_SANITIZE_STRING);
-        $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_SANITIZE_STRING);
+        $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
+        $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
         $orderToSearch = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
 
         // Notice

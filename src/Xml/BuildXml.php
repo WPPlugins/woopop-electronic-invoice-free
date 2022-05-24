@@ -62,10 +62,10 @@ class BuildXml extends BuildQuery
     {
         // Initialized var for check xml type: loop xml, single xml or bulk actions save
         $customerID = get_query_var('customer_id');
-        $format     = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_SANITIZE_STRING);
-        $saveBulk   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'all', FILTER_SANITIZE_STRING);
+        $format     = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $saveBulk   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
         // Used for maker invoices csv
-        $saveBulkType = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_SANITIZE_STRING);
+        $saveBulkType = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
 
         // If stored data use this.
         // Store filtered order in table list

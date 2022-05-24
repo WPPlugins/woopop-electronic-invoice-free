@@ -35,10 +35,10 @@ $euVat       = $countries->get_european_union_countries();
 $userCountry = get_user_meta(get_current_user_id(), 'billing_country', true);
 
 // Sdi required
-$sdi           = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_sdi_type', FILTER_SANITIZE_STRING);
-$country       = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_country', FILTER_SANITIZE_STRING);
-$choiceDocType = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_choice_type', FILTER_SANITIZE_STRING);
-$action        = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'action', FILTER_SANITIZE_STRING);
+$sdi           = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_sdi_type', FILTER_UNSAFE_RAW);
+$country       = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_country', FILTER_UNSAFE_RAW);
+$choiceDocType = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_choice_type', FILTER_UNSAFE_RAW);
+$action        = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'action', FILTER_UNSAFE_RAW);
 $sdiRequired   = 'edit_address' !== $action &&
                  in_array($userCountry, $euVat, true) &&
                  ('IT' === $userCountry || 'IT' === $country) ? true : false;
@@ -53,7 +53,7 @@ $hideExtraUe = $page->getOptions('hide_outside_ue');
 
 // Option required
 $requiredOption = 'required' === $page->getOptions('invoice_required') ? true : false;
-$type           = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_invoice_type', FILTER_SANITIZE_STRING);
+$type           = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'billing_invoice_type', FILTER_UNSAFE_RAW);
 
 // Init VAT required
 $required = isset($requiredOption) && true === $requiredOption &&

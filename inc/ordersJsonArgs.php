@@ -116,80 +116,80 @@ if (! empty($refundedItem)) {
 
 // Sanitize
 $args = array(
-    'order_type'           => FILTER_SANITIZE_STRING,
+    'order_type'           => FILTER_UNSAFE_RAW,
     'id'                   => FILTER_VALIDATE_INT,
-    'status'               => FILTER_SANITIZE_STRING,
-    'currency'             => FILTER_SANITIZE_STRING,
+    'status'               => FILTER_UNSAFE_RAW,
+    'currency'             => FILTER_UNSAFE_RAW,
     'date_created'         => array(
-        'data'          => FILTER_SANITIZE_STRING,
+        'data'          => FILTER_UNSAFE_RAW,
         'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_SANITIZE_STRING,
+        'timezone'      => FILTER_UNSAFE_RAW,
     ),
     'date_modified'        => array(
-        'data'          => FILTER_SANITIZE_STRING,
+        'data'          => FILTER_UNSAFE_RAW,
         'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_SANITIZE_STRING,
+        'timezone'      => FILTER_UNSAFE_RAW,
     ),
-    'discount_total'       => FILTER_SANITIZE_STRING,
-    'discount_tax'         => FILTER_SANITIZE_STRING,
-    'shipping_total'       => FILTER_SANITIZE_STRING,
-    'shipping_tax'         => FILTER_SANITIZE_STRING,
-    'cart_tax'             => FILTER_SANITIZE_STRING,
-    'total'                => FILTER_SANITIZE_STRING,
-    'total_tax'            => FILTER_SANITIZE_STRING,
+    'discount_total'       => FILTER_UNSAFE_RAW,
+    'discount_tax'         => FILTER_UNSAFE_RAW,
+    'shipping_total'       => FILTER_UNSAFE_RAW,
+    'shipping_tax'         => FILTER_UNSAFE_RAW,
+    'cart_tax'             => FILTER_UNSAFE_RAW,
+    'total'                => FILTER_UNSAFE_RAW,
+    'total_tax'            => FILTER_UNSAFE_RAW,
     'customer_id'          => FILTER_VALIDATE_INT,
     'billing'              => array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     ),
-    'tax_code'             => FILTER_SANITIZE_STRING,
-    'vat_number'           => FILTER_SANITIZE_STRING,
-    'invoice_type'         => FILTER_SANITIZE_STRING,
-    'sdi_type'             => FILTER_SANITIZE_STRING,
-    'choice_type'          => FILTER_SANITIZE_STRING,
-    'shipping_check'       => FILTER_SANITIZE_STRING,
+    'tax_code'             => FILTER_UNSAFE_RAW,
+    'vat_number'           => FILTER_UNSAFE_RAW,
+    'invoice_type'         => FILTER_UNSAFE_RAW,
+    'sdi_type'             => FILTER_UNSAFE_RAW,
+    'choice_type'          => FILTER_UNSAFE_RAW,
+    'shipping_check'       => FILTER_UNSAFE_RAW,
     'shipping'             => array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     ),
-    'payment_method'       => FILTER_SANITIZE_STRING,
-    'payment_method_title' => FILTER_SANITIZE_STRING,
-    'customer_user_agent'  => FILTER_SANITIZE_STRING,
-    'created_via'          => FILTER_SANITIZE_STRING,
-    'customer_note'        => FILTER_SANITIZE_STRING,
+    'payment_method'       => FILTER_UNSAFE_RAW,
+    'payment_method_title' => FILTER_UNSAFE_RAW,
+    'customer_user_agent'  => FILTER_UNSAFE_RAW,
+    'created_via'          => FILTER_UNSAFE_RAW,
+    'customer_note'        => FILTER_UNSAFE_RAW,
     'date_completed'       => array(
-        'data'          => FILTER_SANITIZE_STRING,
+        'data'          => FILTER_UNSAFE_RAW,
         'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_SANITIZE_STRING,
+        'timezone'      => FILTER_UNSAFE_RAW,
     ),
     'date_paid'            => array(
-        'data'          => FILTER_SANITIZE_STRING,
+        'data'          => FILTER_UNSAFE_RAW,
         'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_SANITIZE_STRING,
+        'timezone'      => FILTER_UNSAFE_RAW,
     ),
     'items'                => array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     ),
 );
 
 if (! empty($itemsDataTax)) {
     $args['items_tax'] = array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($itemsDataShip)) {
     $args['items_shipping'] = array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($itemsDataFee)) {
     $args['items_fee'] = array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
@@ -199,19 +199,19 @@ if (isset($invoiceNumber) && '' !== $invoiceNumber) {
 }
 
 if (isset($invoiceSent) && '' !== $invoiceSent) {
-    $args['invoice_sent'] = FILTER_SANITIZE_STRING;
+    $args['invoice_sent'] = FILTER_UNSAFE_RAW;
 }
 
 if (! empty($refundedData)) {
     $args['refunded'] = array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($refundedItem)) {
     $args['items_refunded'] = array(
-        'filter' => array(FILTER_SANITIZE_STRING),
+        'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }

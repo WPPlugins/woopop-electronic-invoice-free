@@ -40,7 +40,7 @@ $pdfObj = \WcElectronInvoiceFree\Pdf\CreatePdf::$pdf;
 // Options init
 $options              = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
 $invoiceHtml          = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init()->getOptions('invoice_html');
-$invoiceHtmlFromQuery = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'html_to_pdf', FILTER_SANITIZE_STRING);
+$invoiceHtmlFromQuery = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'html_to_pdf', FILTER_UNSAFE_RAW);
 // Invoice type
 $type = isset($data->invoice_type) ? $data->invoice_type : null;
 // File name

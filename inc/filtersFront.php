@@ -87,33 +87,6 @@ $filtersFront = array(
                 'callback' => array($resources, 'localizeScript'),
                 'priority' => 30,
             ),
-            array(
-                'filter'   => 'wc_el_inv-add_json_header',
-                'callback' => function () {
-                    /**
-                     * The origin parameter specifies a URI that may access the resource.
-                     * The browser must enforce this. For requests
-                     * without credentials, the server may specify "*" as a wildcard,
-                     * thereby allowing any origin to access the resource.
-                     */
-                    header('Access-Control-Allow-Origin: *');
-
-                    /**
-                     * The Access-Control-Allow-Methods header specifies the method or methods allowed when accessing
-                     * the resource. This is used in response to a preflight request. The conditions under
-                     * which a request is preflighted are discussed above.
-                     */
-                    header('Access-Control-Allow-Methods: POST, GET');
-
-                    /**
-                     * The Access-Control-Allow-Credentials response header tells browsers whether to expose the
-                     * response to frontend JavaScript code when the request's
-                     * credentials mode (Request.credentials) is "include".
-                     */
-                    header('Access-Control-Allow-Credentials: true');
-                },
-                'priority' => 10,
-            ),
 
             /**
              * Send xml @since 1.0.0

@@ -470,12 +470,12 @@ class GeneralFields
         // @codingStandardsIgnoreLine
         $vatCode = \WcElectronInvoiceFree\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_vat_number',
-            FILTER_SANITIZE_STRING
+            FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
-        $page = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'page', FILTER_SANITIZE_STRING);
-        $tab  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'tab', FILTER_SANITIZE_STRING);
+        $page = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
+        $tab  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
 
         if ('wc-settings' !== $page ||
             ($tab && ('wc-settings' === $page && 'general' !== $tab))
@@ -486,25 +486,25 @@ class GeneralFields
         // @codingStandardsIgnoreLine
         $name = \WcElectronInvoiceFree\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_your_name',
-            FILTER_SANITIZE_STRING
+            FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
         $surname = \WcElectronInvoiceFree\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_your_surname',
-            FILTER_SANITIZE_STRING
+            FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
         $company = \WcElectronInvoiceFree\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_company_name',
-            FILTER_SANITIZE_STRING
+            FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
         $phone = \WcElectronInvoiceFree\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_phone',
-            FILTER_SANITIZE_STRING
+            FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
@@ -515,7 +515,7 @@ class GeneralFields
 
         $country = \WcElectronInvoiceFree\Functions\filterInput($_POST,
             'woocommerce_default_country',
-            FILTER_SANITIZE_STRING
+            FILTER_UNSAFE_RAW
         );
 
         $country = explode(':', $country);

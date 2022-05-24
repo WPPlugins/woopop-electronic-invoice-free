@@ -1,3 +1,6 @@
+== 2.0.3 - 24/05/2022 ==
+Fix: filter_var support for PHP >= 8.1
+
 == 2.0.2 - 22/05/2022 ==
 Fix: optimization code
 Fix: filterInput filter for PHP >= 8.1

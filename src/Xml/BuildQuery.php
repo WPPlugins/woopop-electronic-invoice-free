@@ -55,7 +55,7 @@ class BuildQuery extends Endpoints
         $query   = null;
 
         // @codingStandardsIgnoreLine
-        $getFormat = F\filterInput($_GET, 'format', FILTER_SANITIZE_STRING);
+        $getFormat = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
         $format    = get_query_var('format');
         // Get order completed data.
         $dateOrderCompleted = get_query_var('date_completed');

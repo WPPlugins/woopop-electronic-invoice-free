@@ -1684,48 +1684,48 @@ final class InvoiceFields
             $vatCode = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'vat_number',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             // @codingStandardsIgnoreLine
             $taxCode = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'tax_code',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             // @codingStandardsIgnoreLine
             $sdi = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'sdi_type',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             // @codingStandardsIgnoreLine
             $choiceDocType = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'choice_type',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             // @codingStandardsIgnoreLine
             $invoiceType = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'invoice_type',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             // @codingStandardsIgnoreLine
             $country = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 'billing_country',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             $company = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 'billing_company',
-                FILTER_SANITIZE_STRING
+                FILTER_UNSAFE_RAW
             );
 
             if ('IT' === $country && 'company' === $invoiceType && '' === $company) {
@@ -1970,7 +1970,7 @@ final class InvoiceFields
                 $value = \WcElectronInvoiceFree\Functions\filterInput(
                     $_POST,
                     $key,
-                    FILTER_SANITIZE_STRING
+                    FILTER_UNSAFE_RAW
                 );
 
                 $string = '';
@@ -2025,10 +2025,10 @@ final class InvoiceFields
 
         // @codingStandardsIgnoreLine
         $number  = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_number_invoice', FILTER_SANITIZE_NUMBER_INT);
-        $date    = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_date_invoice', FILTER_SANITIZE_STRING);
-        $hour    = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_hours_invoice', FILTER_SANITIZE_STRING);
-        $minute  = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_minutes_invoice', FILTER_SANITIZE_STRING);
-        $payment = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'refund_payment_method', FILTER_SANITIZE_STRING);
+        $date    = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_date_invoice', FILTER_UNSAFE_RAW);
+        $hour    = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_hours_invoice', FILTER_UNSAFE_RAW);
+        $minute  = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_minutes_invoice', FILTER_UNSAFE_RAW);
+        $payment = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'refund_payment_method', FILTER_UNSAFE_RAW);
 
         try {
             if ($number) {
@@ -2080,11 +2080,11 @@ final class InvoiceFields
                 $number = \WcElectronInvoiceFree\Functions\filterInput($_POST, "refund_number_invoice-{$refundID}",
                     FILTER_SANITIZE_NUMBER_INT);
                 $date   = \WcElectronInvoiceFree\Functions\filterInput($_POST, "refund_date_invoice-{$refundID}",
-                    FILTER_SANITIZE_STRING);
+                    FILTER_UNSAFE_RAW);
                 $hour   = \WcElectronInvoiceFree\Functions\filterInput($_POST, "refund_hours_invoice-{$refundID}",
-                    FILTER_SANITIZE_STRING);
+                    FILTER_UNSAFE_RAW);
                 $minute = \WcElectronInvoiceFree\Functions\filterInput($_POST, "refund_minutes_invoice-{$refundID}",
-                    FILTER_SANITIZE_STRING);
+                    FILTER_UNSAFE_RAW);
 
                 try {
                     if ($number) {
@@ -2116,7 +2116,7 @@ final class InvoiceFields
             foreach ($this->keys as $key) {
                 // @codingStandardsIgnoreLine
                 $value = \WcElectronInvoiceFree\Functions\filterInput($_POST, self::$metaKey . $key,
-                    FILTER_SANITIZE_STRING);
+                    FILTER_UNSAFE_RAW);
 
                 if (! empty($_POST[self::$metaKey . $key]) && $value) {
                     update_post_meta($orderID, self::$metaKey . $key, \WcElectronInvoiceFree\Functions\sanitize($value));
