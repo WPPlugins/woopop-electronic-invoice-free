@@ -623,3 +623,90 @@ function premiumBanner()
     </div>
 
 <?php }
+
+
+/**
+ * Payment Method Code info
+ *
+ * @param $order
+ *
+ * @return mixed|string|void
+ * @since 4.1.5
+ *
+ */
+function paymentMethodCode($order)
+{
+    if (! property_exists($order, 'payment_method') &&
+        ! property_exists($order, 'refunded') &&
+        ! isset($order->refunded['refunded_payment_method'])
+    ) {
+        return '';
+    }
+
+    /**
+     * Payment method for refunded:
+     */
+    if ('shop_order_refund' === $order->order_type &&
+        isset($order->refunded['refunded_payment_method'])
+    ) {
+        if ('' === $order->refunded['refunded_payment_method']) {
+            return sprintf('<b style="color:#007cba;">MP01</b> - %s', esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN));
+        }
+        switch ($order->refunded['refunded_payment_method']) {
+            default:
+            case 'MP01':
+                return sprintf('<b style="color:#007cba;">MP01</b> - %s',
+                    esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN));
+            case 'MP02':
+                return sprintf('<b style="color:#007cba;">MP02</b> - %s',
+                    esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN));
+            case 'MP03':
+                return sprintf('<b style="color:#007cba;">MP03</b> - %s',
+                    esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN));
+            case 'MP05':
+                return sprintf('<b style="color:#007cba;">MP05</b> - %s',
+                    esc_html__('Bank transfer', WC_EL_INV_FREE_TEXTDOMAIN));
+            case 'MP08':
+                return sprintf('<b style="color:#007cba;">MP08</b> - %s',
+                    esc_html__('Credit Card', WC_EL_INV_FREE_TEXTDOMAIN));
+        }
+    }
+
+    if (property_exists($order, 'payment_method')) {
+        false !== strpos($order->payment_method, 'stripe') ? $order->payment_method = 'stripe' : '';
+        false !== strpos($order->payment_method, 'paypal') ? $order->payment_method = 'paypal' : '';
+    }
+
+    /**
+     * Payment method for order:
+     *
+     * - Bacs
+     * - Cheque
+     * - PayPal Express Checkout
+     * - Stripe
+     * - Stripe SEPA
+     */
+    if (property_exists($order, 'payment_method')) {
+        $methodTitle = $order->payment_method_title;
+        switch ($order->payment_method) {
+            case 'bacs':
+                return sprintf('<b style="color:#007cba;">MP05</b> - %s', $methodTitle);
+            case 'cheque':
+                return sprintf('<b style="color:#007cba;">MP02</b> - %s', $methodTitle);
+            case 'paypal':
+            case 'ppec_paypal':
+            case 'ppcp-gateway':
+            case 'stripe':
+            case 'xpay':
+            case 'soisy':
+                return sprintf('<b style="color:#007cba;">MP08</b> - %s', $methodTitle);
+            case 'stripe_sepa':
+                return sprintf('<b style="color:#007cba;">MP19</b> - %s', $methodTitle);
+            default:
+                return apply_filters('wc_el_inv-default_payment_method_invoice_table',
+                    sprintf('<b style="color:#007cba;">MP01</b> - %s', $methodTitle),
+                    $order->payment_method
+                );
+        }
+    }
+}

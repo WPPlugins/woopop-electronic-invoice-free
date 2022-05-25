@@ -402,6 +402,7 @@ final class CreatePdf
                 case 'ppcp-gateway':
                 case 'stripe':
                 case 'xpay':
+                case 'soisy':
                     return esc_html('MP08 - ' . $methodTitle);
                 case 'stripe_sepa':
                     return esc_html('MP19 - ' . $methodTitle);

@@ -36,6 +36,7 @@ use WcElectronInvoiceFree\EndPoint\Endpoints;
 use WcElectronInvoiceFree\Plugin;
 use WcElectronInvoiceFree\Utils\TimeZone;
 use WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields;
+use function WcElectronInvoiceFree\Functions\paymentMethodCode;
 
 /**
  * Class XmlOrderListTable
@@ -379,10 +380,14 @@ class XmlOrderListTable extends \WP_List_Table
                 }
             }
 
-            $currency = isset($item['currency']) ? $item['currency'] : '';
-            $total    = sprintf('<strong>-%s %s</strong>',
+            $editOrderLink = isset($item['order_id']) ? esc_url(get_edit_post_link($item['order_id'])) : '';
+            $currency      = isset($item['currency']) ? $item['currency'] : '';
+            $total         = sprintf('<strong>-%s %s</strong><br>%s: <a href="%s"><b>#%s</b></a>',
                 $this->numberFormat(abs($total)),
-                get_woocommerce_currency_symbol($currency)
+                get_woocommerce_currency_symbol($currency),
+                esc_html__('Linked order', WC_EL_INV_FREE_TEXTDOMAIN),
+                $editOrderLink,
+                $item['order_id']
             );
         } elseif (! empty($item['refunded']) && 'shop_order' === $item['order_type']) {
 
@@ -631,13 +636,10 @@ class XmlOrderListTable extends \WP_List_Table
         switch ($item['invoice_sent']) {
             case 'sent':
                 return '<i class="mark-yes dashicons dashicons-yes"></i>';
-                break;
             case 'no_sent':
                 return '<i class="mark-warning dashicons dashicons-warning"></i>';
-                break;
             default:
                 return '<i class="mark-warning dashicons dashicons-warning"></i>';
-                break;
         }
     }
 
@@ -1191,7 +1193,7 @@ class XmlOrderListTable extends \WP_List_Table
                     }
 
                     if (! $checkSent &&
-                        ((int)$order->get_total() === 0 ||
+                        (floatval($order->get_total()) === floatval(0) ||
                          floatval($order->get_total()) === floatval($order->get_total_refunded()))
                     ) {
                         // Unset order
@@ -1411,7 +1413,7 @@ class XmlOrderListTable extends \WP_List_Table
             'invoice_number' => esc_html__('Number', WC_EL_INV_FREE_TEXTDOMAIN),
             'choice_type'    => esc_html__('Doc. required', WC_EL_INV_FREE_TEXTDOMAIN),
             'invoice_type'   => esc_html__('Customer Type', WC_EL_INV_FREE_TEXTDOMAIN),
-            'data_entered'   => esc_html__('Data entered', WC_EL_INV_FREE_TEXTDOMAIN),
+            'data_order'     => esc_html__('Order data', WC_EL_INV_FREE_TEXTDOMAIN),
             'invoice_sent'   => esc_html__('Sent', WC_EL_INV_FREE_TEXTDOMAIN),
             'actions'        => esc_html__('Actions', WC_EL_INV_FREE_TEXTDOMAIN),
         );
@@ -1470,20 +1472,15 @@ class XmlOrderListTable extends \WP_List_Table
         switch ($columnName) {
             case 'id':
                 return $this->orderTitle($item);
-                break;
             case 'total':
                 return $this->orderTotal($item);
-                break;
             case 'invoice_number':
                 return $this->invoiceNumber($item);
-                break;
             case 'invoice_type':
                 return $this->customerType($item);
-                break;
             case 'choice_type':
                 return isset($item[$columnName]) ? $this->choiceType($item) : '';
-                break;
-            case 'data_entered':
+            case 'data_order':
                 $data = sprintf('<strong>%s:</strong> %s<br>',
                     esc_html__('VAT number', WC_EL_INV_FREE_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'vat_number')
@@ -1492,25 +1489,24 @@ class XmlOrderListTable extends \WP_List_Table
                     esc_html__('Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'tax_code')
                 );
-                $data .= sprintf('<strong>%s:</strong> %s',
+                $data .= sprintf('<strong>%s:</strong> %s<br>',
                     esc_html__('SDI or PEC', WC_EL_INV_FREE_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'sdi_type')
                 );
+                $data .= sprintf('<hr><strong>%s:</strong> %s',
+                    esc_html__('Payment method', WC_EL_INV_FREE_TEXTDOMAIN),
+                    paymentMethodCode((object)$item)
+                );
 
                 return $data;
-                break;
             case 'invoice_sent':
                 return $this->sentInvoice($item);
-                break;
             case 'actions':
                 return isset($item['id']) ? $this->actions($item['id'], $item) : '';
-                break;
             case $columnName:
-                apply_filters('wc_el_inv-xml_list_column', $item, $columnName);
-                break;
+                return apply_filters('wc_el_inv-xml_list_column', $item, $columnName);
             default:
                 return print_r($item, true);
-                break;
         }
     }
 }

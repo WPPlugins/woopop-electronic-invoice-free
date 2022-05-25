@@ -3,7 +3,7 @@ Contributors: Picaland
 Tags: piva, codice fiscale, codice univoco, fattura pdf, fattura elettronica, fattura xml, woocommerce
 Requires at least: 4.6
 Tested up to: 5.9
-Stable tag: 2.0.3
+Stable tag: 2.0.4
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -78,6 +78,11 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 2.0.4 - 25/05/2022 =
+Fix: list order XmlOrderListTable (unset order) if Invoice order not sent and order total is equal total refunded or order total is zero
+Add: support payment_method soisy
+Add: payment method info in the invoice table
 
 = 2.0.3 - 24/05/2022 =
 Fix: filter_var support for PHP >= 8.1
