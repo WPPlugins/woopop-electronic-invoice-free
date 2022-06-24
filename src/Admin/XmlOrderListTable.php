@@ -36,6 +36,7 @@ use WcElectronInvoiceFree\EndPoint\Endpoints;
 use WcElectronInvoiceFree\Plugin;
 use WcElectronInvoiceFree\Utils\TimeZone;
 use WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields;
+use function WcElectronInvoiceFree\Functions\filterInput;
 use function WcElectronInvoiceFree\Functions\paymentMethodCode;
 
 /**
@@ -68,6 +69,11 @@ class XmlOrderListTable extends \WP_List_Table
      * @var array
      */
     public static $listIds = array();
+
+    /**
+     * @var int
+     */
+    public static $itemN = 1;
 
     /**
      * XmlOrderListTable constructor.
@@ -124,7 +130,6 @@ class XmlOrderListTable extends \WP_List_Table
      */
     private function actions($id, $item)
     {
-
         $output  = '';
         $nonce   = wp_create_nonce('wc_el_inv_invoice_pdf');
         $pdfArgs = "?format=pdf&nonce={$nonce}";
@@ -136,6 +141,11 @@ class XmlOrderListTable extends \WP_List_Table
 
         // Choice type
         $choiceTypeModifier = isset($item['choice_type']) ? esc_attr($item['choice_type']) : null;
+        $orderType          = isset($item['order_type']) ? esc_attr($item['order_type']) : null;
+        // Get params
+        $dateOrderIN  = filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW) ?: null;
+        $dateOrderOUT = filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW) ?: null;
+        $orderSearch  = filterInput($_GET, 'order_search', FILTER_UNSAFE_RAW) ?: null;
 
         /**
          * Filter Check sent by Choice type modifier
@@ -194,13 +204,57 @@ class XmlOrderListTable extends \WP_List_Table
             WC_EL_INV_PREMIUM
         );
 
-        // XML download
-        $output .= sprintf(
-            '<a class="button button-secondary button-save action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
-            '<span class="dashicons dashicons-media-code"></span></a>',
-            esc_html__('Save Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-            WC_EL_INV_PREMIUM
-        );
+        try {
+            $timeZone = new TimeZone();
+            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+            $itemDateTime = new \DateTime($item['date_created']);
+            $itemDateTime->setTimezone($timeZone);
+        } catch (\Exception $e) {
+            $itemDateTime = null;
+        }
+
+        // Get 10 order IDs after date last night
+        $ordersIds = wc_get_orders(array(
+            'status'       => array('processing', 'completed', 'refunded'),
+            'limit'        => 6,
+            'orderby'      => 'date',
+            'order'        => 'ASC',
+            'date_created' => '>' . strtotime($item['date_created']),
+            'return'       => 'ids',
+        ));
+
+        if (self::$itemN <= 10 &&
+            'shop_order' === $orderType &&
+            1 == $this->get_pagenum() &&
+            ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') === date('Ym', time())) &&
+            count($ordersIds) < 5 &&
+            (! $dateOrderIN &&
+             ! $dateOrderOUT &&
+             ! $orderSearch)
+        ) {
+            $n = base64_encode('item__' . self::$itemN);
+            $nonce   = wp_create_nonce('wc_el_inv_invoice_xml');
+            // XML download
+            $output .= sprintf(
+                '<a class="button button-secondary button-save action-endpoint" %1$s href="%2$s%3$s" title="%4$s" %5$s>' .
+                '<span class="dashicons dashicons-media-code"></span></a>',
+                false === $checkSent ? 'target="_blank"' : '',
+                false === $checkSent ? esc_url($url . $id) : 'javascript:;',
+                false === $checkSent ? "?format=xml&nonce={$nonce}&item={$n}&save=true" : '',
+                false === $checkSent ?
+                    esc_html__('Save Xml', WC_EL_INV_FREE_TEXTDOMAIN) :
+                    esc_html__('Disabled', WC_EL_INV_FREE_TEXTDOMAIN),
+                false === $checkSent ? '' : 'disabled="disabled"',
+            );
+        } else {
+            // XML download
+            $output .= sprintf(
+                '<a class="button button-secondary button-save action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
+                '<span class="dashicons dashicons-media-code"></span></a>',
+                esc_html__('Save Xml', WC_EL_INV_FREE_TEXTDOMAIN),
+                WC_EL_INV_PREMIUM
+            );
+        }
 
         if (class_exists('\Dompdf\Dompdf')) {
             // PDF view
@@ -216,12 +270,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         $output .= '<hr>';
 
-        /**
-         * Filter actions out put
-         *
-         * @since 1.0.0
-         */
-        $output = apply_filters('wc_el_inv-xml_order_list_table_actions', $output, $id, $item);
+        self::$itemN++;
 
         return $output;
     }
@@ -1091,7 +1140,8 @@ class XmlOrderListTable extends \WP_List_Table
         $type          = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
         $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
         $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
-        $orderToSearch = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
+        $orderToSearch = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'order_search',
+            FILTER_SANITIZE_NUMBER_INT);
 
         if ($customer && isset($customer) && '' !== $customer) {
             $args['customer_id'] = intval($customer);
@@ -1116,8 +1166,6 @@ class XmlOrderListTable extends \WP_List_Table
                 $args['date_created'] = "{$date}";
             }
         }
-
-        $args = apply_filters('wc_el_inv-xml_list_query_args', $args);
 
         $query  = new \WC_Order_Query($args);
         $orders = $query->get_orders();

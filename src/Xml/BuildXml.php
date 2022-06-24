@@ -33,6 +33,7 @@ if (! defined('ABSPATH')) {
 
 use WcElectronInvoiceFree\Cache\CacheTransient;
 use WcElectronInvoiceFree\Plugin;
+use WcElectronInvoiceFree\Utils\TimeZone;
 
 /**
  * Class BuildXml
@@ -60,73 +61,127 @@ class BuildXml extends BuildQuery
      */
     public function send()
     {
-        // Initialized var for check xml type: loop xml, single xml or bulk actions save
-        $customerID = get_query_var('customer_id');
-        $format     = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
-        $saveBulk   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-        // Used for maker invoices csv
-        $saveBulkType = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
+        $format = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
 
-        // If stored data use this.
-        // Store filtered order in table list
-        $storedTempData = get_option('temp_order_filtered');
-        if ($storedTempData && ! empty($storedTempData) && 'xml' === $format && 'true' === $saveBulk) {
-            $xmlData = $storedTempData;
-        } else {
-            // Get query
-            $query = $this->xmlQuery();
+        // Get query
+        $query = $this->xmlQuery();
 
-            // Return if instance of the query don't in condition.
-            if (! $this->typeXmlCondition($query)) {
-                return false;
-            }
-
-            $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
-            $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
-
-            switch ($query) {
-                // All orders
-                case $query instanceof \WC_Order_Query:
-                    $var = $query->get_query_vars();
-                    // All order only isset billing_email or customer_id or date completed
-                    if (isset($var['billing_email']) &&
-                        empty($var['customer_id']) &&
-                        (empty($var['date_completed']) && empty($var['date_modified']))
-                    ) {
-                        wp_safe_redirect(wp_get_referer() . "&disabled_view=yes");
-                    }
-                    try {
-                        $this->ordersLoop($query);
-                    } catch (\Exception $e) {
-                        return false;
-                    };
-                    break;
-                // Single order
-                case $query instanceof $wcOrderClass:
-                    $this->singleOrder($query, $wcOrderClass);
-                    break;
-                // Single order refund
-                case $query instanceof $wcOrderRefundClass:
-                    $this->singleOrderRefund($query, $wcOrderRefundClass);
-                    break;
-                default:
-                    // No Xml
-                    break;
-            }
-
-            // Get json data.
-            $xmlData = $this->getXmlData();
+        // Return if instance of the query don't in condition.
+        if (! $this->typeXmlCondition($query)) {
+            return false;
         }
 
-        /**
-         * Filter json data
-         *
-         * @since 1.0.0
-         */
-        $xmlData = apply_filters('wc_el_inv-xml_data_filter', $xmlData);
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
 
-        if (empty($xmlData)) {
+        switch ($query) {
+            // Single order
+            case $query instanceof $wcOrderClass:
+                $this->singleOrder($query, $wcOrderClass);
+                break;
+            default:
+                // No Xml
+                break;
+        }
+
+        // Get json data.
+        $xmlData = $this->getXmlData();
+
+        // Initialized
+        $elements = count($xmlData);
+
+        // Zip invoices xml archive
+        if (! empty($xmlData) && 1 === $elements) {
+            // Single invoice xml
+            $this->invoiceXml($xmlData);
+        } elseif (empty($xmlData)) {
             wp_safe_redirect(wp_get_referer() . "&found_order=no");
+        }
+    }
+
+    /**
+     * Create invoice XML
+     *
+     * @param $xmlData
+     *
+     * @since 1.1.0
+     *
+     */
+    private function invoiceXml($xmlData)
+    {
+        $getFormat = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $getItem   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'item', FILTER_UNSAFE_RAW) ?: null;
+        $getNonce  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'nonce', FILTER_UNSAFE_RAW);
+
+        if (! is_user_logged_in() &&
+            ! current_user_can('manage_options') &&
+            ! current_user_can('manage_network')
+        ) {
+            return;
+        }
+
+        if ('xml' === $getFormat &&
+            false === wp_verify_nonce($getNonce, 'wc_el_inv_invoice_xml')
+        ) {
+            wp_send_json(esc_html__('Validation ERROR', WC_EL_INV_FREE_TEXTDOMAIN), 400);
+            die();
+        }
+
+        try {
+            $timeZone = new TimeZone();
+            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+            $itemDateTime = new \DateTime($xmlData[0]->date_created);
+            $itemDateTime->setTimezone($timeZone);
+        } catch (\Exception $e) {
+            $itemDateTime = null;
+        }
+
+        // Get 10 order IDs after date
+        $ordersIds = wc_get_orders(array(
+            'status'       => array('processing', 'completed', 'refunded'),
+            'limit'        => 6,
+            'orderby'      => 'date',
+            'order'        => 'ASC',
+            'date_created' => '>' . strtotime($xmlData[0]->date_created),
+            'return'       => 'ids',
+        ));
+
+        // Item number
+        $item  = base64_decode($getItem);
+        $itemN = explode('__', $item);
+        $itemN = (int)$itemN[1];
+
+        // Date condition
+        $dateCondition = ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') !== date('Ym', time()));
+
+        if(! $itemN || $itemN > 5 || count($ordersIds) >= 5 || ($dateCondition)) {
+            print_r(
+                esc_html__(
+                    'You cannot generate this invoice, you have exceeded the limit of 5', WC_EL_INV_FREE_TEXTDOMAIN)
+            );
+            die();
+        }
+
+        try {
+            // Initialized
+            $xmlLoop = array();
+            // Set xml index
+            $xmlLoop[] = $xmlData[0];
+
+            $data = new CreateXml(new \SimpleXMLElement(
+                    '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
+                    LIBXML_NOERROR,
+                    false,
+                    'p',
+                    true)
+            );
+            $data->create($xmlLoop);
+            exit();
+        } catch (\Exception $e) {
+            print_r(
+                esc_html__(
+                    'Error no create invoice XML: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage()
+            );
+            die();
         }
     }
 

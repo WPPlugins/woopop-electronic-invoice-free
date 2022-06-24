@@ -4,8 +4,8 @@
  *
  * Plugin Name: WooPop Free -> (Fattura Elettronica)
  * Plugin URI: https://woopop.it
- * Description: <code><strong>WooPop Electronic Invoice (Versione Gratuita)</strong></code>, è integrato con woocommerce, Raccoglie i dati per la generazione del file XML per la fatturazione elettronica, ed inserisce in backend e in frontend i campi necessari alla fatturazione elettronica. Passa alla <strong><a href="https://alfiopiccione.com/prodotto/woopop/">VERSIONE PREMIUM</a></strong>
- * Version: 2.0.4
+ * Description: <code><strong>WooPop Electronic Invoice (Versione Gratuita)</strong></code>, è integrato con woocommerce, Raccoglie i dati per la generazione del file XML per la fatturazione elettronica, ed inserisce in backend e in frontend i campi necessari alla fatturazione elettronica. Passa alla <strong><a href="https://woopop.it/?ref=1&free_desc">VERSIONE PREMIUM</a></strong>
+ * Version: 3.0.0
  * Author: alfiopiccione <alfio.piccione@gmail.com>
  * Author URI: https://alfiopiccione.com
  * WC requires at least: 3.2.4
@@ -42,7 +42,7 @@ if (! defined('WC_EL_INV_ENV')) {
 define('WC_EL_INV_PREMIUM', '(Premium Version)');
 define('WC_EL_INV_FREE_NAME', 'Electronic Invoice');
 define('WC_EL_INV_FREE_TEXTDOMAIN', 'el-inv');
-define('WC_EL_INV_FREE_VERSION', '2.0.4');
+define('WC_EL_INV_FREE_VERSION', '3.0.0');
 define('WC_EL_INV_FREE_VERSION_CLASS', str_replace('.', '_', WC_EL_INV_FREE_VERSION));
 // Plugin DIR
 define('WC_EL_INV_FREE_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));

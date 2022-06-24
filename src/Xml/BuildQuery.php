@@ -57,12 +57,6 @@ class BuildQuery extends Endpoints
         // @codingStandardsIgnoreLine
         $getFormat = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
         $format    = get_query_var('format');
-        // Get order completed data.
-        $dateOrderCompleted = get_query_var('date_completed');
-        // Customer ID
-        $customerID = get_query_var('customer_id');
-        // Billing email
-        $billingEmail = get_query_var('billing_email');
         // Date ID
         $dateIN = get_query_var('date_in');
         // Date ID
@@ -84,7 +78,7 @@ class BuildQuery extends Endpoints
                 case 'shop_order':
                     $args = array(
                         'status'  => array('processing', 'completed', 'refunded'),
-                        'limit'   => -1,
+                        'limit'   => 1,
                         'orderby' => 'date',
                         'order'   => 'ASC',
                     );
@@ -107,10 +101,6 @@ class BuildQuery extends Endpoints
                     ) {
                         $date                  = date('Y-m-d', intval($dateIN));
                         $args['date_modified'] = "{$date}";
-                    }
-
-                    if (isset($customerID) && '' !== $customerID) {
-                        $args['customer_id'] = intval($customerID);
                     }
 
                     if (isset($billingEmail) && '' !== $billingEmail) {

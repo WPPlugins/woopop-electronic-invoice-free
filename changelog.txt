@@ -1,3 +1,9 @@
+== 3.0.0 - 24/06/2022 ==
+Add: support for WordPress 6.0.x
+Add: support for WooCommerce 6.6.x
+Add: Download of XML invoices for the last 5 orders
+Fix: various style fix
+
 == 2.0.4 - 25/05/2022 ==
 Fix: list order XmlOrderListTable (unset order) if Invoice order not sent and order total is equal total refunded or order total is zero
 Add: support payment_method soisy

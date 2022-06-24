@@ -59,9 +59,16 @@ switch ($section) {
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'add_stamp_duty_options_fields',
             'field_title'    => esc_html__('Add virtual stamp duty on invoices', WC_EL_INV_FREE_TEXTDOMAIN),
-            'field_callback' => function () {
-                echo '<strong style="color:red">' . WC_EL_INV_PREMIUM . '</strong>';
-            },
+            'field_callback' => array(
+                new \WcElectronInvoiceFree\Admin\Settings\Fields\Checkbox(array(
+                    'id'          => 'wc_el_inv-settings-add_stamp_duty',
+                    'name'        => 'wc_el_inv-settings-add_stamp_duty',
+                    'label'       => esc_html__('Add virtual stamp', WC_EL_INV_FREE_TEXTDOMAIN),
+                    'description' => esc_html__('The duty stamp must be applied when electronic invoices (and pdfs) are issued without VAT and if the amount exceeds 77.47€.',
+                        WC_EL_INV_FREE_TEXTDOMAIN),
+                ), $this, $page),
+                'field',
+            ),
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
@@ -385,7 +392,7 @@ switch ($section) {
             'section_id'       => 'setting_section_xml',
             'section_title'    => array(
                 //$icon . '%1$s' . $mode,
-                esc_html__('Xml for the electron invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+                esc_html__('Invoice table', WC_EL_INV_FREE_TEXTDOMAIN),
             ),
             // After option form
             'section_callback' => function () {

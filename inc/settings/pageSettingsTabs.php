@@ -42,7 +42,7 @@ $tabs = array(
     'invoice'     => array(
         'header'     => array(
             '<i class="dashicons dashicons-media-text"></i>',
-            esc_html__('Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Invoice options', WC_EL_INV_FREE_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_invoice',
         'submit'     => true,
@@ -51,7 +51,7 @@ $tabs = array(
     'xml'         => array(
         'header'     => array(
             '<i class="dashicons dashicons-media-code"></i>',
-            esc_html__('Xml Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Invoices', WC_EL_INV_FREE_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_xml',
         'submit'     => false,

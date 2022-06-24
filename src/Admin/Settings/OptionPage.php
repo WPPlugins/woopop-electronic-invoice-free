@@ -211,7 +211,7 @@ final class OptionPage extends OptionFields
             ),
             array(
                 'parent_slug' => $this->menuSlug,
-                'page_title'  => esc_html__('Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+                'page_title'  => esc_html__('Invoice options', WC_EL_INV_FREE_TEXTDOMAIN),
                 'menuTitle'   => esc_html__('Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
                 'capability'  => 'manage_options',
                 'menuSlug'    => 'admin.php?page=' . $this->menuSlug . '&tab=invoice',
@@ -219,8 +219,8 @@ final class OptionPage extends OptionFields
             ),
             array(
                 'parent_slug' => $this->menuSlug,
-                'page_title'  => esc_html__('Xml Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
-                'menuTitle'   => esc_html__('Xml Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+                'page_title'  => esc_html__('Invoices', WC_EL_INV_FREE_TEXTDOMAIN),
+                'menuTitle'   => esc_html__('Invoices', WC_EL_INV_FREE_TEXTDOMAIN),
                 'capability'  => 'manage_options',
                 'menuSlug'    => 'admin.php?page=' . $this->menuSlug . '&tab=xml',
                 'function'    => null,
@@ -270,13 +270,13 @@ final class OptionPage extends OptionFields
         $adminBar->add_menu(array(
             'parent' => $this->optionsName,
             'id'     => $this->optionsName . '-invoice',
-            'title'  => esc_html__('Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+            'title'  => esc_html__('Invoice options', WC_EL_INV_FREE_TEXTDOMAIN),
             'href'   => esc_url(admin_url('admin.php?page=' . $this->menuSlug . '&tab=invoice')),
         ));
         $adminBar->add_menu(array(
             'parent' => $this->optionsName,
             'id'     => $this->optionsName . '-xml',
-            'title'  => esc_html__('Xml Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
+            'title'  => esc_html__('Invoices', WC_EL_INV_FREE_TEXTDOMAIN),
             'href'   => esc_url(admin_url('admin.php?page=' . $this->menuSlug . '&tab=xml')),
         ));
     }
@@ -607,8 +607,9 @@ final class OptionPage extends OptionFields
                 <header class="wc_el_inv__header">
                     <div id="icon-themes" class="icon32"></div>
                     <h1 class="title">
-                        <strong><?php echo strtoupper($this->menuTitle); ?></strong>&nbsp;
-                        <small class="version">v:<?php echo WC_EL_INV_FREE_VERSION; ?></small>
+                        <img class="woopop-logo" title="<?php echo strtoupper($this->menuTitle); ?>"
+                             src="<?php echo WC_EL_INV_FREE_URL . 'assets/images/woopop.png'; ?>">
+                        <small class="version">Free version: <?php echo WC_EL_INV_FREE_VERSION; ?></small>
                     </h1>
                     <?php if (phpversion() < 7.4) : ?>
                         <p class="php_version">

@@ -122,27 +122,6 @@ final class XmlOrdersList
             $currentType = $type;
         }
 
-        /*
-         *  Disabled the filter for memory problems caused in case of high number of users
-         *
-         *
-
-        $options = \WcElectronInvoiceFree\Functions\getCustomersList();
-        if (empty($options)) {
-            return;
-        }
-        echo '<label for="filter_customer_id">';
-        echo esc_html__('Users:', WC_EL_INV_FREE_TEXTDOMAIN);
-        echo '<select id="filter_customer_id" name="filter_customer_id">';
-        echo "<option value=''>" . esc_html__('All', WC_EL_INV_FREE_TEXTDOMAIN) . "</option>";
-        foreach ($options as $key => $option) {
-            $selected = $current === $key ? 'selected="selected"' : '';
-            echo "<option {$selected} value='{$key}'>{$option}</option>";
-        }
-        echo '</select>';
-        echo '</label>';
-        */
-
         $selectOptions = array(
             'shop_order'        => esc_html__('Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
             'shop_order_refund' => esc_html__('Refund', WC_EL_INV_FREE_TEXTDOMAIN),

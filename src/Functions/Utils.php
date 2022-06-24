@@ -612,13 +612,14 @@ function premiumBanner()
         <div class="banner-text">
             <h1>Ecco cosa potrai fare con la versione <span>PREMIUM</span> di WooPOP</h1>
             <ul class="banner-premium--list">
-                <li><strong>1.</strong> Generare la fattura elettronica nella sezione "Fatture XML" e in ogni singolo ordine.</li>
-                <li><strong>2.</strong> Scaricare le fatture sul tuo computer singolarmente o in formato .zip</li>
-                <li><strong>3.</strong> Attivare il controllo VIES per i clienti dell'Unione Europea (non Italiani).</li>
-                <li><strong>4.</strong> Inviare le fatture allo SDI direttamente da WooCommerce tramite gli addon per <strong>Fatture in cloud</strong>, <strong>Aruba Fatturazione Premium</strong> e <strong>SolutionsDoc</strong></li>
+                <li><strong>1.</strong> Scaricare le fatture in formato XML senza alcun limite.</li>
+                <li><strong>2.</strong> Generare la fattura elettronica nella sezione "Fatture XML" e in ogni singolo ordine.</li>
+                <li><strong>3.</strong> Scaricare le fatture sul tuo computer singolarmente o in formato .zip</li>
+                <li><strong>4.</strong> Attivare il controllo VIES per i clienti dell'Unione Europea (non Italiani).</li>
+                <li><strong>5.</strong> Inviare le fatture allo SDI direttamente da WooCommerce tramite add-on per <strong>Fatture in cloud</strong></li>
                 <li><strong>e molto altro ancora...</strong></li>
             </ul>
-            <p><a target="_blank" class="button" href="https://alfiopiccione.com/prodotto/woopop/">Passa a WooPOP Premium</a></p>
+            <p><a target="_blank" class="button" href="https://woopop.it/?ref=1&free_banner">Passa a WooPOP Premium</a></p>
         </div>
     </div>
 

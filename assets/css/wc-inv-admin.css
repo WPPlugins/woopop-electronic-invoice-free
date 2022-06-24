@@ -199,8 +199,8 @@ body.toplevel_page_wc_el_inv-options-page form .utility input[type="radio"] {
 
 /* Settings Tabs */
 .toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper form .wc_el_inv__header .title {
-  display:     flex;
-  align-items: center;
+  display:     flex !important;
+  align-items: center !important;
   line-height: 0.8;
 }
 
@@ -1049,19 +1049,6 @@ label[for="wc_el_inv-settings-invoice_disable_pec_sdi"] + br + small {
   align-items:    center;
   border:         2px dashed #f59325;
   font-size:      90%;
-  overflow:       hidden;
-  position:       relative;
-  z-index:        10;
-}
-.banner-premium::after {
-  background: #fff url("../images/img-banner.jpg") no-repeat scroll center 30px;
-  content:    "";
-  position:   absolute;
-  width:      460px;
-  display:    block;
-  right:      0;
-  height:     251px;
-  z-index:    -1;
 }
 .banner-premium h1 {
   color:       #21485c;
