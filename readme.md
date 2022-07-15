@@ -3,7 +3,7 @@
 * **Tags:** piva, codice fiscale, codice univoco, fattura pdf, fattura elettronica, fattura xml, woocommerce
 * **Requires at least:** 4.6
 * **Tested up to:** 6.0
-* **Stable tag:** 3.0.0
+* **Stable tag:** 3.0.1
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -20,6 +20,7 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 ### VERSIONE PREMIUM E ADD-ON:
 * <a href="https://woopop.it/?ref=1&wp_free_plugin">woopop.it</a>
 * <a href="https://woopop.it/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">Fatture in Cloud Plugin</a>
+* <a href="https://woopop.it/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a>
 
 ### OPZIONI FATTURA:
 * Prefisso per il numero di fattura.
@@ -39,13 +40,13 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 5. Inviare le fatture allo SDI direttamente da WooCommerce tramite add-on per Fatture in cloud
 
 ### TESTED UP TO/TESTATO FINO ALLE VERSIONI:
-* WooCommerce v. 6.6.x
+* WooCommerce v. 6.7.x
 
 ## Installation
 
 Questa sezione descrive come installare il plugin e farlo funzionare.
 
-1. Carica la cartella 'woopop-electronic-invoice-free' nella directory /wp-content/plugins/ 
+1. Carica la cartella 'woopop-electronic-invoice-free' nella directory /wp-content/plugins/
 2. Attiva **WooPop -> (Fattura Elettronica)** dalla pagina ‘Plugins’ di WordPress.
 
 ## Requirements
@@ -54,6 +55,10 @@ Questa sezione descrive come installare il plugin e farlo funzionare.
 * **WordPress** >= 4.6
 
 ## Changelog
+
+= 3.0.1 - 15/07/2022 =
+* Fix: create pdf
+* Fix: create pdf generate limit
 
 = 3.0.0 - 24/06/2022 =
 * Add: support for WordPress 6.0.x

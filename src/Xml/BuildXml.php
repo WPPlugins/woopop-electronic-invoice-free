@@ -86,6 +86,13 @@ class BuildXml extends BuildQuery
         // Get json data.
         $xmlData = $this->getXmlData();
 
+        /**
+         * Filter json data
+         *
+         * @since 1.0.0
+         */
+        $xmlData = apply_filters('wc_el_inv-xml_data_filter', $xmlData);
+
         // Initialized
         $elements = count($xmlData);
 
@@ -153,7 +160,7 @@ class BuildXml extends BuildQuery
         // Date condition
         $dateCondition = ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') !== date('Ym', time()));
 
-        if(! $itemN || $itemN > 5 || count($ordersIds) >= 5 || ($dateCondition)) {
+        if('xml' === $getFormat && ! $itemN || $itemN > 5 || count($ordersIds) >= 5 || ($dateCondition)) {
             print_r(
                 esc_html__(
                     'You cannot generate this invoice, you have exceeded the limit of 5', WC_EL_INV_FREE_TEXTDOMAIN)

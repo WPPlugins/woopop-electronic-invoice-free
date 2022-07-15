@@ -1,3 +1,7 @@
+== 3.0.1 - 15/07/2022 ==
+Fix: create pdf
+Fix: create pdf generate limit
+
 == 3.0.0 - 24/06/2022 ==
 Add: support for WordPress 6.0.x
 Add: support for WooCommerce 6.6.x
