@@ -3,7 +3,7 @@ Contributors: Picaland
 Tags: piva, codice fiscale, codice univoco, fattura pdf, fattura elettronica, fattura xml, woocommerce
 Requires at least: 4.6
 Tested up to: 6.0
-Stable tag: 3.0.1
+Stable tag: 3.0.2
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -57,6 +57,10 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.0.2 - 24/07/2022 =
+* Fix: create xml query bug
+* Add: support for WooCommerce 6.7.x
 
 = 3.0.1 - 15/07/2022 =
 * Fix: create pdf

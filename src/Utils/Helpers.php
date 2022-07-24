@@ -50,9 +50,6 @@ class Helpers
     public static function setQueryData($args, $wpQuery, $buildClass)
     {
         if ('prod' === WC_EL_INV_ENV) {
-            if ('pdf' !== $args['format']) {
-                return null;
-            }
             if ('' === $args['format'] || $args['format'] !== $args['getFormat']) {
                 return null;
             }
