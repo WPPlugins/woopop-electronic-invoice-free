@@ -1,6 +1,10 @@
+== 3.0.3 - 14/09/2022 ==
+Add: support for WooCommerce 6.9.x
+Add: information and controls for the main options to configure
+
 == 3.0.2 - 24/07/2022 ==
 Fix: create xml query bug
-* Add: support for WooCommerce 6.7.x
+Add: support for WooCommerce 6.7.x
 
 == 3.0.1 - 15/07/2022 ==
 Fix: create pdf

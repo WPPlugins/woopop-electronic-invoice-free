@@ -31,8 +31,10 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+use WcElectronInvoiceFree\Admin\Settings\OptionPage;
 use WcElectronInvoiceFree\Sanitize\Arrays;
 use WcElectronInvoiceFree\Sanitize\Text;
+use WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields;
 
 /**
  * Filter Input
@@ -710,4 +712,40 @@ function paymentMethodCode($order)
                 );
         }
     }
+}
+
+/**
+ * checkOptions
+ *
+ * @param $type
+ *
+ * @return bool
+ */
+function checkOptions($type = null)
+{
+    if (! $type) {
+        return false;
+    }
+
+    if ('general' === $type &&
+        ! boolval(GeneralFields::getGeneralInvoiceOptionCompanyName()) ||
+        ! boolval(GeneralFields::getGeneralInvoiceOptionVatNumber()) ||
+        ! boolval(GeneralFields::getGeneralInvoiceOptionTaxRegime())
+    ) {
+        return false;
+    }
+
+    if ('invoice' === $type &&
+        ! boolval(OptionPage::init()->getOptions('prefix_invoice_number')) ||
+        ! boolval(OptionPage::init()->getOptions('number_next_invoice'))
+    ) {
+        return false;
+    }
+
+    if ('checkout' === $type &&
+        ! boolval(OptionPage::init()->getOptions('invoice_required'))) {
+        return false;
+    }
+
+    return true;
 }

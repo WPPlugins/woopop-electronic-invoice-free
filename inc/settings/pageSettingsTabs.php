@@ -29,6 +29,15 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 $tabs = array(
+    // General tab.
+    'general'     => array(
+        'header'     => array(
+            '<i class="dashicons dashicons-admin-settings"></i>',
+            esc_html__('General', WC_EL_INV_FREE_TEXTDOMAIN),
+        ),
+        'section_id' => 'setting_section_general',
+        'submit'     => false,
+    ),
     // WooCommerce Integration.
     'wc-checkout' => array(
         'header'     => array(

@@ -48,6 +48,15 @@ $invoiceNumber         = $page->getOptions('number_next_invoice');
 $invoiceNumberDisabled = isset($invoiceNumber) && '' !== $invoiceNumber ? 'disabled' : '';
 
 switch ($section) {
+    // General Tab
+    case 'setting_section_general' :
+        $this->sectionArgs['wc_el_inv_settings'] = array(
+            'section_id'       => 'setting_section_general',
+            'section_title'    => esc_html__('General options', WC_EL_INV_FREE_TEXTDOMAIN),
+            'section_callback' => array($this, 'sectionSettingsGeneralDescription'),
+            'section_page'     => 'wc_el_inv-options-page',
+        );
+        break;
     // Invoice
     case 'setting_section_invoice':
         $this->sectionArgs['wc_el_inv_settings'] = array(
@@ -87,7 +96,8 @@ switch ($section) {
         );
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'number_digits_in_invoice_options_fields',
-            'field_title'    => esc_html__('Number of digits (enter 4 to display 13 as 0013)', WC_EL_INV_FREE_TEXTDOMAIN),
+            'field_title'    => esc_html__('Number of digits (enter 4 to display 13 as 0013)',
+                WC_EL_INV_FREE_TEXTDOMAIN),
             'field_callback' => array(
                 new \WcElectronInvoiceFree\Admin\Settings\Fields\Text(array(
                     'type'        => 'number',
@@ -320,7 +330,8 @@ switch ($section) {
                     new \WcElectronInvoiceFree\Admin\Settings\Fields\TextArea(array(
                         'id'          => 'wc_el_inv-settings-invoice_pdf_footer',
                         'name'        => 'wc_el_inv-settings-invoice_pdf_footer',
-                        'description' => esc_html__('Enter the text for the PDF invoice footer.', WC_EL_INV_FREE_TEXTDOMAIN),
+                        'description' => esc_html__('Enter the text for the PDF invoice footer.',
+                            WC_EL_INV_FREE_TEXTDOMAIN),
                     ), $this, $page),
                     'field',
                 ),

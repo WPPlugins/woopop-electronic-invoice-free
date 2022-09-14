@@ -1035,8 +1035,8 @@ label[for="wc_el_inv-settings-invoice_disable_pec_sdi"] + br + small {
 .action-endpoint[disabled="disabled"],
 .action-endpoint.disabled {
   pointer-events: unset !important;
-  opacity: 0.5;
-  cursor: not-allowed !important;
+  opacity:        0.5;
+  cursor:         not-allowed !important;
 }
 
 /* banner premium */
@@ -1050,20 +1050,25 @@ label[for="wc_el_inv-settings-invoice_disable_pec_sdi"] + br + small {
   border:         2px dashed #f59325;
   font-size:      90%;
 }
+
 .banner-premium h1 {
   color:       #21485c;
   line-height: 1.1;
 }
+
 .banner-premium h1 span {
   color: #f59325;
 }
+
 .banner-premium .banner-logo {
   padding:    1.5rem 0.5rem;
   text-align: center;
 }
+
 .banner-premium .banner-logo img {
   max-width: 90%;
 }
+
 .banner-premium .banner-text {
   background: #fff;
   padding:    0 10px;
@@ -1072,16 +1077,45 @@ label[for="wc_el_inv-settings-invoice_disable_pec_sdi"] + br + small {
 .banner-premium ul.banner-premium--list {
   line-height: 1.1 !important;
 }
+
 .banner-premium .button {
   background:   #f59325;
   border-color: #f59325;
   color:        #fff;
 }
 
+.wc_el_inv__description--general {
+  padding:    10px;
+  background: #e5fbfb;
+  border:     1px solid #007cba;
+}
+
+.wc_el_inv__description--general .dashicons {
+  color: #007cba;
+}
+
+.wc_el_inv__description--general ol {
+  margin:              0;
+  list-style-position: inside;
+}
+
+.wc_el_inv__description--general ol li .dashicons-yes-alt {
+  color:       #46b450 !important;
+  font-size:   16px;
+  line-height: 1.4;
+}
+
+.wc_el_inv__description--general ol li .dashicons-dismiss {
+  color:       #dc3232 !important;
+  font-size:   16px;
+  line-height: 1.4;
+}
+
 @media screen and (max-width: 768px ) {
   .banner-premium {
     flex-direction: column;
   }
+
   .banner-premium::after {
     display: none !important;
   }
