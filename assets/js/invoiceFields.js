@@ -216,7 +216,6 @@
             if (taxCode) {
                 var taxCodeAbbr = taxCodeLabel.firstElementChild;
                 var cfMessage = taxCode.nextElementSibling;
-                console.log(cfMessage);
                 if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
                     cfMessage.remove();
                 }
@@ -253,6 +252,9 @@
                 'show' !== wc_el_inv_invoice.hide_outside_ue &&
                 -1 === wc_el_inv_invoice.eu_vat_country.indexOf(country.value)
             ) {
+                // Remove required billing_company
+                toggleBillingCompany('private');
+
                 if (choiceTypeField) {
                     choiceTypeField.style.display = 'none';
                     if (choiceTypeFieldLabel.firstElementChild) {
@@ -366,7 +368,7 @@
                         vatField.classList.remove('validate-required');
                         if (vatAbbr) {
                             vatAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
-                            vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
+                            vatAbbr.innerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
                         }
                         vat.removeAttribute('required');
                     }
@@ -391,7 +393,7 @@
                             taxCodeAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
                         }
                         if (vatAbbr) {
-                            taxCodeAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
+                            taxCodeAbbr.innerText = vatAbbr.outerHTML.replace(/abbr/g, "span");
                         }
                         taxCode.removeAttribute('required');
                     }
@@ -407,6 +409,47 @@
                     break;
                 default:
                     break;
+            }
+
+            // Toggle billing company by custom type
+            toggleBillingCompany(type);
+        }
+
+        /**
+         * toggleBillingCompany
+         * Toggle billing company by custom type
+         *
+         * @since 4.4.0
+         */
+        function toggleBillingCompany(type)
+        {
+            var companyFiled = document.getElementById('billing_company');
+            if (companyFiled) {
+                console.log('toggleBillingCompany');
+                var companyFieldWrap = companyFiled.closest('p');
+                var companyLabel = companyFieldWrap.querySelector('label');
+                var abbrCompany = companyLabel.querySelector('.required');
+                var companySpan = companyFieldWrap.querySelector('label span.optional');
+
+                if ('company' === type) {
+                    companyFiled.setAttribute('required', 'required');
+                    companyFieldWrap.classList.add('validate-required');
+                    if (companySpan) {
+                        companySpan.style.display = 'none';
+                    }
+                    if (!abbrCompany) {
+                        companyLabel.insertAdjacentHTML('beforeend', '<abbr class="required">*</abbr>');
+                    }
+                } else {
+                    if (abbrCompany) {
+                        companyFiled.removeAttribute('required');
+                        companyFieldWrap.classList.remove('validate-required');
+                        if (companySpan) {
+                            companySpan.style.display = 'inline';
+                        }
+                        abbrCompany.remove();
+                    }
+                }
             }
         }
 
@@ -425,6 +468,7 @@
             var invoiceTypeField = document.getElementById('billing_invoice_type_field');
             var choiceTypeFieldLabel = document.querySelector('#billing_choice_type_field label[for="billing_choice_type"]');
             var invoiceTypeFieldLabel = document.querySelector('#billing_invoice_type_field label[for="billing_invoice_type"]');
+            var choiceType = document.getElementById('billing_choice_type');
             var sdi = document.getElementById('billing_sdi_type');
             var sdiField = document.getElementById('billing_sdi_type_field');
             var sdiInput = document.getElementById('billing_sdi_type');
@@ -506,6 +550,15 @@
                 case 'private':
                     // TAX-CODE
                     if (taxCode) {
+                        if (country &&
+                            'IT' === country.value &&
+                            taxCode &&
+                            'on' === wc_el_inv_invoice.active_js_cf_check
+                        ) {
+                            cfCheck();
+                            taxCode.dispatchEvent(new Event('change'));
+                        }
+
                         taxCodeField.style.display = 'block';
                         if (taxCodeAbbr) {
                             taxCodeAbbr.classList.remove('optional');
@@ -610,6 +663,13 @@
                         taxCodeField.style.display = 'none';
                         taxCode.removeAttribute('required');
                     }
+
+                    if (taxCode) {
+                        var cfMessage = taxCode.nextElementSibling;
+                        if (cfMessage) {
+                            cfMessage.remove();
+                        }
+                    }
                     break;
                 case '':
                     taxCodeField.style.display = 'none';
@@ -624,33 +684,16 @@
                     break;
             }
 
-            var companyFiled = document.getElementById('billing_company');
-            if (companyFiled) {
-                var companyFieldWrap = companyFiled.closest('p');
-                var companyLabel = companyFieldWrap.querySelector('label');
-                var abbrCompany = companyLabel.querySelector('.required');
-                var companySpan = companyFieldWrap.querySelector('label span.optional');
-
-                if ('company' === type) {
-                    companyFiled.setAttribute('required', 'required');
-                    companyFieldWrap.classList.add('validate-required');
-                    if (companySpan) {
-                        companySpan.style.display = 'none';
-                    }
-                    if (!abbrCompany) {
-                        companyLabel.insertAdjacentHTML('beforeend', '<abbr class="required">*</abbr>');
-                    }
-                } else {
-                    if (abbrCompany) {
-                        companyFiled.removeAttribute('required');
-                        companyFieldWrap.classList.remove('validate-required');
-                        if (companySpan) {
-                            companySpan.style.display = 'inline';
-                        }
-                        abbrCompany.remove();
-                    }
+            // Logic for displaying the fields if set to "receipt" at the change of state.
+            if (choiceType) {
+                var currentChoiceType = choiceType.options[choiceType.selectedIndex];
+                if (currentChoiceType && 'receipt' === currentChoiceType.value) {
+                    toggleFieldsDisplay(currentChoiceType.value, ev);
                 }
             }
+
+            // Toggle billing company by custom type
+            toggleBillingCompany(type);
         }
 
         /**

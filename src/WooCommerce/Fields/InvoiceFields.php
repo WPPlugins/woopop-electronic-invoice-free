@@ -241,6 +241,11 @@ final class InvoiceFields
 
                 $invoiceFields[$key]             = $field;
                 $invoiceFields[$key]['priority'] = $priority++;
+
+                /**
+                 * Filter Invoice Field position
+                 */
+                $invoiceFields = apply_filters("billing_invoice_field_args", $invoiceFields, $key);
             }
         }
 
@@ -1728,7 +1733,7 @@ final class InvoiceFields
                 FILTER_UNSAFE_RAW
             );
 
-            if ('IT' === $country && 'company' === $invoiceType && '' === $company) {
+            if ('company' === $invoiceType && '' === $company) {
                 wc_add_notice(sprintf('<strong>%s</strong> %s', __('Name of the company', WC_EL_INV_FREE_TEXTDOMAIN),
                     __('it is a required field.', WC_EL_INV_FREE_TEXTDOMAIN)), 'error');
             }

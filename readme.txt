@@ -3,7 +3,7 @@ Contributors: Picaland
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
 Tested up to: 6.0
-Stable tag: 3.0.3
+Stable tag: 3.0.4
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -57,6 +57,10 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.0.4 - 10/10/2022 =
+* Fix: billing_company required if customer type is "company"
+* Dev: Add filter hook invoice Field args "billing_invoice_field_args"
 
 = 3.0.3 - 14/09/2022 =
 * Add: support for WooCommerce 6.9.x

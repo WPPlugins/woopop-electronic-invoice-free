@@ -1,3 +1,7 @@
+== 3.0.4 - 10/10/2022 ==
+Fix: billing_company required if customer type is "company"
+Dev: Add filter hook invoice Field args "billing_invoice_field_args"
+
 == 3.0.3 - 14/09/2022 ==
 Add: support for WooCommerce 6.9.x
 Add: information and controls for the main options to configure
