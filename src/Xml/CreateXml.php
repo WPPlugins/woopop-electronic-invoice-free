@@ -250,8 +250,8 @@ final class CreateXml
      */
     private function dateInvoice($order)
     {
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
+        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
+        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
 
         $orderObj    = wc_get_order($order->id);
         $dateInvoice = null;
@@ -721,6 +721,7 @@ final class CreateXml
                 case 'ppcp-gateway':
                 case 'stripe':
                 case 'soisy':
+                case 'igfs':
                     return 'MP08';
                 case 'stripe_sepa':
                     return 'MP19';
@@ -945,8 +946,8 @@ final class CreateXml
      */
     private function invoiceNumber($order)
     {
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
+        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
+        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
 
         if ($order instanceof $wcOrderClass ||
             $order instanceof $wcOrderRefundClass
@@ -1017,7 +1018,7 @@ final class CreateXml
         }
 
         $order              = wc_get_order($ordersData[0]->id);
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
+        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
 
         $number = $order->get_meta('order_number_invoice');
 

@@ -3,7 +3,7 @@ Contributors: Picaland
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
 Tested up to: 6.0
-Stable tag: 3.0.4
+Stable tag: 3.1.0
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -32,6 +32,14 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 * Attiva l'invio della fattura PDF via mail ad ordine completato
 * Visualizzazione fattura in HTML
 
+= Codici Metodi di pagamento suportati per la fattura: =
+
+* MP01 (Contanti) - payment method: default
+* MP05 (Bonifico) - payment method: bacs
+* MP02 (Assegno) - payment method: cheque
+* MP08 (Carte di pagamento) - payment method: paypal, ppec_paypal, ppcp-gateway, stripe, xpay, soisy, igfs
+* MP19 (SEPA Direct Debit) - payment method: stripe_sepa
+
 = FUNZIONALITÀ PREVISTE NELLA VERSIONE PREMIUM =
 1. Scaricare le fatture in formato XML senza alcun limite.
 2. Generare la fattura elettronica nella sezione "Fatture XML" e in ogni singolo ordine.
@@ -57,6 +65,10 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.1.0 - 20/10/2022 =
+* Fix: wcOrderClassName class name check
+* Add: support payment_method igfs Credit Card (PagOnline Imprese)
 
 = 3.0.4 - 10/10/2022 =
 * Fix: billing_company required if customer type is "company"

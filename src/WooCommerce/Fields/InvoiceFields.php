@@ -400,7 +400,8 @@ final class InvoiceFields
         $orderType = wc_get_order($id)->get_type();
         $output    .= '<div class="actions">';
 
-        $output .= sprintf('<strong>%s</strong>', esc_html__('Type of document to be created', WC_EL_INV_FREE_TEXTDOMAIN));
+        $output .= sprintf('<strong>%s</strong>',
+            esc_html__('Type of document to be created', WC_EL_INV_FREE_TEXTDOMAIN));
 
         $choiceType = $order->get_meta('_billing_choice_type');
         $output     .= sprintf('<p class="doc-type-wrap">' .
@@ -554,7 +555,7 @@ final class InvoiceFields
      */
     public function editGeneralFieldsFilter($order)
     {
-        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
 
         if (! is_a($order, $wcOrderClass)) {
             return;
@@ -672,8 +673,7 @@ final class InvoiceFields
             return;
         }
 
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
 
         if (is_a($order, $wcOrderClass)) {
 
@@ -688,6 +688,7 @@ final class InvoiceFields
             if (! empty($refunds)) {
                 foreach ($refunds as $index => $refund) {
                     // Order refund
+                    $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refund, '\WC_Order_Refund');
                     if (! $refund instanceof $wcOrderRefundClass) {
                         return;
                     }
@@ -710,6 +711,7 @@ final class InvoiceFields
                     // Check Refund sent.
                     $refundSent = get_post_meta($refund->get_id(), '_invoice_sent', true);
                     if (count($refunds) > 1) {
+                        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refunds[$index - 1], '\WC_Order_Refund');
                         if ('no_sent' === $refundSent && isset($refunds[$index - 1]) && $refunds[$index - 1] instanceof $wcOrderRefundClass) {
                             continue;
                         }
@@ -820,7 +822,7 @@ final class InvoiceFields
             return;
         }
 
-        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
         if (is_a($order, $wcOrderClass)) {
             // Get Refunds
             $refunds = $order->get_refunds();
@@ -1657,7 +1659,7 @@ final class InvoiceFields
      */
     public function haveShippingAddress($orderID, $postedData, $order)
     {
-        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
 
         if ($order instanceof $wcOrderClass) {
             update_post_meta(
@@ -2022,14 +2024,15 @@ final class InvoiceFields
     public function saveOrderMetaBox($orderID)
     {
         $order        = wc_get_order($orderID);
-        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
 
         if (! $order instanceof $wcOrderClass) {
             return;
         }
 
         // @codingStandardsIgnoreLine
-        $number  = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_number_invoice', FILTER_SANITIZE_NUMBER_INT);
+        $number  = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_number_invoice',
+            FILTER_SANITIZE_NUMBER_INT);
         $date    = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_date_invoice', FILTER_UNSAFE_RAW);
         $hour    = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_hours_invoice', FILTER_UNSAFE_RAW);
         $minute  = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'order_minutes_invoice', FILTER_UNSAFE_RAW);
@@ -2062,9 +2065,8 @@ final class InvoiceFields
      */
     public function saveRefundMetaBox($orderID)
     {
-        $order              = wc_get_order($orderID);
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
+        $order        = wc_get_order($orderID);
+        $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
 
         if (! $order instanceof $wcOrderClass) {
             return;
@@ -2075,6 +2077,7 @@ final class InvoiceFields
         if (! empty($refunds)) {
             foreach ($refunds as $refund) {
                 // Order refund
+                $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refund, '\WC_Order_Refund');
                 if (! $refund instanceof $wcOrderRefundClass) {
                     return;
                 }
@@ -2124,7 +2127,8 @@ final class InvoiceFields
                     FILTER_UNSAFE_RAW);
 
                 if (! empty($_POST[self::$metaKey . $key]) && $value) {
-                    update_post_meta($orderID, self::$metaKey . $key, \WcElectronInvoiceFree\Functions\sanitize($value));
+                    update_post_meta($orderID, self::$metaKey . $key,
+                        \WcElectronInvoiceFree\Functions\sanitize($value));
                 }
             }
         }
