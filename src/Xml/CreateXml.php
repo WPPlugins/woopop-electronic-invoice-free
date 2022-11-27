@@ -890,30 +890,6 @@ final class CreateXml
     }
 
     /**
-     * Vies valid or Extra UE TAX rate
-     *
-     * @param $ordersData
-     * @param $defaultVat
-     * @param $vies
-     *
-     * @return int
-     */
-    private function viesValidTaxRate($ordersData, $defaultVat, $vies)
-    {
-        // UE valid VIES rate or Extra UE
-        if ($vies &&
-            in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true) &&
-            'IT' !== $this->customerCountry($ordersData)
-        ) {
-            return 0;
-        } elseif (! in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true)) {
-            return 0;
-        }
-
-        return $defaultVat;
-    }
-
-    /**
      * Shipping Rate
      *
      * @return string
@@ -1223,7 +1199,7 @@ final class CreateXml
         if ('yes' === $taxEnabled) {
             $vat = $this->numberFormat($this->taxRate($item));
             if ($ordersData && $vies) {
-                $vat = $this->viesValidTaxRate($ordersData, $vat, $vies);
+                // PRO -> viesValidTaxRate
             }
         }
 
@@ -1512,6 +1488,7 @@ final class CreateXml
                 // Disabled
                 $nature  = null;
                 $refNorm = null;
+                $vies    = null;
 
                 // #2
                 $body = $this->xml->addChild('FatturaElettronicaBody');
@@ -1576,23 +1553,6 @@ final class CreateXml
                 // ************************************************************************************************** //
                 // Start Detail product line
                 // ************************************************************************************************** //
-
-                /**
-                 * Get Vies data for check
-                 */
-                $invoiceViesCheck = OptionPage::init()->getOptions('invoice_vies_check');
-                $vies             = false;
-                if ('on' === $invoiceViesCheck) {
-                    $vies = InvoiceFields::viesCheck(
-                        $this->customerVatNumber($ordersData),
-                        $this->customerCountry($ordersData), true
-                    );
-
-                    // Exception
-                    if (! empty($vies) && is_array($vies) && isset($vies['code'])) {
-                        $vies = false;
-                    }
-                }
 
                 // #2.2
                 $dataProduct = $body->addChild('DatiBeniServizi');

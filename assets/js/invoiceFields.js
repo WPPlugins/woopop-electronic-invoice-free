@@ -136,6 +136,11 @@
         {
             var country = event.target.value;
             var invoiceType = document.getElementById('billing_invoice_type');
+            var choiceType = document.getElementById('billing_choice_type');
+
+            if (choiceType) {
+                toggleFieldsDisplay(choiceType.value, event);
+            }
 
             if (!invoiceType) {
                 return false;
@@ -302,24 +307,22 @@
             if ('1' === wc_el_inv_invoice.invoice_required) {
                 // TAX
                 taxCodeField.style.display = 'block';
+                taxCodeField.classList.add('validate-required');
                 if (taxCodeAbbr) {
                     taxCodeAbbr.classList.remove('optional');
                     taxCodeAbbr.classList.add('required');
-                }
-                taxCodeField.classList.add('validate-required');
-                if (taxCodeAbbr) {
                     taxCodeAbbr.innerText = '*';
+                    taxCodeAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
                     taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/span/g, "abbr");
                 }
                 taxCode.setAttribute('required', 'required');
+
                 // VAT
                 vatField.style.display = 'block';
+                vatField.classList.add('validate-required');
                 if (vatAbbr) {
                     vatAbbr.classList.remove('optional');
                     vatAbbr.classList.add('required');
-                }
-                vatField.classList.add('validate-required');
-                if (vatAbbr) {
                     vatAbbr.innerText = '*';
                     vatAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
                     vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/span/g, "abbr");
@@ -327,25 +330,21 @@
                 vat.setAttribute('required', 'required');
             } else {
                 // TAX
+                taxCodeField.classList.remove('validate-required');
                 if (taxCodeAbbr) {
                     taxCodeAbbr.classList.remove('required');
                     taxCodeAbbr.classList.add('optional');
-                }
-                taxCodeField.classList.remove('validate-required');
-                if (taxCodeAbbr) {
                     taxCodeAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
-                }
-                if (vatAbbr) {
-                    taxCodeAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
+                    taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/abbr/g, "span");
+                    console.log(taxCodeAbbr);
                 }
                 taxCode.removeAttribute('required');
+
                 // VAT
+                vatField.classList.remove('validate-required');
                 if (vatAbbr) {
                     vatAbbr.classList.remove('required');
                     vatAbbr.classList.add('optional');
-                }
-                vatField.classList.remove('validate-required');
-                if (vatAbbr) {
                     vatAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
                     vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
                 }
@@ -609,21 +608,16 @@
                         if ('on' !== wc_el_inv_invoice.disable_pec_sdi) {
                             // SDI
                             sdiField.style.display = 'block';
+                            sdiField.classList.add('validate-required');
                             if (sdiAbbr) {
                                 sdiAbbr.classList.remove('optional');
                                 sdiAbbr.classList.add('required');
-                            }
-                            sdiField.classList.add('validate-required');
-                            if (sdiAbbr) {
                                 sdiAbbr.innerText = '*';
                                 sdiAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
                                 sdiAbbr.outerHTML = sdiAbbr.outerHTML.replace(/span/g, "abbr");
+                                console.log(sdiAbbr);
                             }
                             sdi.setAttribute('required', 'required');
-
-                            if (sdiAbbr) {
-                                sdiLabel.innerHTML = wc_el_inv_invoice.sdi_label + sdiAbbr.outerHTML;
-                            }
                             sdiDesc.innerText = wc_el_inv_invoice.sdi_description;
                             sdiInput.placeholder = wc_el_inv_invoice.sdi_placeholder;
                         } else {
@@ -634,12 +628,11 @@
 
                     // VAT
                     vatField.style.display = 'block';
+                    vatField.classList.add('validate-required');
+
                     if (vatAbbr) {
                         vatAbbr.classList.remove('optional');
                         vatAbbr.classList.add('required');
-                    }
-                    vatField.classList.add('validate-required');
-                    if (vatAbbr) {
                         vatAbbr.innerText = '*';
                         vatAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
                         vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/span/g, "abbr");
@@ -649,13 +642,13 @@
                     // TAX-CODE
                     if (taxCode && 'on' !== wc_el_inv_invoice.disable_cf) {
                         taxCodeField.style.display = 'block';
+                        taxCodeField.classList.add('validate-required');
+
                         if (taxCodeAbbr) {
                             taxCodeAbbr.classList.remove('optional');
                             taxCodeAbbr.classList.add('required');
-                        }
-                        taxCodeField.classList.add('validate-required');
-                        if (taxCodeAbbr) {
                             taxCodeAbbr.innerText = '*';
+                            taxCodeAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
                             taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/span/g, "abbr");
                         }
                         taxCode.setAttribute('required', 'required');

@@ -737,31 +737,6 @@ final class CreatePdf
     }
 
     /**
-     * Vies valid tax rate
-     *
-     * @param $ordersData
-     * @param $defaultVat
-     *
-     * @return int
-     */
-    private function viesValidTaxRate($ordersData, $defaultVat)
-    {
-        // UE valid VIES rate
-        if (InvoiceFields::viesCheck(
-                $this->customerVatNumber($ordersData, true),
-                $this->customerCountry($ordersData),
-                true
-            ) &&
-            in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true) &&
-            'IT' !== $this->customerCountry($ordersData)
-        ) {
-            return 0;
-        }
-
-        return $defaultVat;
-    }
-
-    /**
      * Calc Unit price from total and total tax
      *
      * @param      $item
@@ -788,9 +763,6 @@ final class CreatePdf
         $vat        = 0;
         if ('yes' === $taxEnabled) {
             $vat = $this->numberFormat($this->taxRate($item));
-            if ($ordersData) {
-                $vat = $this->viesValidTaxRate($ordersData, $vat);
-            }
         }
 
         if ($subtotal > $total) {
