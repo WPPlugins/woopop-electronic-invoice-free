@@ -928,7 +928,7 @@ final class InvoiceFields
                     $field['label'] = esc_html__('Type of document', WC_EL_INV_FREE_TEXTDOMAIN);
                 }
 
-                $output .= sprintf('<p><strong>%s:%s</strong><br>%s</p>',
+                $output .= sprintf('<p><strong>%s:</strong><br>%s</p>',
                     $field['label'],
                     strtoupper($meta)
                 );

@@ -3,7 +3,7 @@ Contributors: Picaland
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
 Tested up to: 6.1
-Stable tag: 3.1.2
+Stable tag: 3.1.3
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -65,6 +65,9 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.1.3 - 28/11/2022 =
+* Fix: sprintf() arguments
 
 = 3.1.2 - 27/11/2022 =
 * Fix: minor fix
