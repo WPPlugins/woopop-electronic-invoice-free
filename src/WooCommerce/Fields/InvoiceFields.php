@@ -35,6 +35,7 @@ use WcElectronInvoiceFree\Admin\Settings\OptionPage;
 use WcElectronInvoiceFree\EndPoint\Endpoints;
 use WcElectronInvoiceFree\Utils\TimeZone;
 use function WcElectronInvoiceFree\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoiceFree\Functions\sanitize;
 
 /**
  * Class InvoiceFields
@@ -284,32 +285,36 @@ final class InvoiceFields
      */
     public function editBillingFieldsFilter($fields)
     {
-        $order                = wc_get_order();
-        $choiceType           = $order->get_meta('_billing_choice_type');
-        $removeValueIfReceipt = array(
-            'sdi_type',
-            'vat_number',
-            'tax_code',
-        );
+        $post = get_post();
+        if (! is_wp_error($post)) {
+            $order                = wc_get_order($post->ID);
+            $choiceType           = $order->get_meta('_billing_choice_type');
+            $removeValueIfReceipt = array(
+                'sdi_type',
+                'vat_number',
+                'tax_code',
+            );
 
-        if (! empty($this->fields)) {
-            foreach ($this->fields as $key => $field) {
-                $key = str_replace('billing_', '', $key);
-                unset($field['class']);
+            if (! empty($this->fields)) {
+                foreach ($this->fields as $key => $field) {
+                    $key = str_replace('billing_', '', $key);
+                    unset($field['class']);
 
-                $field['wrapper_class'] = 'form-field-wide';
-                $field['show']          = false;
-                $field['id']            = "_billing_{$key}";
-                $field['name']          = "_billing_{$key}";
+                    $field['wrapper_class'] = 'form-field-wide';
+                    $field['show']          = false;
+                    $field['id']            = "_billing_{$key}";
+                    $field['name']          = "_billing_{$key}";
 
-                // Remove value if receipt is current choice
-                if ('receipt' === $choiceType && in_array($key, $removeValueIfReceipt)) {
-                    $field['value'] = '';
+                    // Remove value if receipt is current choice
+                    if ('receipt' === $choiceType && in_array($key, $removeValueIfReceipt)) {
+                        $field['value'] = '';
+                    }
+
+                    $fields[$key] = $field;
                 }
-
-                $fields[$key] = $field;
             }
         }
+
 
         return $fields;
     }
@@ -1167,7 +1172,7 @@ final class InvoiceFields
      */
     public function process()
     {
-        $hideOutUe      = isset($this->options[self::$optionKey . 'hide_outside_ue']) ? $this->options[self::$optionKey . 'hide_outside_ue'] : null;
+        $hideOutUe      = $this->options[self::$optionKey . 'hide_outside_ue'] ?? null;
         $userCountry    = get_user_meta(get_current_user_id(), 'billing_country', true);
         $users          = get_users(array('meta_key' => 'billing_vat_number'));
         $disableTaxCode = OptionPage::init()->getOptions('invoice_disable_cf');
@@ -1182,12 +1187,16 @@ final class InvoiceFields
                 FILTER_UNSAFE_RAW
             );
 
+            $vatCode = sanitize($vatCode);
+
             // @codingStandardsIgnoreLine
             $taxCode = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'tax_code',
                 FILTER_UNSAFE_RAW
             );
+
+            $taxCode = sanitize($taxCode);
 
             // @codingStandardsIgnoreLine
             $sdi = \WcElectronInvoiceFree\Functions\filterInput(
@@ -1196,12 +1205,16 @@ final class InvoiceFields
                 FILTER_UNSAFE_RAW
             );
 
+            $sdi = sanitize($sdi);
+
             // @codingStandardsIgnoreLine
             $choiceDocType = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 self::$metaKey . 'choice_type',
                 FILTER_UNSAFE_RAW
             );
+
+            $choiceDocType = sanitize($choiceDocType);
 
             // @codingStandardsIgnoreLine
             $invoiceType = \WcElectronInvoiceFree\Functions\filterInput(
@@ -1210,6 +1223,8 @@ final class InvoiceFields
                 FILTER_UNSAFE_RAW
             );
 
+            $invoiceType = sanitize($invoiceType);
+
             // @codingStandardsIgnoreLine
             $country = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
@@ -1217,11 +1232,15 @@ final class InvoiceFields
                 FILTER_UNSAFE_RAW
             );
 
+            $country = sanitize($country);
+
             $company = \WcElectronInvoiceFree\Functions\filterInput(
                 $_POST,
                 'billing_company',
                 FILTER_UNSAFE_RAW
             );
+
+            $company = sanitize($company);
 
             if ('company' === $invoiceType && '' === $company) {
                 wc_add_notice(sprintf('<strong>%s</strong> %s', __('Name of the company', WC_EL_INV_FREE_TEXTDOMAIN),
