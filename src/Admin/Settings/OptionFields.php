@@ -114,7 +114,7 @@ abstract class OptionFields
     public function sectionSettingsGeneralDescription()
     {
         echo sprintf('<div class="wc_el_inv__description wc_el_inv__description--general"><p><span class="dashicons dashicons-info"></span> %1$s</p><ol><li><a href="%2$s">%3$s</a> %4$s</li><li><a href="%5$s">%6$s</a> %7$s</li></ol></div>',
-            esc_html__('After activating your license, set up the general options for e-invoice and the invoice and checkout options',
+            esc_html__('Set up the general options for e-invoice',
                 WC_EL_INV_FREE_TEXTDOMAIN),
             esc_url(admin_url('admin.php?page=wc_el_inv-options-page&tab=invoice')),
             esc_html__('Invoice settings', WC_EL_INV_FREE_TEXTDOMAIN),

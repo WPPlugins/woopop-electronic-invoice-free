@@ -48,6 +48,16 @@ $filtersFront = array(
     'front' => array(
         'action' => array(
             /**
+             * Validation checkout for payment_method (ppec_paypal, ppcp-gateway)
+             */
+            array(
+                'filter'        => 'woocommerce_after_checkout_validation',
+                'callback'      => array($invoiceFields, 'validation'),
+                'priority'      => 20,
+                'accepted_args' => 2,
+            ),
+
+            /**
              * WooCommerce
              *
              * - checkout process @since 1.0.0
@@ -55,6 +65,7 @@ $filtersFront = array(
              */
             array(
                 'filter'   => array(
+                    'woocommerce_before_checkout_process',
                     'woocommerce_checkout_process',
                     'woocommerce_after_save_address_validation',
                 ),

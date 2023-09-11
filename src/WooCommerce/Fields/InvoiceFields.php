@@ -1166,6 +1166,398 @@ final class InvoiceFields
     }
 
     /**
+     * validation checkout
+     *
+     * @param $data
+     * @param $errors
+     *
+     * @return bool|void
+     * @since 4.6.0
+     */
+    public function validation($data, $errors)
+    {
+        $hideOutUe      = $this->options[self::$optionKey . 'hide_outside_ue'] ?? null;
+        $disableTaxCode = OptionPage::init()->getOptions('invoice_disable_cf');
+        $required       = OptionPage::init()->getOptions('invoice_required');
+        $disablePecSdi  = OptionPage::init()->getOptions('invoice_disable_pec_sdi');
+
+        // Validation check
+        $validation = false;
+        if (! empty($data['payment_method'])) {
+            switch ($data['payment_method']) {
+                // Validation support on process
+                case 'ppec_paypal':
+                case 'ppcp-gateway':
+                case 'ppcp-card-button-gateway':
+                    $validation = true;
+                    break;
+            }
+        }
+
+        if (! $validation) {
+            return false;
+        }
+
+        // @codingStandardsIgnoreLine
+        $vatCode = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            self::$metaKey . 'vat_number',
+            FILTER_UNSAFE_RAW
+        );
+
+        $vatCode = sanitize($vatCode);
+
+        // @codingStandardsIgnoreLine
+        $taxCode = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            self::$metaKey . 'tax_code',
+            FILTER_UNSAFE_RAW
+        );
+
+        $taxCode = sanitize($taxCode);
+
+        // @codingStandardsIgnoreLine
+        $sdi = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            self::$metaKey . 'sdi_type',
+            FILTER_UNSAFE_RAW
+        );
+
+        $sdi = sanitize($sdi);
+
+        // @codingStandardsIgnoreLine
+        $choiceDocType = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            self::$metaKey . 'choice_type',
+            FILTER_UNSAFE_RAW
+        );
+
+        $choiceDocType = sanitize($choiceDocType);
+
+        // @codingStandardsIgnoreLine
+        $invoiceType = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            self::$metaKey . 'invoice_type',
+            FILTER_UNSAFE_RAW
+        );
+
+        $invoiceType = sanitize($invoiceType);
+
+        // @codingStandardsIgnoreLine
+        $country = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            'billing_country',
+            FILTER_UNSAFE_RAW
+        );
+
+        $country = sanitize($country);
+
+        $company = \WcElectronInvoiceFree\Functions\filterInput(
+            $data,
+            'billing_company',
+            FILTER_UNSAFE_RAW
+        );
+
+        $company = sanitize($company);
+
+        /* @TODO add fields check */
+        // Not required and not IT
+        if ('IT' !== $country && 'required' !== $required) {
+            if (is_checkout()) {
+                add_filter('woocommerce_checkout_posted_data', function ($data) {
+                    unset($data['billing_choice_type']);
+                    if(empty($data['billing_vat_number']) && empty($data['billing_tax_code'])) {
+                        unset($data['billing_invoice_type']);
+                    }
+
+                    return $data;
+                });
+            }
+        }
+
+        // Required - Not Receipt and country IT and customer type empty
+        if ('required' === $required || 'IT' === $country) {
+            if ('receipt' !== $choiceDocType &&
+                '' === $invoiceType) {
+                // Unset SDI
+                if (is_checkout()) {
+                    add_filter('woocommerce_checkout_posted_data', function ($data) {
+                        unset($data['billing_sdi_type']);
+                        unset($data['billing_vat_number']);
+                        unset($data['billing_tax_code']);
+
+                        return $data;
+                    });
+                }
+
+                $errors->add(self::$metaKey . 'invoice_type',
+                    sprintf('<strong>%s</strong> %s',
+                        __('Customer type', WC_EL_INV_FREE_TEXTDOMAIN),
+                        __('it is a required field.', WC_EL_INV_FREE_TEXTDOMAIN)
+                    ),
+                    array('id' => self::$metaKey . 'invoice_type')
+                );
+            }
+        }
+
+        if ('company' === $invoiceType && '' === $company) {
+            $errors->add(self::$metaKey . 'billing_company',
+                sprintf('<strong>%s</strong> %s',
+                    __('Name of the company', WC_EL_INV_FREE_TEXTDOMAIN),
+                    __('it is a required field.', WC_EL_INV_FREE_TEXTDOMAIN)
+                ),
+                array('id' => self::$metaKey . 'billing_company')
+            );
+        }
+
+        // Tax code length
+        $vatCodeLength = isset($vatCode) ? strlen($vatCode) : 0;
+
+        // Receipt ? reset sdi, vat and tax code fake data
+        if ('receipt' === $choiceDocType) {
+            $data['billing_sdi_type']     = '';
+            $data['billing_vat_number']   = '';
+            $data['billing_tax_code']     = '';
+            $data['billing_invoice_type'] = 'private';
+
+            if ($errors instanceof \WP_Error) {
+                $errors->remove('billing_choice_type_required');
+                $errors->remove('billing_invoice_type_required');
+                $errors->remove('billing_sdi_type_required');
+                $errors->remove('billing_vat_number_required');
+                $errors->remove('billing_tax_code_required');
+            }
+        }
+
+        // IT Invoice for company and freelance
+        if ('IT' === $country && ('company' === $invoiceType || 'freelance' === $invoiceType)) {
+            // Company IT Country and TAX code check
+            if ('company' === $invoiceType) {
+                if (! preg_match($this->regexVAT, $country . $vatCode) || $vatCodeLength < 11) {
+                    $errors->add(self::$metaKey . 'vat_number',
+                        sprintf(
+                            __('VAT number %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                            "<strong>{$country}-{$vatCode}</strong>"
+                        ),
+                        array('id' => self::$metaKey . 'vat_number')
+                    );
+                }
+
+                if ('on' !== $disableTaxCode &&
+                    ($taxCode !== $vatCode && ! preg_match($this->regexCF, $taxCode)) &&
+                    // Association
+                    (! preg_match($this->regexCF, $taxCode) && $taxCode < 11)
+                ) {
+                    $code = strtoupper($taxCode);
+                    $errors->add(self::$metaKey . 'tax_code',
+                        sprintf(
+                            __('TAX code %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                            "<strong>{$code}</strong>"
+                        ),
+                        array('id' => self::$metaKey . 'tax_code')
+                    );
+                } else {
+                    if ('on' !== $disableTaxCode && $taxCode === $vatCode &&
+                        ! preg_match($this->regexVAT, $country . $taxCode)
+                    ) {
+                        $code = strtoupper($taxCode);
+                        $errors->add(self::$metaKey . 'tax_code',
+                            sprintf(
+                                __('TAX code %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                                "<strong>{$code}</strong>"
+                            ),
+                            array('id' => self::$metaKey . 'tax_code')
+                        );
+                    }
+                }
+            } // Freelance IT Country and TAX code check
+            else {
+                if (! preg_match($this->regexVAT, $country . $vatCode) || $vatCodeLength < 11) {
+                    $errors->add(self::$metaKey . 'vat_number',
+                        sprintf(
+                            __('VAT number %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                            "<strong>{$country}-{$vatCode}</strong>"
+                        ),
+                        array('id' => self::$metaKey . 'vat_number')
+                    );
+                }
+
+                if ('on' !== $disableTaxCode && ! preg_match($this->regexCF, $taxCode)) {
+                    $code = strtoupper($taxCode);
+                    $errors->add(self::$metaKey . 'tax_code',
+                        sprintf(
+                            __('TAX code %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                            "<strong>{$code}</strong>"
+                        ),
+                        array('id' => self::$metaKey . 'tax_code')
+                    );
+                }
+            }
+
+            // E-mail PEC or recipient code check for Company and freelance
+            if (((! empty($sdi) &&
+                  (! preg_match($this->regexPEC, $sdi) &&
+                   ! preg_match($this->regexLEGALMAIL, $sdi)) &&
+                  ! preg_match($this->regexWEBSERV, $sdi) &&
+                  false === filter_var($sdi, FILTER_VALIDATE_EMAIL)) ||
+                 (empty($sdi) && 'off' === $disablePecSdi))
+            ) {
+                $errors->add(self::$metaKey . 'sdi_type',
+                    sprintf(
+                        __('E-mail (PEC) or Web-Service code %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                        "<strong>{$sdi}</strong>"
+                    ),
+                    array('id' => self::$metaKey . 'sdi_type')
+                );
+            }
+        }
+
+        // EU Country VAT check
+        if ('IT' !== $country && in_array($country, self::$euVatCountry)) {
+            // Unset SDI
+            if (is_checkout()) {
+                if ($errors instanceof \WP_Error) {
+                    $errors->remove('billing_sdi_type_required');
+                }
+
+                add_filter('woocommerce_checkout_posted_data', function ($data) {
+                    unset($data['billing_sdi_type']);
+
+                    return $data;
+                });
+            }
+
+            if ('required' === $required) {
+                if ('company' === $invoiceType || 'freelance' === $invoiceType) {
+                    if ('on' !== $disableTaxCode) {
+                        if (empty($taxCode)) {
+                            $errors->add(self::$metaKey . 'tax_code',
+                                __('Please enter your Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
+                                array('id' => self::$metaKey . 'tax_code')
+                            );
+                        }
+                    }
+
+                    if ('on' !== $disableTaxCode) {
+                        if ((empty($vatCode) || strlen($vatCode) < 8)) {
+                            $errors->add(self::$metaKey . 'vat_number',
+                                __('Please enter your VAT number', WC_EL_INV_FREE_TEXTDOMAIN),
+                                array('id' => self::$metaKey . 'vat_number')
+                            );
+                        }
+                    }
+
+                    if (! preg_match($this->regexVAT, $country . $vatCode)) {
+                        $errors->add(self::$metaKey . 'vat_number',
+                            sprintf(
+                                __('VAT number %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                                "<strong>{$country}-{$vatCode}</strong>"
+                            ),
+                            array('id' => self::$metaKey . 'vat_number')
+                        );
+                    }
+                } elseif ('private' === $invoiceType && empty($taxCode) && 'receipt' !== $choiceDocType) {
+                    $errors->add(self::$metaKey . 'tax_code',
+                        __('Please enter your Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
+                        array('id' => self::$metaKey . 'tax_code')
+                    );
+                }
+            }
+        }
+
+        // It Private customer
+        if ('IT' === $country && 'receipt' !== $choiceDocType && 'private' === $invoiceType) {
+            // Unset SDI and VAT
+            if (is_checkout()) {
+                if ($errors instanceof \WP_Error) {
+                    $errors->remove('billing_sdi_type_required');
+                    $errors->remove('billing_vat_number_required');
+                }
+
+                add_filter('woocommerce_checkout_posted_data', function ($data) {
+                    unset($data['billing_sdi_type']);
+                    unset($data['billing_vat_number']);
+
+                    return $data;
+                });
+            }
+
+            if (! preg_match($this->regexCF, $taxCode)) {
+                $code = strtoupper($taxCode);
+                $errors->add(self::$metaKey . 'tax_code',
+                    sprintf(
+                        __('Tax Identification Number %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                        "<strong>{$code}</strong>"
+                    ),
+                    array('id' => self::$metaKey . 'tax_code')
+                );
+            }
+        }
+
+        // Custom $invoiceType
+        if ('IT' === $country && ('company' !== $invoiceType && 'freelance' !== $invoiceType && 'private' !== $invoiceType)) {
+            // Like a private customer
+            $data['billing_sdi_type']     = '';
+            $data['billing_vat_number']   = '';
+            $data['billing_invoice_type'] = sanitize($invoiceType);
+
+            if ($errors instanceof \WP_Error) {
+                $errors->remove('billing_choice_type_required');
+                $errors->remove('billing_invoice_type_required');
+                $errors->remove('billing_sdi_type_required');
+                $errors->remove('billing_vat_number_required');
+                $errors->remove('billing_tax_code_required');
+            }
+
+            do_action('wc_el_inv-validation_custom_type', $data, $errors);
+        }
+
+        // No UE check
+        if (! in_array($country, self::$euVatCountry)) {
+            // Unset SDI
+            if (is_checkout()) {
+                if ($errors instanceof \WP_Error) {
+                    $errors->remove('billing_sdi_type_required');
+                }
+
+                add_filter('woocommerce_checkout_posted_data', function ($data) {
+                    unset($data['billing_sdi_type']);
+
+                    return $data;
+                });
+            }
+
+            // Required and show fields for no UE
+            if ('required' === $required && 'hide' !== $hideOutUe && 'receipt' !== $choiceDocType) {
+                if ('company' === $invoiceType || 'freelance' === $invoiceType) {
+                    if ('on' !== $disableTaxCode) {
+                        if (empty($taxCode)) {
+                            $errors->add(self::$metaKey . 'tax_code',
+                                __('Please enter your Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
+                                array('id' => self::$metaKey . 'tax_code')
+                            );
+                        }
+                    }
+
+                    if ('on' !== $disableTaxCode) {
+                        if (empty($vatCode)) {
+                            $errors->add(self::$metaKey . 'vat_number',
+                                __('Please enter your VAT number', WC_EL_INV_FREE_TEXTDOMAIN),
+                                array('id' => self::$metaKey . 'vat_number')
+                            );
+                        }
+                    }
+                } elseif ('private' === $invoiceType && empty($taxCode)) {
+                    $errors->add(self::$metaKey . 'tax_code',
+                        __('Please enter your Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
+                        array('id' => self::$metaKey . 'tax_code')
+                    );
+                }
+            }
+        }
+    }
+
+    /**
      * Checkout Process
      *
      * @since 1.0.0
@@ -1174,9 +1566,9 @@ final class InvoiceFields
     {
         $hideOutUe      = $this->options[self::$optionKey . 'hide_outside_ue'] ?? null;
         $userCountry    = get_user_meta(get_current_user_id(), 'billing_country', true);
-        $users          = get_users(array('meta_key' => 'billing_vat_number'));
         $disableTaxCode = OptionPage::init()->getOptions('invoice_disable_cf');
         $required       = OptionPage::init()->getOptions('invoice_required');
+        $disablePecSdi  = OptionPage::init()->getOptions('invoice_disable_pec_sdi');
 
         if (! empty($this->keys)) {
 
@@ -1256,53 +1648,16 @@ final class InvoiceFields
             $vatCodeLength = isset($vatCode) ? strlen($vatCode) : 0;
 
             // Receipt ? reset sdi, vat and tax code fake data
-            if ($choiceDocType && 'receipt' === $choiceDocType) {
+            if ('receipt' === $choiceDocType) {
                 $_POST['billing_sdi_type']   = '';
                 $_POST['billing_vat_number'] = '';
                 $_POST['billing_tax_code']   = '';
             }
 
             // Invoice IT
-            if ('IT' === $country && 'company' === $invoiceType || 'freelance' === $invoiceType) {
-
-                /**
-                 * Filter wc_el_inv-vat_checkout_check
-                 * - activate or not vat check
-                 *
-                 * @since ${SINCE}
-                 */
-                // Vat check
-                if (apply_filters('wc_el_inv-vat_checkout_check', true) &&
-                    $invoiceType !== 'company' &&
-                    (false === $choiceDocType || 'invoice' === $choiceDocType)
-                ) {
-                    foreach ($users as $user) {
-                        $vat            = get_user_meta($user->ID, 'billing_vat_number', true);
-                        $currentUserVat = get_user_meta(get_current_user_id(), 'billing_vat_number', true);
-
-                        if ('' === $vatCode && '' === $vat && '' === $currentUserVat) {
-                            continue;
-                        }
-
-                        if (
-                            (! is_user_logged_in() && '' !== $vatCode && $vat === $vatCode) ||
-                            (is_user_logged_in() && '' === $currentUserVat && $vatCode === $vat)
-                        ) {
-                            wc_add_notice(
-                                sprintf(
-                                    __('The VAT code entered "%s" is already associated with an account. please log in 
-                            with the correct account or enter another VAT number', WC_EL_INV_FREE_TEXTDOMAIN),
-                                    "<strong>" . strtoupper($vatCode) . "</strong>"
-                                ),
-                                'error'
-                            );
-                            break;
-                        }
-                    }
-                }
-
+            if ('IT' === $country && ('company' === $invoiceType || 'freelance' === $invoiceType)) {
                 // Company IT Country and TAX code check
-                if ('company' === $invoiceType && 'IT' === $country) {
+                if ('company' === $invoiceType) {
                     if (! preg_match($this->regexVAT, $country . $vatCode) || $vatCodeLength < 11) {
                         wc_add_notice(
                             sprintf(
@@ -1336,8 +1691,8 @@ final class InvoiceFields
                             );
                         }
                     }
-                } // Freelance IT Country and TAX code check
-                elseif ('freelance' === $invoiceType && 'IT' === $country) {
+                } else {
+                    // Freelance IT Country and TAX code check
                     if (! preg_match($this->regexVAT, $country . $vatCode) || $vatCodeLength < 11) {
                         wc_add_notice(
                             sprintf(
@@ -1361,13 +1716,12 @@ final class InvoiceFields
                 }
 
                 // E-mail PEC or recipient code check for Company and freelance
-                if ('IT' === $country &&
-                    ('company' === $invoiceType || 'freelance' === $invoiceType) &&
-                    ! empty($sdi) &&
-                    (! preg_match($this->regexPEC, $sdi) &&
-                     ! preg_match($this->regexLEGALMAIL, $sdi)) &&
-                    ! preg_match($this->regexWEBSERV, $sdi) &&
-                    false === filter_var($sdi, FILTER_VALIDATE_EMAIL)
+                if (((! empty($sdi) &&
+                      (! preg_match($this->regexPEC, $sdi) &&
+                       ! preg_match($this->regexLEGALMAIL, $sdi)) &&
+                      ! preg_match($this->regexWEBSERV, $sdi) &&
+                      false === filter_var($sdi, FILTER_VALIDATE_EMAIL)) ||
+                     (empty($sdi) && 'off' === $disablePecSdi))
                 ) {
                     wc_add_notice(
                         sprintf(
@@ -1380,7 +1734,7 @@ final class InvoiceFields
             }
 
             // EU Country VAT check
-            if (in_array($country, self::$euVatCountry) && $country !== 'IT') {
+            if ('IT' !== $country && in_array($country, self::$euVatCountry)) {
                 // Unset SDI
                 if (is_checkout()) {
                     add_filter('woocommerce_checkout_posted_data', function ($data) {
@@ -1419,8 +1773,8 @@ final class InvoiceFields
                 }
             }
 
-            // Private customer
-            if ('private' === $invoiceType && 'IT' === $country) {
+            // IT Private customer
+            if ('IT' === $country && 'receipt' !== $choiceDocType && 'private' === $invoiceType) {
                 // Unset SDI and VAT
                 if (is_checkout()) {
                     add_filter('woocommerce_checkout_posted_data', function ($data) {
@@ -1444,7 +1798,7 @@ final class InvoiceFields
             }
 
             // No UE check
-            if (! in_array($country, self::$euVatCountry)) {
+            if ($country && ! in_array($country, self::$euVatCountry)) {
                 // Unset SDI
                 if (is_checkout()) {
                     add_filter('woocommerce_checkout_posted_data', function ($data) {
@@ -1472,6 +1826,16 @@ final class InvoiceFields
                         wc_add_notice(__('Please enter your Tax Code', WC_EL_INV_FREE_TEXTDOMAIN), 'error');
                     }
                 }
+            }
+
+            // Custom $invoiceType
+            if ('IT' === $country && ('company' !== $invoiceType && 'freelance' !== $invoiceType && 'private' !== $invoiceType)) {
+                // Like a private customer
+                $_POST['billing_sdi_type']     = '';
+                $_POST['billing_vat_number']   = '';
+                $_POST['billing_invoice_type'] = sanitize($invoiceType);
+
+                do_action('wc_el_inv-process_custom_type');
             }
         }
     }

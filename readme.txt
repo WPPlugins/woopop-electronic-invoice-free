@@ -2,8 +2,8 @@
 Contributors: Picaland
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
-Tested up to: 6.2
-Stable tag: 3.2.0
+Tested up to: 6.3
+Stable tag: 3.2.2
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -51,7 +51,7 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 5. Inviare le fatture allo SDI direttamente da WooCommerce tramite add-on per Fatture in cloud
 
 = TESTED UP TO/TESTATO FINO ALLE VERSIONI: =
-* WooCommerce v. 7.8.x
+* WooCommerce v. 8.x.x
 
 == Installation ==
 
@@ -68,6 +68,10 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.2.2 - 11/09/2023 =
+* Fix: checkout validation (conditions)
+* Fix: checkout process (conditions)
 
 = 3.2.1 - 08/07/2023 =
 * Fix: checkout invoice type empty check
