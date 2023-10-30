@@ -37,6 +37,7 @@ use WcElectronInvoiceFree\Plugin;
 use WcElectronInvoiceFree\Utils\TimeZone;
 use WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields;
 use function WcElectronInvoiceFree\Functions\filterInput;
+use function WcElectronInvoiceFree\Functions\getPostMeta;
 use function WcElectronInvoiceFree\Functions\paymentMethodCode;
 
 /**
@@ -74,6 +75,16 @@ class XmlOrderListTable extends \WP_List_Table
      * @var int
      */
     public static $itemN = 1;
+
+    /**
+     * @var int
+     */
+    public static $limit = 5;
+
+    /**
+     * @var int
+     */
+    public static $argsLimit = 6;
 
     /**
      * XmlOrderListTable constructor.
@@ -136,7 +147,7 @@ class XmlOrderListTable extends \WP_List_Table
         $url     = home_url() . '/' . Endpoints::ENDPOINT . '/' . self::LIST_TYPE . '/';
 
         // Check if invoice is sent
-        $checkSent = get_post_meta($id, '_invoice_sent', true);
+        $checkSent = getPostMeta('_invoice_sent', null, $id);
         $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
 
         // Choice type
@@ -188,22 +199,6 @@ class XmlOrderListTable extends \WP_List_Table
             );
         }
 
-        // XML structure
-        $output .= sprintf(
-            '<a class="button button-secondary action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
-            '<span class="dashicons dashicons-editor-ul"></span></a>',
-            esc_html__('Get Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-            WC_EL_INV_PREMIUM
-        );
-
-        // XML view whit style
-        $output .= sprintf(
-            '<a class="button button-primary action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
-            '<span class="dashicons dashicons-visibility"></span></a>',
-            esc_html__('View Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-            WC_EL_INV_PREMIUM
-        );
-
         try {
             $timeZone = new TimeZone();
             $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
@@ -216,7 +211,7 @@ class XmlOrderListTable extends \WP_List_Table
         // Get 10 order IDs after date last night
         $ordersIds = wc_get_orders(array(
             'status'       => array('processing', 'completed', 'refunded'),
-            'limit'        => 6,
+            'limit'        => self::$argsLimit,
             'orderby'      => 'date',
             'order'        => 'ASC',
             'date_created' => '>' . strtotime($item['date_created']),
@@ -227,13 +222,34 @@ class XmlOrderListTable extends \WP_List_Table
             'shop_order' === $orderType &&
             1 == $this->get_pagenum() &&
             ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') === date('Ym', time())) &&
-            count($ordersIds) < 5 &&
+            count($ordersIds) < self::$limit &&
             (! $dateOrderIN &&
              ! $dateOrderOUT &&
              ! $orderSearch)
         ) {
             $n = base64_encode('item__' . self::$itemN);
             $nonce   = wp_create_nonce('wc_el_inv_invoice_xml');
+
+            // XML structure
+            $output .= sprintf(
+                '<a class="button button-secondary action-endpoint" %1$s href="%2$s%3$s" title="%4$s">' .
+                '<span class="dashicons dashicons-editor-ul"></span></a>',
+                false === $checkSent ? 'target="_blank"' : '',
+                false === $checkSent ? esc_url($url . $id) : 'javascript:;',
+                false === $checkSent ? "?format=xml&nonce={$nonce}&item={$n}&view=false" : '',
+                esc_html__('Get Xml', WC_EL_INV_FREE_TEXTDOMAIN),
+            );
+
+            // XML view whit style
+            $output .= sprintf(
+                '<a class="button button-primary action-endpoint" %1$s href="%2$s%3$s" title="%4$s">' .
+                '<span class="dashicons dashicons-visibility"></span></a>',
+                false === $checkSent ? 'target="_blank"' : '',
+                false === $checkSent ? esc_url($url . $id) : 'javascript:;',
+                false === $checkSent ? "?format=xml&nonce={$nonce}&item={$n}&view=true" : '',
+                esc_html__('View Xml', WC_EL_INV_FREE_TEXTDOMAIN),
+            );
+
             // XML download
             $output .= sprintf(
                 '<a class="button button-secondary button-save action-endpoint" %1$s href="%2$s%3$s" title="%4$s" %5$s>' .
@@ -247,6 +263,22 @@ class XmlOrderListTable extends \WP_List_Table
                 false === $checkSent ? '' : 'disabled="disabled"',
             );
         } else {
+            // XML structure
+            $output .= sprintf(
+                '<a class="button button-secondary action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
+                '<span class="dashicons dashicons-editor-ul"></span></a>',
+                esc_html__('Get Xml', WC_EL_INV_FREE_TEXTDOMAIN),
+                WC_EL_INV_PREMIUM
+            );
+
+            // XML view whit style
+            $output .= sprintf(
+                '<a class="button button-primary action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
+                '<span class="dashicons dashicons-visibility"></span></a>',
+                esc_html__('View Xml', WC_EL_INV_FREE_TEXTDOMAIN),
+                WC_EL_INV_PREMIUM
+            );
+
             // XML download
             $output .= sprintf(
                 '<a class="button button-secondary button-save action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
@@ -605,10 +637,15 @@ class XmlOrderListTable extends \WP_List_Table
     {
         switch ($item['choice_type']) {
             case 'receipt':
-                $type = sprintf('<span style="color:dodgerblue;" class="dashicons dashicons-media-text" title="%s"></span>',
-                    esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
-                );
-                break;
+                if('shop_order_refund' === $item['order_type']) {
+                    $type = sprintf('<span style="color:red;" class="dashicons dashicons-media-text" title="%s"></span>',
+                        esc_html_x('Refund', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                    );
+                } else {
+                    $type = sprintf('<span style="color:dodgerblue;" class="dashicons dashicons-media-text" title="%s"></span>',
+                        esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                    );
+                }
             case 'invoice':
             case '':
                 if ('shop_order' === $item['order_type']) {
@@ -1239,7 +1276,7 @@ class XmlOrderListTable extends \WP_List_Table
 
                 if ($order instanceof $wcOrderClass) {
                     $data      = $order->get_data();
-                    $checkSent = get_post_meta($order->get_id(), '_invoice_sent', true);
+                    $checkSent = getPostMeta('_invoice_sent', null, $order->get_id());
                     $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
 
                     if ($type && '' !== $type && 'receipt' === $type) {
@@ -1317,17 +1354,17 @@ class XmlOrderListTable extends \WP_List_Table
                 if ($order instanceof $wcOrderRefundClass) {
 
                     // Get check order sent meta time
-                    $checkOrderSentTime = get_post_meta($order->get_parent_id(), '_invoice_sent_timestamp', true);
+                    $checkOrderSentTime = getPostMeta('_invoice_sent_timestamp', null, $order->get_parent_id());
                     $checkOrderSentTime = isset($checkOrderSentTime) && '' !== $checkOrderSentTime ? $checkOrderSentTime : false;
                     // Get check order sent meta
-                    $checkSent   = get_post_meta($order->get_parent_id(), '_invoice_sent', true);
+                    $checkSent   = getPostMeta('_invoice_sent', null, $order->get_parent_id());
                     $checkSent   = isset($checkSent) && 'sent' === $checkSent ? true : false;
                     $parentOrder = wc_get_order($order->get_parent_id());
                     // Get refund sent meta
-                    $checkRefundSent = get_post_meta($order->get_id(), '_invoice_sent', true);
+                    $checkRefundSent = getPostMeta('_invoice_sent', null, $order->get_id());
                     $checkRefundSent = isset($checkRefundSent) && 'sent' === $checkRefundSent ? true : false;
                     // Get refund sent meta time
-                    $invoiceRefundSentTime = get_post_meta($order->get_id(), '_invoice_sent_timestamp', true);
+                    $invoiceRefundSentTime = getPostMeta('_invoice_sent_timestamp', null, $order->get_id());
                     $invoiceRefundSentTime = isset($invoiceRefundSentTime) && '' !== $invoiceRefundSentTime ? $invoiceRefundSentTime : false;
 
                     if (! $checkSent) {
@@ -1357,7 +1394,7 @@ class XmlOrderListTable extends \WP_List_Table
                         $numberRefund = count($refunds);
                         if ($numberRefund > 1) {
                             // Last refund
-                            $sent = get_post_meta($order->get_id(), '_invoice_sent', true);
+                            $sent = getPostMeta('_invoice_sent', null, $order->get_id());
                             // If last refund not sent and isset other refunds continue else unset order
                             if ('no_sent' === $sent && isset($refunds[$index - $incrementRefund]) && $refunds[$index - $incrementRefund] instanceof $wcOrderRefundClass) {
                                 continue;
@@ -1366,9 +1403,9 @@ class XmlOrderListTable extends \WP_List_Table
                             }
                         } elseif ($numberRefund === 1) {
                             // Refund
-                            $sent = get_post_meta($order->get_id(), '_invoice_sent', true);
+                            $sent = getPostMeta('_invoice_sent', null, $order->get_id());
                             // Invoice
-                            $sentParent = get_post_meta($parentOrder->get_id(), '_invoice_sent', true);
+                            $sentParent = getPostMeta('_invoice_sent', null, $parentOrder->get_id());
                             if (! $sentParent && 'no_sent' === $sent &&
                                 isset($refunds[$index - $incrementRefund]) && $refunds[$index - $incrementRefund] instanceof $wcOrderRefundClass
                             ) {
@@ -1452,10 +1489,18 @@ class XmlOrderListTable extends \WP_List_Table
                         if ($id) {
                             switch ($action) {
                                 case 'sent':
-                                    update_post_meta(intval($id), '_invoice_sent', 'sent');
+                                    $order = wc_get_order(intval($id));
+                                    $order->update_meta_data('_invoice_sent', 'sent');
+
+                                    // Save
+                                    $order->save();
                                     break;
                                 case 'no_sent':
-                                    update_post_meta(intval($id), '_invoice_sent', 'no_sent');
+                                    $order = wc_get_order(intval($id));
+                                    $order->update_meta_data('_invoice_sent', 'no_sent');
+
+                                    // Save
+                                    $order->save();
                                     break;
                                 default:
                                     break;

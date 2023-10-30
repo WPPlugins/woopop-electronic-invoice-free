@@ -75,7 +75,7 @@ $country     = $data->billing['country'];
      */
     if (! empty($data->items) && 'shop_order' === $data->order_type) :
 
-        $checkSentOrder = get_post_meta($data->id, '_invoice_sent', true);
+        $checkSentOrder = \WcElectronInvoiceFree\Functions\getPostMeta('_invoice_sent', null, $data->id);
         if ('sent' !== $checkSentOrder) {
             // Recalculate if refund items in shop order (invoice)
             if (! empty($data->items_refunded)) {

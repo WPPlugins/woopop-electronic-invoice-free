@@ -35,95 +35,6 @@ use WcElectronInvoiceFree\Admin\Settings\OptionPage;
 use WcElectronInvoiceFree\Utils\TimeZone;
 
 /**
- * Set initial invoice number
- *
- * @since 1.0.0
- */
-//function setInitInvoiceNumber()
-//{
-//    $control = get_option('invoice_number_initial_setting');
-//
-//    if (1 === intval($control)) {
-//        remove_action('init', 'WcElectronInvoiceFree\\Functions\\setInitInvoiceNumber', 20);
-//
-//        return;
-//    }
-//
-//    $args  = array(
-//        'status'  => array('processing', 'completed', 'refunded'),
-//        'limit'   => -1,
-//        'orderby' => 'date',
-//        'order'   => 'ASC',
-//    );
-//    $query = new \WC_Order_Query($args);
-//
-//    try {
-//        $orders = $query->get_orders();
-//
-//        $options            = OptionPage::init();
-//        $invoiceNumber      = $options->getOptions('number_next_invoice');
-//        $invoiceNumber      = false !== $invoiceNumber && '' !== $invoiceNumber ? intval($invoiceNumber) : 1;
-//        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order');
-//        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName('\WC_Order_Refund');
-//
-//        if (! empty($orders)) {
-//            foreach ($orders as $order) {
-//                if ($order instanceof $wcOrderClass || $order instanceof $wcOrderRefundClass) {
-//
-//                    // Disable invoice order whit total zero
-//                    if (disableInvoiceOnOrderTotalZero($order)) {
-//                        continue;
-//                    }
-//
-//                    $invoiceNumberOrder = $order->get_meta('order_number_invoice');
-//                    $invoiceNumber      = isset($invoiceNumberOrder) && '' !== $invoiceNumberOrder ? intval($invoiceNumberOrder) : $invoiceNumber;
-//                    /**
-//                     * Filter invoice number for order.
-//                     *
-//                     * @param int    $invoiceNumber The progressive invoice number
-//                     * @param object $order         The |WC_Order or |WC_Order_Refund object
-//                     *
-//                     * @since 1.0.0
-//                     */
-//                    $invoiceNumber = apply_filters(
-//                        'wc_el_inv-order_number_invoice_filter',
-//                        intval($invoiceNumber),
-//                        $order
-//                    );
-//
-//                    if (is_int($invoiceNumber)) {
-//                        update_post_meta($order->get_id(), 'order_number_invoice', intval($invoiceNumber));
-//
-//                        try {
-//                            $timeZone = new TimeZone();
-//                            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-//                            $date     = new \DateTime('now');
-//                            $date->setTimezone($timeZone);
-//
-//                            // Set invoice sent data
-//                            update_post_meta($order->get_id(), '_invoice_sent', 'no_sent');
-//                            update_post_meta($order->get_id(), '_invoice_sent_timestamp', $date->getTimestamp());
-//                        } catch (\Exception $e) {
-//
-//                        }
-//                    }
-//
-//                    if (is_int($invoiceNumber)) {
-//                        $options->setOption('number_next_invoice', intval($invoiceNumber));
-//                    }
-//
-//                    $invoiceNumber++;
-//                }
-//            }
-//        }
-//    } catch (\Exception $e) {
-//        echo 'dev' === WC_EL_INV_ENV ? esc_html("No Order for set invoice number {$e->getMessage()}") : '';
-//    }
-//
-//    update_option('invoice_number_initial_setting', 1);
-//}
-
-/**
  * Set invoice number on order completed
  *
  * @param $orderID
@@ -151,7 +62,7 @@ function setInvoiceNumberOnOrderCompleted($orderID, $from, $to)
         return;
     }
 
-    $checkSent = get_post_meta($orderID, '_invoice_sent', true);
+    $checkSent = getPostMeta('_invoice_sent', null, $orderID);
 
     if ($from !== $to && 'completed' === $to || 'processing' === $to) {
         // Get next invoice number option.
@@ -167,7 +78,9 @@ function setInvoiceNumberOnOrderCompleted($orderID, $from, $to)
             $next = $invoiceNumber + 1;
             $options->setOption('number_next_invoice', $next);
             // Set invoice number for order.
-            update_post_meta($orderID, 'order_number_invoice', $invoiceNumber);
+            $order->update_meta_data('order_number_invoice', $invoiceNumber);
+            // Save
+            $order->save();
         }
 
         // Check for fix
@@ -186,8 +99,10 @@ function setInvoiceNumberOnOrderCompleted($orderID, $from, $to)
 
             if (isset($checkSent) && '' === $checkSent) {
                 // Set invoice sent data
-                update_post_meta($orderID, '_invoice_sent', 'no_sent');
-                update_post_meta($orderID, '_invoice_sent_timestamp', $date->getTimestamp());
+                $order->update_meta_data('_invoice_sent', 'no_sent');
+                $order->update_meta_data('_invoice_sent_timestamp', $date->getTimestamp());
+                // Save
+                $order->save();
             }
         } catch (\Exception $data_Exception) {
             echo 'setInvoiceNumberOnOrderCompleted: ', $data_Exception->getMessage(), "\n";
@@ -220,7 +135,7 @@ function setInvoiceNumberOnOrderAutoCompleted($id)
 
     // Check status.
     if ('completed' === $order->get_status() || 'processing' === $order->get_status()) {
-        $checkSent = get_post_meta($order->get_id(), '_invoice_sent', true);
+        $checkSent = getPostMeta('_invoice_sent', null, $order->get_id());
 
         // Get next invoice number option.
         $options       = OptionPage::init();
@@ -234,7 +149,9 @@ function setInvoiceNumberOnOrderAutoCompleted($id)
             $next = $invoiceNumber + 1;
             $options->setOption('number_next_invoice', $next);
             // Set invoice number for order.
-            update_post_meta($order->get_id(), 'order_number_invoice', $invoiceNumber);
+            $order->update_meta_data('order_number_invoice', $invoiceNumber);
+            // Save
+            $order->save();
         }
 
         // Check for fix
@@ -253,8 +170,10 @@ function setInvoiceNumberOnOrderAutoCompleted($id)
 
             if (isset($checkSent) && '' === $checkSent) {
                 // Set invoice sent data
-                update_post_meta($order->get_id(), '_invoice_sent', 'no_sent');
-                update_post_meta($order->get_id(), '_invoice_sent_timestamp', $date->getTimestamp());
+                $order->update_meta_data('_invoice_sent', 'no_sent');
+                $order->update_meta_data('_invoice_sent_timestamp', $date->getTimestamp());
+                // Save
+                $order->save();
             }
 
             // Save date completed
@@ -284,7 +203,7 @@ function setInvoiceNumberOnOrderRefund($refundID)
         return;
     }
 
-    $checkOrderSent     = get_post_meta($order->get_id(), '_invoice_sent', true);
+    $checkOrderSent     = getPostMeta('_invoice_sent', null, $order->get_id());
     $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refund, '\WC_Order_Refund');
 
     if ($refund instanceof $wcOrderRefundClass) {
@@ -307,9 +226,11 @@ function setInvoiceNumberOnOrderRefund($refundID)
             }
 
             // Set invoice number for order.
-            update_post_meta($refundID, "refund_number_invoice-{$refundID}", $invoiceNumber);
-            update_post_meta($refundID, '_invoice_sent', 'no_sent');
-            update_post_meta($refundID, '_invoice_sent_timestamp', $date->getTimestamp());
+            $refund->update_meta_data("refund_number_invoice-{$refundID}", $invoiceNumber);
+            $refund->update_meta_data('_invoice_sent', 'no_sent');
+            $refund->update_meta_data('_invoice_sent_timestamp', $date->getTimestamp());
+            $refund->save();
+
         } catch (\Exception $e) {
 
         }

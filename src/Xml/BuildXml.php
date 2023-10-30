@@ -53,6 +53,16 @@ class BuildXml extends BuildQuery
     public $xmlData = array();
 
     /**
+     * @var int
+     */
+    public static $limit = 5;
+
+    /**
+     * @var int
+     */
+    public static $argsLimit = 6;
+
+    /**
      * Send Xml
      *
      * @return bool
@@ -150,7 +160,7 @@ class BuildXml extends BuildQuery
         // Get 10 order IDs after date
         $ordersIds = wc_get_orders(array(
             'status'       => array('processing', 'completed', 'refunded'),
-            'limit'        => 6,
+            'limit'        => self::$argsLimit,
             'orderby'      => 'date',
             'order'        => 'ASC',
             'date_created' => '>' . strtotime($xmlData[0]->date_created),
@@ -160,12 +170,12 @@ class BuildXml extends BuildQuery
         // Item number
         $item  = base64_decode($getItem);
         $itemN = explode('__', $item);
-        $itemN = (int)$itemN[1];
+        $itemN = isset($itemN[1]) ? (int)$itemN[1] : 999;
 
         // Date condition
         $dateCondition = ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') !== date('Ym', time()));
 
-        if ('xml' === $getFormat && ! $itemN || $itemN > 5 || count($ordersIds) >= 5 || ($dateCondition)) {
+        if ('xml' === $getFormat && ! $itemN || $itemN > self::$limit || count($ordersIds) >= self::$limit || ($dateCondition)) {
             print_r(
                 esc_html__(
                     'You cannot generate this invoice, you have exceeded the limit of 5', WC_EL_INV_FREE_TEXTDOMAIN)

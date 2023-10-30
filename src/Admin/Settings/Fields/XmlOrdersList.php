@@ -33,6 +33,7 @@ if (! defined('ABSPATH')) {
 
 use WcElectronInvoiceFree\Admin\XmlOrderListTable;
 use WcElectronInvoiceFree\Utils\TimeZone;
+use function WcElectronInvoiceFree\Functions\getPostMeta;
 
 /**
  * Class XmlOrdersList
@@ -82,7 +83,7 @@ final class XmlOrdersList
 
         if (! empty(XmlOrderListTable::$listIds)) {
             foreach (XmlOrderListTable::$listIds as $postID) {
-                $sent = get_post_meta($postID, '_invoice_sent', true);
+                $sent = getPostMeta('_invoice_sent', null, $postID);
                 switch ($sent) {
                     case 'sent':
                         $sentCount++;

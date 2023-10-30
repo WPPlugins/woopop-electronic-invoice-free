@@ -35,6 +35,7 @@ use WcElectronInvoiceFree\Admin\Settings\OptionPage;
 use WcElectronInvoiceFree\EndPoint\Endpoints;
 use WcElectronInvoiceFree\Utils\TimeZone;
 use function WcElectronInvoiceFree\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoiceFree\Functions\getPostMeta;
 use function WcElectronInvoiceFree\Functions\sanitize;
 
 /**
@@ -285,9 +286,8 @@ final class InvoiceFields
      */
     public function editBillingFieldsFilter($fields)
     {
-        $post = get_post();
-        if (! is_wp_error($post)) {
-            $order                = wc_get_order($post->ID);
+        $order = wc_get_order();
+        if ($order && ! is_wp_error($order)) {
             $choiceType           = $order->get_meta('_billing_choice_type');
             $removeValueIfReceipt = array(
                 'sdi_type',
@@ -314,7 +314,6 @@ final class InvoiceFields
                 }
             }
         }
-
 
         return $fields;
     }
@@ -390,7 +389,7 @@ final class InvoiceFields
         $url     = home_url() . '/' . Endpoints::ENDPOINT . '/' . self::LIST_TYPE . '/';
 
         // Check if invoice is sent
-        $checkSent = get_post_meta($id, '_invoice_sent', true);
+        $checkSent = getPostMeta('_invoice_sent', null, $id);
         $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
 
         // Choice type
@@ -522,7 +521,7 @@ final class InvoiceFields
             $action  = explode('=', $query[1]);
 
             $orderID   = intval($orderID[1]);
-            $checkSent = get_post_meta($orderID, '_invoice_sent');
+            $checkSent = getPostMeta('_invoice_sent', null, $orderID);
 
             // Return if isset sent and action is sent
             if ('sent' === $checkSent && 'sent' === $action[0] && 'true' === $action[1]) {
@@ -534,14 +533,22 @@ final class InvoiceFields
                 $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
                 $date     = new \DateTime('now');
                 $date->setTimezone($timeZone);
+                $order = wc_get_order($orderID);
 
                 if ('sent' === $action[0] && 'true' === $action[1] && is_int($orderID) && 0 !== $orderID) {
-                    update_post_meta($orderID, '_invoice_sent', 'sent');
-                    update_post_meta($orderID, '_invoice_sent_timestamp', $date->getTimestamp());
+                    if ($order) {
+                        $order->update_meta_data('_invoice_sent', 'sent');
+                        $order->update_meta_data('_invoice_sent_timestamp', $date->getTimestamp());
+                    }
                 } elseif ('undo' === $action[0] && 'true' === $action[1] && is_int($orderID) && 0 !== $orderID) {
-                    update_post_meta($orderID, '_invoice_sent', 'no_sent');
-                    update_post_meta($orderID, '_invoice_sent_timestamp', $date->getTimestamp());
+                    if ($order) {
+                        $order->update_meta_data('_invoice_sent', 'no_sent');
+                        $order->update_meta_data('_invoice_sent_timestamp', $date->getTimestamp());
+                    }
                 }
+
+                // Save
+                $order->save();
             } catch (\Exception $e) {
                 echo esc_html__('Order Mark DateTime error: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
             }
@@ -594,9 +601,9 @@ final class InvoiceFields
         // Saved data.
         echo sprintf(
             '<p class="wc_el_inv__general-order--text-data"><strong>%s:</strong> %s<br><strong>%s:</strong> %s</p>',
-            esc_html__('Invoice number', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Number', WC_EL_INV_FREE_TEXTDOMAIN),
             $invoiceNumber,
-            esc_html__('Invoice data', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Date', WC_EL_INV_FREE_TEXTDOMAIN),
             $dateCompleted->format('Y-m-d - H:i')
         );
 
@@ -683,9 +690,9 @@ final class InvoiceFields
         if (is_a($order, $wcOrderClass)) {
 
             // Get check order sent meta
-            $checkOrderSent     = get_post_meta($order->get_id(), '_invoice_sent', true);
+            $checkOrderSent     = getPostMeta('_invoice_sent', null, $order->get_id());
             $checkOrderSent     = isset($checkOrderSent) && 'sent' === $checkOrderSent ? true : false;
-            $checkOrderSentTime = get_post_meta($order->get_id(), '_invoice_sent_timestamp', true);
+            $checkOrderSentTime = getPostMeta('_invoice_sent_timestamp', null, $order->get_id());
             $checkOrderSentTime = isset($checkOrderSentTime) && '' !== $checkOrderSentTime ? $checkOrderSentTime : false;
 
             // Get Refunds
@@ -693,13 +700,14 @@ final class InvoiceFields
             if (! empty($refunds)) {
                 foreach ($refunds as $index => $refund) {
                     // Order refund
-                    $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refund, '\WC_Order_Refund');
+                    $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refund,
+                        '\WC_Order_Refund');
                     if (! $refund instanceof $wcOrderRefundClass) {
                         return;
                     }
 
                     // Get refund sent meta
-                    $invoiceRefundSentTime = get_post_meta($refund->get_id(), '_invoice_sent_timestamp', true);
+                    $invoiceRefundSentTime = getPostMeta('_invoice_sent_timestamp', null, $refund->get_id());
                     $invoiceRefundSentTime = isset($invoiceRefundSentTime) && '' !== $invoiceRefundSentTime ? $invoiceRefundSentTime : false;
                     if ($checkOrderSent &&
                         $checkOrderSentTime &&
@@ -714,9 +722,10 @@ final class InvoiceFields
                     }
 
                     // Check Refund sent.
-                    $refundSent = get_post_meta($refund->get_id(), '_invoice_sent', true);
+                    $refundSent = getPostMeta('_invoice_sent', null, $refund->get_id());
                     if (count($refunds) > 1) {
-                        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refunds[$index - 1], '\WC_Order_Refund');
+                        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($refunds[$index - 1],
+                            '\WC_Order_Refund');
                         if ('no_sent' === $refundSent && isset($refunds[$index - 1]) && $refunds[$index - 1] instanceof $wcOrderRefundClass) {
                             continue;
                         }
@@ -739,9 +748,9 @@ final class InvoiceFields
                     // Saved data.
                     echo sprintf(
                         '<p class="wc_el_inv__refund-invoice--text-data"><strong>%s:</strong> %s<br><strong>%s:</strong> %s</p>%s',
-                        esc_html__('Refund number', WC_EL_INV_FREE_TEXTDOMAIN),
+                        esc_html__('Number', WC_EL_INV_FREE_TEXTDOMAIN),
                         $invoiceNumber,
-                        esc_html__('Refund data', WC_EL_INV_FREE_TEXTDOMAIN),
+                        esc_html__('Date', WC_EL_INV_FREE_TEXTDOMAIN),
                         $dateRefund->format('Y-m-d - H:i'),
                         self::actions($refundID, $order)
                     );
@@ -1126,7 +1135,7 @@ final class InvoiceFields
 
         if ($order) {
             if (defined('WC_VERSION') && version_compare(WC_VERSION, '2.7', '<')) {
-                $value = get_post_meta($order->get_id(), "_billing_{$key}", true);
+                $value = getPostMeta("_billing_{$key}", null, $order->get_id());
             } else {
                 if (method_exists($order, 'get_meta')) {
                     $value = $order->get_meta("_billing_{$key}", true);
@@ -1155,11 +1164,13 @@ final class InvoiceFields
         $wcOrderClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
 
         if ($order instanceof $wcOrderClass) {
-            update_post_meta(
-                $orderID,
+            $order->update_meta_data(
                 '_ship_to_different_address',
                 esc_attr($postedData['ship_to_different_address'])
             );
+
+            // Save
+            $order->save();
         }
 
         return $orderID;
@@ -1266,7 +1277,7 @@ final class InvoiceFields
             if (is_checkout()) {
                 add_filter('woocommerce_checkout_posted_data', function ($data) {
                     unset($data['billing_choice_type']);
-                    if(empty($data['billing_vat_number']) && empty($data['billing_tax_code'])) {
+                    if (empty($data['billing_vat_number']) && empty($data['billing_tax_code'])) {
                         unset($data['billing_invoice_type']);
                     }
 
@@ -1867,16 +1878,18 @@ final class InvoiceFields
 
         try {
             if ($number) {
-                update_post_meta($order->get_id(), 'order_number_invoice', intval($number));
+                $order->update_meta_data('order_number_invoice', intval($number));
             }
             if ($payment) {
-                update_post_meta($order->get_id(), 'refund_payment_method', $payment);
+                $order->update_meta_data('refund_payment_method', $payment);
             }
             if ($date && $hour && $minute) {
                 $date = gmdate('Y-m-d H:i', strtotime($date . ' ' . (int)$hour . ':' . (int)$minute));
                 $order->set_date_completed($date);
-                $order->save();
             }
+
+            // Save
+            $order->save();
         } catch (\Exception $e) {
             echo 'dev' === WC_EL_INV_ENV ? "No date completed updated: {$e->getMessage()}" : '';
         }
@@ -1923,13 +1936,14 @@ final class InvoiceFields
 
                 try {
                     if ($number) {
-                        update_post_meta($refundID, "refund_number_invoice-{$refundID}", intval($number));
+                        $refund->update_meta_data("refund_number_invoice-{$refundID}", intval($number));
                     }
                     if ($date && $hour && $minute) {
                         $date = gmdate('Y-m-d H:i', strtotime($date . ' ' . (int)$hour . ':' . (int)$minute));
                         $refund->set_date_created($date);
-                        $refund->save();
                     }
+                    // Save
+                    $refund->save();
                 } catch (\Exception $e) {
                     echo 'dev' === WC_EL_INV_ENV ? "No date created updated: {$e->getMessage()}" : '';
                 }
@@ -1948,14 +1962,15 @@ final class InvoiceFields
     public function store($orderID)
     {
         if (! empty($this->keys)) {
+            $order = wc_get_order($orderID);
+
             foreach ($this->keys as $key) {
                 // @codingStandardsIgnoreLine
                 $value = \WcElectronInvoiceFree\Functions\filterInput($_POST, self::$metaKey . $key,
                     FILTER_UNSAFE_RAW);
 
                 if (! empty($_POST[self::$metaKey . $key]) && $value) {
-                    update_post_meta($orderID, self::$metaKey . $key,
-                        \WcElectronInvoiceFree\Functions\sanitize($value));
+                    $order->update_meta_data(self::$metaKey . $key, \WcElectronInvoiceFree\Functions\sanitize($value));
                 }
             }
         }

@@ -339,29 +339,72 @@ function sendJson($response, $status_code = null)
 /**
  * Get Post Meta
  *
- * @param      $key
- * @param null $default
- * @param int  $post
- * @param bool $single
+ * @param        $key
+ * @param null   $default
+ * @param int    $post
+ * @param bool   $single
+ * @param string $type
  *
  * @return mixed|null
  */
-function getPostMeta($key, $default = null, $post = 0, $single = true)
+function getPostMeta($key, $default = null, $post = 0, $single = true, $type = 'order')
 {
-    // Get the post.
-    $post = get_post($post);
+    // Support for High-Performance Order Storage
+    if ('order' === $type && class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') &&
+        \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+    ) {
+        // HPOS usage is enabled.
+        // Get the order.
+        $order = wc_get_order($post);
 
-    if (! $post) {
-        return $default;
+        if (! $order || is_wp_error($order)) {
+            return $default;
+        }
+
+        // Return the default value if meta data doesn't exists.
+        if (null !== $default) {
+            return $default;
+        }
+
+        // Retrieve the post meta.
+        return $order->get_meta($key, $single);
+    } else {
+        // Traditional CPT-based orders are in use.
+        // Get the post.
+        $post = get_post($post);
+
+        if (! $post || is_wp_error($post)) {
+            return $default;
+        }
+
+        // Return the default value if meta data doesn't exists.
+        if (! metadata_exists('post', $post->ID, $key) && null !== $default) {
+            return $default;
+        }
+
+        // Retrieve the post meta.
+        return get_post_meta($post->ID, $key, $single);
     }
+}
 
-    // Return the default value if meta data doesn't exists.
-    if (! metadata_exists('post', $post->ID, $key) && null !== $default) {
-        return $default;
+/**
+ * getPostType
+ *
+ * @param        $postID
+ * @param string $type
+ *
+ * @return false|string|null
+ */
+function getPostType($postID, $type = 'order')
+{
+    // Support for High-Performance Order Storage
+    if ('order' === $type && class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') &&
+        \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+    ) {
+        return \Automattic\WooCommerce\Utilities\OrderUtil::get_order_type($postID) ?: null;
+    } else {
+        return get_post_type($postID) ?: null;
     }
-
-    // Retrieve the post meta.
-    return get_post_meta($post->ID, $key, $single);
 }
 
 /**
@@ -623,10 +666,10 @@ function premiumBanner()
             <h1>Ecco cosa potrai fare con la versione <span>PREMIUM</span> di WooPOP</h1>
             <ul class="banner-premium--list">
                 <li><strong>1.</strong> Scaricare le fatture in formato XML senza alcun limite.</li>
-                <li><strong>2.</strong> Generare la fattura elettronica nella sezione "Fatture XML" e in ogni singolo ordine.</li>
+                <li><strong>2.</strong> Generare la fattura elettronica nella sezione "Fatture" e in ogni singolo ordine.</li>
                 <li><strong>3.</strong> Scaricare le fatture sul tuo computer singolarmente o in formato .zip</li>
                 <li><strong>4.</strong> Attivare il controllo VIES per i clienti dell'Unione Europea (non Italiani).</li>
-                <li><strong>5.</strong> Inviare le fatture allo SDI direttamente da WooCommerce tramite add-on per <strong>Fatture in cloud</strong></li>
+                <li><strong>5.</strong> Automatizzare l'invio delle fatture direttamente da WooCommerce tramite add-on per <strong>Fatture in cloud</strong> o <strong>Fatturazione Aruba</strong></li>
                 <li><strong>e molto altro ancora...</strong></li>
             </ul>
             <p><a target="_blank" class="button" href="https://woopop.it/woopop-acquista-ora/?ref=1&free_banner">Passa a WooPOP Premium</a></p>

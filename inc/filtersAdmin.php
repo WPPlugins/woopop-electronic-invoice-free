@@ -132,7 +132,7 @@ $filtersAdmin = array(
                 ),
                 'callback' => function ($postID) {
                     $cacher = new \WcElectronInvoiceFree\Cache\CacheTransient();
-                    $type   = get_post_type($postID);
+                    $type   = \WcElectronInvoiceFree\Functions\getPostType($postID);
                     switch ($type) {
                         case 'shop_order':
                             $cacher->delete('shop_order');

@@ -887,7 +887,7 @@ final class CreatePdf
                 'backorder',
                 'customer_new_account',
                 'customer_reset_password',
-            )) || get_post_type($orderID) !== self::LIST_TYPE) {
+            )) || \WcElectronInvoiceFree\Functions\getPostType($orderID) !== self::LIST_TYPE) {
             return $attachments;
         }
 
@@ -913,7 +913,9 @@ final class CreatePdf
                 $nextInvoiceNumber = $options->getOptions('number_next_invoice');
                 $invoiceNumber     = $order->get_meta('order_number_invoice');
                 if ('' === $invoiceNumber) {
-                    update_post_meta($orderID, 'order_number_invoice', intval($nextInvoiceNumber));
+                    $order->update_meta_data('order_number_invoice', intval($nextInvoiceNumber));
+                    // Save
+                    $order->save();
                 }
 
                 $nonce     = wp_create_nonce('wc_el_inv_invoice_pdf');
