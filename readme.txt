@@ -3,7 +3,7 @@ Contributors: Picaland
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
 Tested up to: 6.4
-Stable tag: 3.3.0
+Stable tag: 3.3.1
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -23,7 +23,7 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 = VERSIONE PREMIUM E ADD-ON: =
 * <a href="https://woopop.it/woopop-acquista-ora/?ref=1&wp_free_plugin">WooPOP Premium</a>
 * <a href="https://woopop.it/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">Fatture in Cloud Plugin</a>
-* <a href="https://woopop.it/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a> (solo per account <a href="https://business.aruba.it/fatturazione-elettronica/account-premium.aspx">Aruba Premium</a>)
+* <a href="https://woopop.it/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a> (solo per account <a href="https://business.aruba.it/fatturazione-elettronica/account-premium.aspx">Aruba Premium</a> o con delega)
 
 = OPZIONI FATTURA: =
 * Prefisso per il numero di fattura.
@@ -68,6 +68,9 @@ Php: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.3.1 - 18/11/2023 =
+Fix: toggleBillingCompany (receipt and reset event)
 
 = 3.3.0 - 17/10/2023 =
 * Add: XML tag ScontoMaggiorazione for discount

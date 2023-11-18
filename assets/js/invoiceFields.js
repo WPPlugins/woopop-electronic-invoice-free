@@ -788,6 +788,8 @@
                     }
                     break;
                 case'receipt':
+                    // Reset billing company required
+                    toggleBillingCompany(null);
                     // It serves as a discriminant to generate the receipt
                     // fake data to validate the fields
                     if (vat) {
@@ -806,6 +808,8 @@
                     break;
                 // Reset fields
                 case'reset':
+                    // Reset billing company required
+                    toggleBillingCompany(null);
                     if (vat) {
                         vat.value = '';
                     }

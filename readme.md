@@ -3,7 +3,7 @@
 * **Tags:** fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 * **Requires at least:** 4.6
 * **Tested up to:** 6.4
-* **Stable tag:** 3.3.0
+* **Stable tag:** 3.3.1
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -66,6 +66,9 @@ Questa sezione descrive come installare il plugin e farlo funzionare.
 * **WordPress** >= 4.6
 
 ## Changelog
+
+= 3.3.1 - 18/11/2023 =
+Fix: toggleBillingCompany (receipt and reset event)
 
 = 3.3.0 - 17/10/2023 =
 * Add: XML tag ScontoMaggiorazione for discount
