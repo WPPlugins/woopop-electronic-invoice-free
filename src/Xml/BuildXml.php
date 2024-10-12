@@ -157,7 +157,7 @@ class BuildXml extends BuildQuery
             $itemDateTime = null;
         }
 
-        // Get 10 order IDs after date
+        // Get 6 order IDs after date
         $ordersIds = wc_get_orders(array(
             'status'       => array('processing', 'completed', 'refunded'),
             'limit'        => self::$argsLimit,

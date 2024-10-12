@@ -1,18 +1,20 @@
-=== WooPop -> (Fattura Elettronica) ===
-Contributors: Picaland
+=== POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop) ===
+Contributors: popdev, Picaland, mirkolofio
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
-Tested up to: 6.4
-Stable tag: 3.3.1
+Tested up to: 6.6
+Stable tag: 3.3.2
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
+Con il plugin POP generi la fattura elettronica in formato XML direttamente da WooCommerce, pronta per il tuo commercialista o per il tuo gestionale.
+
 == Description ==
 
-Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente dal tuo WooCommerce, pronta per il tuo commercialista o per il tuo account su Fatture in Cloud o Aruba Premium.
+Con il plugin POP generi la fattura elettronica in formato XML direttamente dal tuo WooCommerce, pronta per il tuo commercialista o per il tuo account su Fatture in Cloud o Aruba Premium.
 
-= Cosa mi permette di fare WooPop?: =
+= Cosa mi permette di fare POP?: =
 * Genera gli XML dai tuoi ordini fatti con Woocommerce (fino a 5 nella versione gratuita), l’unico formato essenziale per essere in regola con la fatturazione elettronica;
 * Gestisci le fatture elettroniche per clienti in Italia, intra ed extra EU;
 * Rendi l’invio al 100% automatico da Woocommerce al tuo account su Fatture in Cloud tramite <a href="https://woopop.it/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">l’add-on per fatture in cloud</a>;
@@ -21,7 +23,7 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 * Mostra i campi per selezionare il tipo di cliente, P.IVA, Codice Fiscale, Codice Univoco o Email PEC sul tuo sito.
 
 = VERSIONE PREMIUM E ADD-ON: =
-* <a href="https://woopop.it/woopop-acquista-ora/?ref=1&wp_free_plugin">WooPOP Premium</a>
+* <a href="https://woopop.it/woopop-acquista-ora/?ref=1&wp_free_plugin">POP Premium</a>
 * <a href="https://woopop.it/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">Fatture in Cloud Plugin</a>
 * <a href="https://woopop.it/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a> (solo per account <a href="https://business.aruba.it/fatturazione-elettronica/account-premium.aspx">Aruba Premium</a> o con delega)
 
@@ -35,7 +37,7 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 * Attiva l'invio della fattura PDF via mail ad ordine completato
 * Visualizzazione fattura in HTML
 
-= Codici Metodi di pagamento suportati per la fattura: =
+= Codici Metodi di pagamento supportati per la fattura: =
 
 * MP01 (Contanti) - payment method: default
 * MP05 (Bonifico) - payment method: bacs
@@ -58,16 +60,19 @@ Con il plugin WooPOP generi la fattura elettronica in formato XML direttamente d
 Questa sezione descrive come installare il plugin e farlo funzionare.
 
 1. Carica la cartella 'woopop-electronic-invoice-free' nella directory /wp-content/plugins/
-2. Attiva <strong>WooPop -> (Fattura Elettronica)</strong> dalla pagina ‘Plugins’ di WordPress.
+2. Attiva <strong>POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)</strong> dalla pagina ‘Plugins’ di WordPress.
 
 == Screenshots ==
 
 == Requirements ==
 
-Php: >= 5.6
+PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.3.2 - 11/10/2024 =
+Update version
 
 = 3.3.1 - 18/11/2023 =
 Fix: toggleBillingCompany (receipt and reset event)
