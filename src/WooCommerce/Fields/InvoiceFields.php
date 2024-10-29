@@ -860,7 +860,7 @@ final class InvoiceFields
                     'options'  => array(
                         ''     => esc_html__('Set payment method', WC_EL_INV_FREE_TEXTDOMAIN),
                         'MP01' => esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN),
-                        'MP02' => esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN),
+                        'MP02' => esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN),
                         'MP03' => esc_html__('Circular check', WC_EL_INV_FREE_TEXTDOMAIN),
                         'MP05' => esc_html__('Bank transfer', WC_EL_INV_FREE_TEXTDOMAIN),
                         'MP08' => esc_html__('Payment Card', WC_EL_INV_FREE_TEXTDOMAIN),
@@ -911,10 +911,10 @@ final class InvoiceFields
                         $meta = esc_html__('Company', WC_EL_INV_FREE_TEXTDOMAIN);
                         break;
                     case 'freelance':
-                        $meta = esc_html__('Freelance', WC_EL_INV_FREE_TEXTDOMAIN);
+                        $meta = esc_html__('Natural person with VAT number', WC_EL_INV_FREE_TEXTDOMAIN);
                         break;
                     case 'private':
-                        $meta = esc_html__('Private person', WC_EL_INV_FREE_TEXTDOMAIN);
+                        $meta = esc_html__('Private individual', WC_EL_INV_FREE_TEXTDOMAIN);
                         break;
                     case 'invoice':
                         $meta = esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN);
@@ -1415,7 +1415,7 @@ final class InvoiceFields
             ) {
                 $errors->add(self::$metaKey . 'sdi_type',
                     sprintf(
-                        __('E-mail (PEC) or Web-Service code %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                        __('Email (PEC) or Recipient Code (Interchange System) %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
                         "<strong>{$sdi}</strong>"
                     ),
                     array('id' => self::$metaKey . 'sdi_type')
@@ -1736,7 +1736,7 @@ final class InvoiceFields
                 ) {
                     wc_add_notice(
                         sprintf(
-                            __('E-mail (PEC) or Web-Service code %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
+                            __('Email (PEC) or Recipient Code (Interchange System) %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
                             "<strong>{$sdi}</strong>"
                         ),
                         'error'

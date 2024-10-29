@@ -73,7 +73,7 @@ switch ($section) {
                     'id'          => 'wc_el_inv-settings-add_stamp_duty',
                     'name'        => 'wc_el_inv-settings-add_stamp_duty',
                     'label'       => esc_html__('Add virtual stamp', WC_EL_INV_FREE_TEXTDOMAIN),
-                    'description' => esc_html__('The duty stamp must be applied when electronic invoices (and pdfs) are issued without VAT and if the amount exceeds 77.47€.',
+                    'description' => esc_html__('The duty stamp must be applied when electronic invoices (and PDFs) are issued without VAT and if the amount exceeds 77.47€.',
                         WC_EL_INV_FREE_TEXTDOMAIN),
                 ), $this, $page),
                 'field',
@@ -192,7 +192,7 @@ switch ($section) {
                     'id'          => 'wc_el_inv-settings-invoice_choice_type',
                     'name'        => 'wc_el_inv-settings-invoice_choice_type',
                     'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
-                    'description' => esc_html__('Activate the select for choosing the type of document (invoice or receipt)',
+                    'description' => esc_html__('Activate the selection to choose the type of document (invoice or receipt)',
                         WC_EL_INV_FREE_TEXTDOMAIN),
                 ), $this, $page),
                 'field',
@@ -267,7 +267,7 @@ switch ($section) {
                         'id'          => 'wc_el_inv-settings-invoice_in_my_orders',
                         'name'        => 'wc_el_inv-settings-invoice_in_my_orders',
                         'label'       => esc_html__('Check to activate', WC_EL_INV_FREE_TEXTDOMAIN),
-                        'description' => esc_html__('Activate to view the link to download the pdf in the list of orders in my account',
+                        'description' => esc_html__('Activate to view the link to download the PDF in the list of orders in my account',
                             WC_EL_INV_FREE_TEXTDOMAIN),
                     ), $this, $page),
                     'field',
@@ -402,7 +402,7 @@ switch ($section) {
                         array(
                             'id'                => 'wc_el_inv-general_store_tax_regime',
                             'type'              => 'select',
-                            'title'             => esc_html__('(*) Tax Regine:', WC_EL_INV_FREE_TEXTDOMAIN),
+                            'title'             => esc_html__('(*) Tax Regime:', WC_EL_INV_FREE_TEXTDOMAIN),
                             'desc'              => esc_html__('Please select your tax regime', WC_EL_INV_FREE_TEXTDOMAIN),
                             'options'           => ! empty($taxRegime['IT']) ? $taxRegime['IT'] : array(),
                             'class'             => 'wc-enhanced-select',
@@ -482,7 +482,7 @@ switch ($section) {
                 new \WcElectronInvoiceFree\Admin\Settings\Fields\Radio(array(
                     'id'          => 'wc_el_inv-settings-invoice_required',
                     'name'        => 'wc_el_inv-settings-invoice_required',
-                    'description' => esc_html__('Choose if you want the VAT / Tax Code playing field is never optional. 
+                    'description' => esc_html__('Choose if you want the VAT / Tax Code field is never optional. 
                     If it is NOT always required, follow these rules:', WC_EL_INV_FREE_TEXTDOMAIN),
                     'options'     => array(
                         'required'     => esc_html__('Required', WC_EL_INV_FREE_TEXTDOMAIN),

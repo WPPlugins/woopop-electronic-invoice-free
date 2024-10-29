@@ -3,19 +3,19 @@
  * POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)
  *
  * Plugin Name: POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)
- * Plugin URI: https://woopop.it
- * Description: <code><strong>POP (Versione Gratuita)</strong></code>, è integrato con woocommerce, Raccoglie i dati per la generazione del file XML per la fatturazione elettronica, ed inserisce in backend e in frontend i campi necessari alla fatturazione elettronica. Passa alla <strong><a href="https://woopop.it/woopop-acquista-ora/?ref=1&free_desc">VERSIONE PREMIUM</a></strong>
+ * Plugin URI: https://wp-pop.com
+ * Description: <code><strong>POP (Versione Gratuita)</strong></code>, è integrato con woocommerce, Raccoglie i dati per la generazione del file XML per la fatturazione elettronica, ed inserisce in backend e in frontend i campi necessari alla fatturazione elettronica. Passa alla <strong><a href="https://wp-pop.com/?ref=1&free_desc">VERSIONE PREMIUM</a></strong>
  *
- * Version: 3.3.2
- * Author: WooPOP
- * Author URI: https://woopop.it/
+ * Version: 3.3.3
+ * Author: POP
+ * Author URI: https://wp-pop.com/
  *
  * WC requires at least: 4.0
- * WC tested up to: 8.x.x
+ * WC tested up to: 9.x.x
  * License GPL 2 Text
  * Domain: el-inv
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2024 POP <info@wp-pop.com>
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -44,7 +44,7 @@ if (! defined('WC_EL_INV_ENV')) {
 define('WC_EL_INV_PREMIUM', '(Premium Version)');
 define('WC_EL_INV_FREE_NAME', 'Electronic Invoice');
 define('WC_EL_INV_FREE_TEXTDOMAIN', 'el-inv');
-define('WC_EL_INV_FREE_VERSION', '3.3.2');
+define('WC_EL_INV_FREE_VERSION', '3.3.3');
 define('WC_EL_INV_FREE_VERSION_CLASS', str_replace('.', '_', WC_EL_INV_FREE_VERSION));
 // Plugin DIR
 define('WC_EL_INV_FREE_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));

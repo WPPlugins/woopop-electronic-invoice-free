@@ -178,7 +178,7 @@ class BuildXml extends BuildQuery
         if ('xml' === $getFormat && ! $itemN || $itemN > self::$limit || count($ordersIds) >= self::$limit || ($dateCondition)) {
             print_r(
                 esc_html__(
-                    'You cannot generate this invoice, you have exceeded the limit of 5', WC_EL_INV_FREE_TEXTDOMAIN)
+                    'You cannot generate this invoice, you have exceeded the limit of your plan', WC_EL_INV_FREE_TEXTDOMAIN)
             );
             die();
         }

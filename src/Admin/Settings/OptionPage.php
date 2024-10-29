@@ -192,7 +192,7 @@ final class OptionPage extends OptionFields
 
         // Args for menu page
         $this->menuPageTitle = esc_html__('Electronic Invoice - Settings', WC_EL_INV_FREE_TEXTDOMAIN);
-        $this->menuTitle     = esc_html__('WooPOP Free', WC_EL_INV_FREE_TEXTDOMAIN);
+        $this->menuTitle     = esc_html__('POP Free', WC_EL_INV_FREE_TEXTDOMAIN);
         $this->capability    = 'manage_options';
         $this->menuSlug      = 'wc_el_inv-options-page';
         $this->callback      = array($this, 'createPage');
@@ -613,7 +613,7 @@ final class OptionPage extends OptionFields
                     </h1>
                     <?php if (phpversion() < 7.4) : ?>
                         <p class="php_version">
-                            <?php _e('WooPOP 4.0.0 made some changes that require PHP 7.4. it is recommended to update the PHP version.',
+                            <?php _e('POP 4.0.0 made some changes that require PHP 7.4. it is recommended to update the PHP version.',
                                 WC_EL_INV_FREE_TEXTDOMAIN) ?>
                         </p>
                     <?php endif; ?>

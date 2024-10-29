@@ -31,9 +31,9 @@ if (! defined('ABSPATH')) {
 
 return apply_filters('wc_el_inv-general_shop_tax_regime', array(
     'IT' => array(
-        'RF01' => esc_html__('Ordinario', WC_EL_INV_FREE_TEXTDOMAIN),
-        'RF02' => esc_html__('Contribuenti minimi (art.1, c.96-117, L. 244/07)', WC_EL_INV_FREE_TEXTDOMAIN),
-        'RF11' => esc_html__('Agenzie viaggi e turismo (art.74-ter, DPR 633/72)', WC_EL_INV_FREE_TEXTDOMAIN),
-        'RF19' => esc_html__('Regime forfettario (art.1, c.54-89, L. 190/2014)', WC_EL_INV_FREE_TEXTDOMAIN),
+        'RF01' => esc_html__('Ordinary', WC_EL_INV_FREE_TEXTDOMAIN),
+        'RF02' => esc_html__('Minimum taxpayers (art.1, c.96-117, Italian Law 244/07)', WC_EL_INV_FREE_TEXTDOMAIN),
+        'RF11' => esc_html__('Travel and tourism agencies (art.74-ter, DPR 633/72)', WC_EL_INV_FREE_TEXTDOMAIN),
+        'RF19' => esc_html__('Flat-rate regime (art.1, c.54-89, Italian Law 190/2014)', WC_EL_INV_FREE_TEXTDOMAIN),
     ),
 ));

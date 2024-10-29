@@ -36,7 +36,7 @@ $invoiceOrderNumberLabel        = esc_html__('Order:', WC_EL_INV_FREE_TEXTDOMAIN
 $invoiceOrderNumberRelatedLabel = esc_html__('Order related:', WC_EL_INV_FREE_TEXTDOMAIN);
 $invoiceOrderDateLabel          = esc_html__('Order date:', WC_EL_INV_FREE_TEXTDOMAIN);
 $invoiceOrderPaymentLabel       = esc_html__('Payment method:', WC_EL_INV_FREE_TEXTDOMAIN);
-$invoiceReverseCharge           = esc_html__('Nature operations:', WC_EL_INV_FREE_TEXTDOMAIN);
+$invoiceReverseCharge           = esc_html__('Operation type:', WC_EL_INV_FREE_TEXTDOMAIN);
 $invoiceReverseChargeRefNorm    = esc_html__('Ref. Normative:', WC_EL_INV_FREE_TEXTDOMAIN);
 
 // Translate billing and shipping label.
@@ -46,8 +46,7 @@ esc_html__('Address 1', WC_EL_INV_FREE_TEXTDOMAIN);
 esc_html__('Address 2', WC_EL_INV_FREE_TEXTDOMAIN);
 esc_html__('City', WC_EL_INV_FREE_TEXTDOMAIN);
 esc_html__('State', WC_EL_INV_FREE_TEXTDOMAIN);
-esc_html__('Postcode', WC_EL_INV_FREE_TEXTDOMAIN);
-esc_html__('Postcode', WC_EL_INV_FREE_TEXTDOMAIN);
+esc_html__('ZIP code', WC_EL_INV_FREE_TEXTDOMAIN);
 esc_html__('Country', WC_EL_INV_FREE_TEXTDOMAIN);
 esc_html__('Phone', WC_EL_INV_FREE_TEXTDOMAIN);
 

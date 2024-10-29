@@ -273,7 +273,7 @@ final class CreatePdf
 
             return $date->format($format);
         } catch (\Exception $e) {
-            echo esc_html__('Error DateTime in dateCompleted: ') . $e->getMessage();
+            echo esc_html__('Error DateTime in dateCompleted: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
         }
     }
 
@@ -299,7 +299,7 @@ final class CreatePdf
 
             return $date->format($format);
         } catch (\Exception $e) {
-            echo esc_html__('Error DateTime in dateCompleted: ') . $e->getMessage();
+            echo esc_html__('Error DateTime in dateCompleted: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
         }
     }
 
@@ -362,9 +362,9 @@ final class CreatePdf
                 case 'MP01':
                     return sprintf('MP01 - %s', esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN));
                 case 'MP02':
-                    return sprintf('MP02 - %s', esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN));
+                    return sprintf('MP02 - %s', esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN));
                 case 'MP03':
-                    return sprintf('MP03 - %s', esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN));
+                    return sprintf('MP03 - %s', esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN));
                 case 'MP05':
                     return sprintf('MP05 - %s', esc_html__('Bank transfer', WC_EL_INV_FREE_TEXTDOMAIN));
                 case 'MP08':
@@ -1093,7 +1093,7 @@ final class CreatePdf
             false === wp_verify_nonce($getNonce, 'wc_el_inv_invoice_pdf') &&
             false === $retrieveFromRemote
         ) {
-            wp_send_json(esc_html__('ERROR: you can not view the PDF for security and privacy issues. to view it you must be logged in',
+            wp_send_json(esc_html__('ERROR: you cannot view the PDF for security and privacy issues. To view it you must be logged in',
                 WC_EL_INV_FREE_TEXTDOMAIN), 400);
             die();
         }

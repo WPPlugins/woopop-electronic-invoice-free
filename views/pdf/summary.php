@@ -39,7 +39,7 @@ $currency = apply_filters('wc_el_inv-pdf_currency_symbol', get_woocommerce_curre
     <table class="summary" style="width:100%;margin-top:2em;">
         <thead>
         <tr style="background:#ddd;">
-            <th style="text-align:left;"><?php esc_html_e('Tax rate', WC_EL_INV_FREE_TEXTDOMAIN); ?></th>
+            <th style="text-align:left;"><?php esc_html_e('VAT rate', WC_EL_INV_FREE_TEXTDOMAIN); ?></th>
             <th style="text-align:left;"><?php esc_html_e('Total amount', WC_EL_INV_FREE_TEXTDOMAIN); ?></th>
             <th style="text-align:left;"><?php esc_html_e('Total taxable', WC_EL_INV_FREE_TEXTDOMAIN); ?></th>
         </tr>

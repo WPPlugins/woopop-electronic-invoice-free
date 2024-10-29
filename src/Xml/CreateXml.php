@@ -237,7 +237,7 @@ final class CreateXml
 
             return $date->format('Y-m-d');
         } catch (\Exception $e) {
-            echo esc_html__('Error DateTime in dateLastModified: ') . $e->getMessage();
+            echo esc_html__('Error DateTime in dateLastModified: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
         }
     }
 
@@ -300,7 +300,7 @@ final class CreateXml
 
             return $date->format('Y-m-d');
         } catch (\Exception $e) {
-            echo esc_html__('Error DateTime in dateCompleted: ') . $e->getMessage();
+            echo esc_html__('Error DateTime in dateCompleted: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
         }
     }
 
@@ -333,7 +333,7 @@ final class CreateXml
 
             return wp_create_nonce($schema);
         } catch (\Exception $e) {
-            echo esc_html__('Error DateTime in progressiveUniqueCode: ') . $e->getMessage();
+            echo esc_html__('Error DateTime in progressiveUniqueCode: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
         }
     }
 

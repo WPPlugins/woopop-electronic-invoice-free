@@ -75,7 +75,6 @@ if (! is_admin()) {
             'search_by_id'                      => esc_html__('Enter the order number to be searched',
                 WC_EL_INV_FREE_TEXTDOMAIN),
             'select_date_filter'                => esc_html__('Select dates to filter', WC_EL_INV_FREE_TEXTDOMAIN),
-            'renumber_not_data'                 => esc_html__('Set data for renumber', WC_EL_INV_FREE_TEXTDOMAIN),
             'invoice_sent_confirm'              => esc_html__(
                 'WARNING: You are about to set the "SENT to invoice" status, do you want to confirm?',
                 WC_EL_INV_FREE_TEXTDOMAIN

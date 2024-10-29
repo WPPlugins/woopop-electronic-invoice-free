@@ -164,7 +164,7 @@ return apply_filters('wc_el_inv-general_shop_fields', array(
         'id'          => 'wc_el_inv-general_store_vat_number_transmitter',
         'type'        => 'text',
         'title'       => esc_html__('VAT number:', WC_EL_INV_FREE_TEXTDOMAIN),
-        'desc'        => esc_html__('Please enter vat code (numbers only)', WC_EL_INV_FREE_TEXTDOMAIN),
+        'desc'        => esc_html__('Please enter your VAT number (numbers only)', WC_EL_INV_FREE_TEXTDOMAIN),
         'placeholder' => esc_html__('Transmitter vat number', WC_EL_INV_FREE_TEXTDOMAIN),
         'default'     => '',
     ),

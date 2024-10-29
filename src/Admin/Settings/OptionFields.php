@@ -138,7 +138,7 @@ abstract class OptionFields
         $output .= '<thead>';
         $output .= '<tr>';
         $output .= '<td width="18%"><strong>' . esc_html__('Customer Country', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Freelance',
+        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Individual with VAT number',
                 WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
         $output .= '<td width="18%"><strong>' . esc_html__('The user selects: Private',
                 WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
@@ -147,7 +147,7 @@ abstract class OptionFields
         $output .= '<tbody>';
         $output .= '<tr>';
         $output .= '<td><strong>' . esc_html__('IT', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td>' . sprintf(__('VAT number or Tax Code and E-mail (PEC) or the web-service code: %1$s',
+        $output .= '<td>' . sprintf(__('VAT number or Tax Code and PEC or the Recipient Code (Interchange System): %1$s',
                 WC_EL_INV_FREE_TEXTDOMAIN),
                 "<strong class='req'>{$required}</strong>"
             ) . '</td>';
@@ -155,7 +155,7 @@ abstract class OptionFields
                 esc_html__('(Tax Code)', WC_EL_INV_FREE_TEXTDOMAIN)) . '</td>';
         $output .= '</tr>';
         $output .= '<tr>';
-        $output .= '<td><strong>' . esc_html__('UE', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
+        $output .= '<td><strong>' . esc_html__('EU', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
         $output .= '<td>' . sprintf(__('VAT number or Tax Code: %1$s',
                 WC_EL_INV_FREE_TEXTDOMAIN),
                 "<strong class='not-req'>{$notRequired}</strong>"
@@ -163,7 +163,7 @@ abstract class OptionFields
         $output .= '<td>' . sprintf("<strong class='not-req'>%s</strong>", $notRequired) . '</td>';
         $output .= '</tr>';
         $output .= '<tr>';
-        $output .= '<td><strong>' . esc_html__('Extra UE', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong> ';
+        $output .= '<td><strong>' . esc_html__('Extra EU', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong> ';
         $output .= '<small><abbr title="' . esc_html__('View (1)', WC_EL_INV_FREE_TEXTDOMAIN) . '">(1)</abbr></small></td>';
         $output .= '<td>' . sprintf(__('VAT number or Tax Code: %2$s',
                 WC_EL_INV_FREE_TEXTDOMAIN),
@@ -194,7 +194,7 @@ abstract class OptionFields
         // Current version
         $output .= '<ul>';
         $output .= sprintf('<li><strong>%s:</strong> %s</li>',
-            __('Versione corrente', WC_EL_INV_FREE_TEXTDOMAIN),
+            __('Current version', WC_EL_INV_FREE_TEXTDOMAIN),
             WC_EL_INV_FREE_VERSION
         );
 

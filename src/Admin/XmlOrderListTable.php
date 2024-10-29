@@ -419,13 +419,13 @@ class XmlOrderListTable extends \WP_List_Table
             $ref    = $order->get_meta('ref_norm_rc');
             if ($nature) {
                 $output .= sprintf('<hr><strong>%s:</strong> %s',
-                    esc_html__('Nature operations', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('Operation type', WC_EL_INV_FREE_TEXTDOMAIN),
                     $nature
                 );
             }
             if ($ref) {
                 $output .= sprintf('<br><strong>%s:</strong> %s',
-                    esc_html__('Ref. Normative', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('Regulatory Reference', WC_EL_INV_FREE_TEXTDOMAIN),
                     $ref
                 );
             }
@@ -448,7 +448,7 @@ class XmlOrderListTable extends \WP_List_Table
     private function orderTotal($item)
     {
         if (! isset($item['total'])) {
-            return esc_html__('Error: no total order');
+            return esc_html__('Error: no total order', WC_EL_INV_FREE_TEXTDOMAIN);
         }
 
         if (! empty($item['refunded']) && 'shop_order_refund' === $item['order_type']) {
@@ -604,7 +604,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         // No UE
         if (! in_array($item['billing']['country'], InvoiceFields::$euVatCountry, true)) {
-            return esc_html__('* No UE customer *', WC_EL_INV_FREE_TEXTDOMAIN);
+            return esc_html__('* Non-EU customer *', WC_EL_INV_FREE_TEXTDOMAIN);
         }
 
         switch ($item['invoice_type']) {
@@ -612,7 +612,7 @@ class XmlOrderListTable extends \WP_List_Table
                 $type = esc_html__('Company', WC_EL_INV_FREE_TEXTDOMAIN);
                 break;
             case 'freelance':
-                $type = esc_html__('Freelance', WC_EL_INV_FREE_TEXTDOMAIN);
+                $type = esc_html__('Natural person with VAT number', WC_EL_INV_FREE_TEXTDOMAIN);
                 break;
             case 'private':
                 $type = esc_html__('Private', WC_EL_INV_FREE_TEXTDOMAIN);
@@ -695,7 +695,7 @@ class XmlOrderListTable extends \WP_List_Table
         }
 
         if (! $value && ! in_array($item['billing']['country'], InvoiceFields::$euVatCountry, true)) {
-            return esc_html__('No UE customer', WC_EL_INV_FREE_TEXTDOMAIN);
+            return esc_html__('Non-EU customer', WC_EL_INV_FREE_TEXTDOMAIN);
         }
 
         if (null === $value) {
@@ -1601,7 +1601,7 @@ class XmlOrderListTable extends \WP_List_Table
                     $this->customerVatOrSdi($item, 'tax_code')
                 );
                 $data .= sprintf('<strong>%s:</strong> %s<br>',
-                    esc_html__('SDI or PEC', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('Recipient code or PEC', WC_EL_INV_FREE_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'sdi_type')
                 );
                 $data .= sprintf('<hr><strong>%s:</strong> %s',

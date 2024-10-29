@@ -53,7 +53,7 @@ $country     = $data->billing['country'];
                 <?php esc_html_e('Quantity', WC_EL_INV_FREE_TEXTDOMAIN); ?>
             </th>
             <th class="vat" style="text-align:left;font-size:12px;padding:5px;">
-                <?php esc_html_e('Tax rate', WC_EL_INV_FREE_TEXTDOMAIN); ?>
+                <?php esc_html_e('VAT rate', WC_EL_INV_FREE_TEXTDOMAIN); ?>
             </th>
             <th class="price-unit" style="text-align:left;font-size:12px;padding:5px;">
                 <?php esc_html_e('Price unit', WC_EL_INV_FREE_TEXTDOMAIN); ?>

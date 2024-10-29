@@ -3,7 +3,7 @@ Contributors: popdev, Picaland, mirkolofio
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
 Tested up to: 6.6
-Stable tag: 3.3.2
+Stable tag: 3.3.3
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -17,15 +17,15 @@ Con il plugin POP generi la fattura elettronica in formato XML direttamente dal 
 = Cosa mi permette di fare POP?: =
 * Genera gli XML dai tuoi ordini fatti con Woocommerce (fino a 5 nella versione gratuita), l’unico formato essenziale per essere in regola con la fatturazione elettronica;
 * Gestisci le fatture elettroniche per clienti in Italia, intra ed extra EU;
-* Rendi l’invio al 100% automatico da Woocommerce al tuo account su Fatture in Cloud tramite <a href="https://woopop.it/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">l’add-on per fatture in cloud</a>;
-* Se hai un account Aruba Premium puoi automatizzare l’invio tramite <a href="https://woopop.it/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">l’addon per Aruba Premium</a>;
+* Rendi l’invio al 100% automatico da Woocommerce al tuo account su Fatture in Cloud tramite <a href="https://wp-pop.com/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">l’add-on per fatture in cloud</a>;
+* Se hai un account Aruba Premium puoi automatizzare l’invio tramite <a href="https://wp-pop.com/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">l’addon per Aruba Premium</a>;
 * Scegli tu se unificare o mantenere le numerazioni separate tra le fatture di Woocommerce e quelle del tuo gestionale di fatturazione (come Fatture in Cloud);
 * Mostra i campi per selezionare il tipo di cliente, P.IVA, Codice Fiscale, Codice Univoco o Email PEC sul tuo sito.
 
 = VERSIONE PREMIUM E ADD-ON: =
-* <a href="https://woopop.it/woopop-acquista-ora/?ref=1&wp_free_plugin">POP Premium</a>
-* <a href="https://woopop.it/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">Fatture in Cloud Plugin</a>
-* <a href="https://woopop.it/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a> (solo per account <a href="https://business.aruba.it/fatturazione-elettronica/account-premium.aspx">Aruba Premium</a> o con delega)
+* <a href="https://wp-pop.com/woopop-acquista-ora/?ref=1&wp_free_plugin">POP Premium</a>
+* <a href="https://wp-pop.com/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">Fatture in Cloud Plugin</a>
+* <a href="https://wp-pop.com/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a> (solo per account <a href="https://business.aruba.it/fatturazione-elettronica/account-premium.aspx">Aruba Premium</a> o con delega)
 
 = OPZIONI FATTURA: =
 * Prefisso per il numero di fattura.
@@ -53,7 +53,7 @@ Con il plugin POP generi la fattura elettronica in formato XML direttamente dal 
 5. Inviare le fatture allo SDI direttamente da WooCommerce tramite add-on per Fatture in cloud
 
 = TESTED UP TO/TESTATO FINO ALLE VERSIONI: =
-* WooCommerce v. 8.x.x
+* WooCommerce v. 9.x.x
 
 == Installation ==
 
@@ -70,6 +70,9 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+
+= 3.3.3 - 28/10/2024 =
+Fix: string localization
 
 = 3.3.2 - 11/10/2024 =
 Update version

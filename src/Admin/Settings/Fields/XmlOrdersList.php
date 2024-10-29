@@ -148,10 +148,10 @@ final class XmlOrdersList
     {
         $output = '<div class="actions-sent-bulk">';
         $output .= sprintf('<h4>%s <strong style="color:red;">%s</strong></h4>',
-            esc_html__('Actions Bulk', WC_EL_INV_FREE_TEXTDOMAIN), WC_EL_INV_PREMIUM);
+            esc_html__('Bulk Actions', WC_EL_INV_FREE_TEXTDOMAIN), WC_EL_INV_PREMIUM);
         $output .= sprintf('<button id="mark_as_sent-bulk-undo" name="bulk-sent" value="no_sent" title="%s" class="mark_bulk_trigger disabled mark_undo button button-secondary" type="submit">' .
                            '%s <span class="dashicons dashicons-undo"></span></button>',
-            WC_EL_INV_PREMIUM, esc_html__('Mark no Sent', WC_EL_INV_FREE_TEXTDOMAIN));
+            WC_EL_INV_PREMIUM, esc_html__('Mark as Not Sent', WC_EL_INV_FREE_TEXTDOMAIN));
         $output .= sprintf('<button id="mark_as_sent-bulk-sent" name="bulk-sent" value="sent" title="%s" class="mark_bulk_trigger disabled mark_as_sent button button-secondary" type="submit">' .
                            '%s <span class="dashicons dashicons-yes"></span></button>',
             WC_EL_INV_PREMIUM, esc_html__('Mark as Sent', WC_EL_INV_FREE_TEXTDOMAIN));
@@ -192,7 +192,7 @@ final class XmlOrdersList
         $output .= sprintf('<label class="bulk-actions-label">%s<small>%s</small></label>',
             esc_html__('Filter by date: ',
                 WC_EL_INV_FREE_TEXTDOMAIN),
-            esc_html__('(Corresponds to orders created between 11.59pm on the first date and 11.59pm on the second date)',
+            esc_html__('(Corresponds to orders created between 11:59 PM on the first date and 11:59 PM on the second date)',
                 WC_EL_INV_FREE_TEXTDOMAIN)
         );
 
@@ -277,7 +277,7 @@ final class XmlOrdersList
             <div class="notice notice-error is-dismissible">
                 <p><span class="dashicons dashicons-no"></span>
                     <?php esc_html_e(
-                        'The display of all xml is disabled. first filter orders by user and / or dates.',
+                        'TThe display of all XML is disabled. First filter orders by user and/or dates.',
                         WC_EL_INV_FREE_TEXTDOMAIN
                     ); ?>
                 </p>
@@ -315,7 +315,7 @@ final class XmlOrdersList
                 $now->modify(apply_filters('wc_el_inv-orders_days_range', "-14 days"));
                 $after = date_i18n('d, M Y', $now->getTimestamp());
                 echo sprintf('<h4 class="invoice_range">(*) %s <strong>%s</strong> %s <strong>%s</strong></h4>',
-                    esc_html__('You are viewing invoices after the', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('You are viewing invoices after', WC_EL_INV_FREE_TEXTDOMAIN),
                     $after,
                     esc_html__('until', WC_EL_INV_FREE_TEXTDOMAIN),
                     $before
@@ -347,7 +347,7 @@ final class XmlOrdersList
         $data        = $this->summaryData();
         $labelLines  = esc_html__('Totals:', WC_EL_INV_FREE_TEXTDOMAIN);
         $labelSent   = esc_html__('Sent:', WC_EL_INV_FREE_TEXTDOMAIN);
-        $labelNoSent = esc_html__('No Sent:', WC_EL_INV_FREE_TEXTDOMAIN);
+        $labelNoSent = esc_html__('Not Sent:', WC_EL_INV_FREE_TEXTDOMAIN);
         $lineCount   = count(XmlOrderListTable::$listIds);
         echo "<p class='count-sent'>{$labelLines}<strong>{$lineCount}</strong></p>";
         echo "<p class='count-sent'>{$labelSent}<strong style='color:red;'>" . WC_EL_INV_PREMIUM . "</strong></p>";

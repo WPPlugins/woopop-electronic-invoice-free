@@ -553,7 +553,7 @@ function disablePlugin()
             <div class="notice notice-error">
                 <p><span class="dashicons dashicons-no"></span>
                     <?php esc_html_e(
-                        'WooPop -> (Electronic Invoice) has been deactivated. The plugin require: WooCommerce',
+                        'POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop) has been deactivated. The plugin requires: WooCommerce',
                         WC_EL_INV_FREE_TEXTDOMAIN
                     ); ?>
                 </p>
@@ -672,7 +672,7 @@ function premiumBanner()
                 <li><strong>5.</strong> Automatizzare l'invio delle fatture direttamente da WooCommerce tramite add-on per <strong>Fatture in cloud</strong> o <strong>Fatturazione Aruba</strong></li>
                 <li><strong>e molto altro ancora...</strong></li>
             </ul>
-            <p><a target="_blank" class="button" href="https://woopop.it/woopop-acquista-ora/?ref=1&free_banner">Passa a WooPOP Premium</a></p>
+            <p><a target="_blank" class="button" href="https://wp-pop.com/woopop-acquista-ora/?ref=1&free_banner">Passa a WooPOP Premium</a></p>
         </div>
     </div>
 
@@ -713,10 +713,10 @@ function paymentMethodCode($order)
                     esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN));
             case 'MP02':
                 return sprintf('<b style="color:#007cba;">MP02</b> - %s',
-                    esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN));
             case 'MP03':
                 return sprintf('<b style="color:#007cba;">MP03</b> - %s',
-                    esc_html__('Bank check', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN));
             case 'MP05':
                 return sprintf('<b style="color:#007cba;">MP05</b> - %s',
                     esc_html__('Bank transfer', WC_EL_INV_FREE_TEXTDOMAIN));
