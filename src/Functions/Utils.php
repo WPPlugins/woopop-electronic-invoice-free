@@ -648,36 +648,6 @@ function setCustomerLocation($customerID)
     }
 }
 
-/**
- * Premium Banner.
- */
-function premiumBanner()
-{
-    $lang = \WcElectronInvoiceFree\Functions\getCurrentLanguage();
-    if ('it' !== $lang) {
-        return;
-    }
-    ?>
-    <div class="banner-premium">
-        <div class="banner-logo">
-            <img src="<?php echo esc_url(\WcElectronInvoiceFree\Plugin::getPluginDirUrl('assets/images/woopop.png')); ?>" alt="woopop">
-        </div>
-        <div class="banner-text">
-            <h1>Ecco cosa potrai fare con la versione <span>PREMIUM</span> di WooPOP</h1>
-            <ul class="banner-premium--list">
-                <li><strong>1.</strong> Scaricare le fatture in formato XML senza alcun limite.</li>
-                <li><strong>2.</strong> Generare la fattura elettronica nella sezione "Fatture" e in ogni singolo ordine.</li>
-                <li><strong>3.</strong> Scaricare le fatture sul tuo computer singolarmente o in formato .zip</li>
-                <li><strong>4.</strong> Attivare il controllo VIES per i clienti dell'Unione Europea (non Italiani).</li>
-                <li><strong>5.</strong> Automatizzare l'invio delle fatture direttamente da WooCommerce tramite add-on per <strong>Fatture in cloud</strong> o <strong>Fatturazione Aruba</strong></li>
-                <li><strong>e molto altro ancora...</strong></li>
-            </ul>
-            <p><a target="_blank" class="button" href="https://wp-pop.com/woopop-acquista-ora/?ref=1&free_banner">Passa a WooPOP Premium</a></p>
-        </div>
-    </div>
-
-<?php }
-
 
 /**
  * Payment Method Code info
@@ -800,4 +770,180 @@ function checkOptions($type = null)
     }
 
     return true;
+}
+
+/**
+ * POP notifications
+ *
+ * @return false|string|void
+ */
+function notifications()
+{
+    $transient_name = 'pop_admin_notifications';
+    $data           = get_transient($transient_name);
+
+    if ($data === false || 'dev' === WC_EL_INV_ENV) {
+        $response = wp_remote_get(WC_EL_INV_POP_NOTIFICATIONS_JSON);
+
+        if (is_wp_error($response)) {
+            return;
+        }
+
+        $responseCode = wp_remote_retrieve_response_code($response);
+        if(404 === (int)$responseCode) {
+            return;
+        }
+
+        $data = json_decode(wp_remote_retrieve_body($response), true);
+        if (json_last_error() !== JSON_ERROR_NONE || ! is_array($data)) {
+            return;
+        }
+
+        set_transient($transient_name, $data, HOUR_IN_SECONDS * 12);
+    }
+
+    $data = array_filter($data);
+    foreach ($data as $notification) {
+        if (is_array($notification) &&
+            isset($notification['name']) &&
+            isset($notification['title']) &&
+            ! empty($notification['show_if']) ||
+            ! empty($notification['hide_if'])
+        ) {
+            switch ($notification['type']) {
+                case 'general':
+                default:
+                    $type_class = 'notice-info';
+                    break;
+                case 'error':
+                    $type_class = 'notice-error';
+                    break;
+            }
+
+            $current_date = date('Y-m-d');
+            $start_date   = $notification['starts'];
+            $end_date     = $notification['ends'];
+
+            if ($current_date < $start_date || $current_date > $end_date) {
+                continue;
+            }
+            $conditions_met = true;
+            if (! empty($notification['show_if'])) {
+                $show_if = array_filter($notification['show_if']);
+                foreach ($show_if as $key => $condition) {
+                    if (! evaluateCondition([$key, ...$condition])) {
+                        $conditions_met = false;
+                        break;
+                    }
+                }
+            }
+
+            if (! empty($notification['hide_if'])) {
+                $hide_if = array_filter($notification['hide_if']);
+                foreach ($hide_if as $key => $condition) {
+                    if (evaluateCondition([$key, ...$condition])) {
+                        $conditions_met = false;
+                        break;
+                    }
+                }
+            }
+
+            if (! $conditions_met) {
+                continue;
+            }
+
+            $dismissable = $notification['dismissable'] ? 'is-dismissible' : '';
+            $dashicon    = $notification['dashicon'] ? '<span class="dashicons dashicons-' . $notification['dashicon'] . '"></span>' : '';
+
+            return sprintf('<div class="pop_notifications notice %s %s priority_%s %s"><h3>%s %s</h3>%s</div>',
+                esc_attr($type_class),
+                esc_attr($dismissable),
+                esc_attr($notification['priority']),
+                esc_html($notification['name']),
+                $dashicon,
+                esc_html($notification['title']),
+                $notification['content'],
+            );
+        } else {
+            return false;
+        }
+    }
+}
+
+/**
+ * evaluateCondition
+ *
+ * @param $condition
+ *
+ * @return bool|int
+ */
+function evaluateCondition($condition)
+{
+    if (empty($condition) || ! is_array($condition)) {
+        return false;
+    }
+
+    $key      = $condition[0] ?? null;
+    $operator = $condition[2] ?? null;
+    $value    = $condition[3] ?? null;
+
+    if (! $key || ! $operator || $value === null) {
+        return false;
+    }
+
+    $value = 'empty' === $value || 'null' === $value || 'undefined' === $value ? '' : $value;
+
+    switch ($key) {
+        case 'check_plugin_version':
+        case 'plugins_active':
+            $plugin_file = $condition[1];
+            $is_active   = is_plugin_active($plugin_file);
+            if ($is_active) {
+                $current_version = get_plugin_data(WP_PLUGIN_DIR . '/' . $plugin_file)['Version'] ?? null;
+                if ($current_version) {
+                    return compareValues($current_version, $operator, $value);
+                }
+            }
+
+            return false;
+        case 'pop_license':
+            $license_value = OptionPage::init()->getOptions('license_key');
+
+            return compareValues($license_value, $operator, $value);
+
+        default:
+            return false;
+    }
+}
+
+/**
+ * compareValues
+ *
+ * @param $a
+ * @param $operator
+ * @param $b
+ *
+ * @return bool|int
+ */
+function compareValues($a, $operator, $b)
+{
+    switch ($operator) {
+        case '=':
+        case '==':
+            return $a == $b;
+        case '===':
+            return $a === $b;
+        case '!=':
+            return $a != $b;
+        case '<':
+            return version_compare($a, $b, '<');
+        case '<=':
+            return version_compare($a, $b, '<=');
+        case '>':
+            return version_compare($a, $b, '>');
+        case '>=':
+            return version_compare($a, $b, '>=');
+        default:
+            return false;
+    }
 }

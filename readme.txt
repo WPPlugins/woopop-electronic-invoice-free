@@ -2,8 +2,8 @@
 Contributors: popdev, Picaland, mirkolofio
 Tags: fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
 Requires at least: 4.6
-Tested up to: 6.6
-Stable tag: 3.3.3
+Tested up to: 6.7
+Stable tag: 3.3.4
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -70,6 +70,8 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 3.3.4 - 23/01/2025 =
+Add: POP customer notifications
 
 = 3.3.3 - 28/10/2024 =
 Fix: string localization

@@ -172,15 +172,6 @@ $filtersAdmin = array(
                 'callback' => array($invoiceFields, 'markInvoice'),
                 'priority' => 10,
             ),
-
-            /**
-             * Premium banner
-             */
-            array(
-                'filter'   => 'wc_el_inv-before_settings_wrapper',
-                'callback' => 'WcElectronInvoiceFree\\Functions\\premiumBanner',
-                'priority' => 10,
-            ),
         ),
         'filter' => array(
             /**

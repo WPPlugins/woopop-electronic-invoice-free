@@ -594,6 +594,13 @@ final class OptionPage extends OptionFields
         $active = $this->checkPageTab($this->tabs);
         $submit = isset($this->tabs[$active]['submit']) ? $this->tabs[$active]['submit'] : true;
 
+        // POP Notifications
+        $notifications      = \WcElectronInvoiceFree\Functions\notifications();
+        $notificationsClass = $notifications ? 'have_notifications' : '';
+        add_action('wc_el_inv-plugin_header_notice', function () use ($notifications) {
+            echo $notifications;
+        });
+
         /**
          * Before Settings Wrapper
          *
@@ -601,14 +608,14 @@ final class OptionPage extends OptionFields
          */
         do_action('wc_el_inv-before_settings_wrapper'); ?>
 
-        <div class="wc_el_inv-wrapper no-js <?php echo "current-{$this->tabs[$active]['section_id']}"; ?>">
-            <form class="wrap wc_el_inv-form" id="options_form" name="options_form" method="post" action="options.php">
+        <div class="wc_el_inv-wrapper no-js <?php echo "{$notificationsClass} current-{$this->tabs[$active]['section_id']}"; ?>">
+            <form class="wc_el_inv-form" id="options_form" name="options_form" method="post" action="options.php">
                 <input name="tab" type="hidden" value="<?php echo esc_attr($active); ?>">
                 <header class="wc_el_inv__header">
                     <div id="icon-themes" class="icon32"></div>
                     <h1 class="title">
-                        <img class="woopop-logo" title="<?php echo strtoupper($this->menuTitle); ?>"
-                             src="<?php echo WC_EL_INV_FREE_URL . 'assets/images/woopop.png'; ?>">
+                        <img style="width: 100px;" class="woopop-logo" title="<?php echo strtoupper($this->menuTitle); ?>"
+                             src="<?php echo WC_EL_INV_FREE_URL . 'assets/images/pop.svg'; ?>">
                         <small class="version">Free version: <?php echo WC_EL_INV_FREE_VERSION; ?></small>
                     </h1>
                     <?php if (phpversion() < 7.4) : ?>
@@ -618,6 +625,11 @@ final class OptionPage extends OptionFields
                         </p>
                     <?php endif; ?>
                 </header>
+
+                <div class="wrap">
+                    <?php do_action('wc_el_inv-plugin_header_notice'); ?>
+                </div>
+
                 <?php $this->pageTab(); ?>
                 <?php
                 // This hidden setting fields.
