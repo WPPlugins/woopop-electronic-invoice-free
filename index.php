@@ -6,7 +6,7 @@
  * Plugin URI: https://popapi.io/
  * Description: POP automatically configures your e-commerce to comply with European tax regulations. Your e-commerce can generate electronic invoices in XML format and, thanks to our APIs, automatically transmit them to your accounting software and tax authorities.
  *
- * Version: 6.0.0
+ * Version: 6.0.1
  * Author: POP
  * Author URI: https://popapi.io/
  *
@@ -51,7 +51,7 @@ if (! defined('WC_EL_INV_ENV')) {
 // Plugin default config
 define('WC_EL_INV_NAME', 'POP Electronic Invoice');
 define('WC_EL_INV_TEXTDOMAIN', 'el-inv');
-define('WC_EL_INV_VERSION', '6.0.0');
+define('WC_EL_INV_VERSION', '6.0.1');
 define('WC_EL_INV_VERSION_CLASS', str_replace('.', '_', WC_EL_INV_VERSION));
 define('WC_EL_INV_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));
 define('WC_EL_INV_DIR', plugin_dir_path(__FILE__));

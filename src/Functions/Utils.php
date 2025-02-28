@@ -306,8 +306,8 @@ function getCurrentLanguage()
         $lang = $locale;
     }
 
-    if (isWpmlActive()) {
-        $lang = defined('ICL_LANGUAGE_CODE') ? ICL_LANGUAGE_CODE : '';
+    if (isWpmlActive() && defined('ICL_LANGUAGE_CODE') && ! empty( ICL_LANGUAGE_CODE )) {
+        $lang = ICL_LANGUAGE_CODE;
     }
 
     return $lang;

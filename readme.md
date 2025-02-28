@@ -3,7 +3,7 @@
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing
 * **Requires at least:** 4.6
 * **Tested up to:** 6.7
-* **Stable tag:** 6.0.0
+* **Stable tag:** 6.0.1
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -130,6 +130,9 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.0.1 - 28/02/2025 =
+* Fix: getCurrentLanguage error
+
 = 6.0.0 - 27/02/2025 = 
 * Starting from this version, the Pro version has been fully integrated into the core plugin.
 This means a single, more powerful solution with all features included by default.
