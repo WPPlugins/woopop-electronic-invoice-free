@@ -1,21 +1,21 @@
 <?php
 /**
- * POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)
+ * POP – Electronic Invoices & Legal Documents Generator for eCommerce (ex-WooPop)
  *
- * Plugin Name: POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)
- * Plugin URI: https://wp-pop.com
- * Description: <code><strong>POP (Versione Gratuita)</strong></code>, è integrato con woocommerce, Raccoglie i dati per la generazione del file XML per la fatturazione elettronica, ed inserisce in backend e in frontend i campi necessari alla fatturazione elettronica. Passa alla <strong><a href="https://wp-pop.com/?ref=1&free_desc">VERSIONE PREMIUM</a></strong>
+ * Plugin Name: POP – Electronic Invoices & Legal Documents Generator for eCommerce (ex-WooPop)
+ * Plugin URI: https://popapi.io/
+ * Description: POP automatically configures your e-commerce to comply with European tax regulations. Your e-commerce can generate electronic invoices in XML format and, thanks to our APIs, automatically transmit them to your accounting software and tax authorities.
  *
- * Version: 3.3.4
+ * Version: 6.0.0
  * Author: POP
- * Author URI: https://wp-pop.com/
+ * Author URI: https://popapi.io/
  *
  * WC requires at least: 4.0
  * WC tested up to: 9.x.x
  * License GPL 2 Text
  * Domain: el-inv
  *
- * Copyright (C) 2024 POP <info@wp-pop.com>
+ * Copyright (C) 2025 POP <info@popapi.io>
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -36,82 +36,113 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+// Is localhost?
+$whitelist   = array('127.0.0.1', '::1');
+$isLocalhost = isset($_SERVER['REMOTE_ADDR']) && in_array($_SERVER['REMOTE_ADDR'], $whitelist);
+if (! defined('IS_LOCALHOST')) {
+    define("IS_LOCALHOST", $isLocalhost);
+}
+
+// Define mode
 if (! defined('WC_EL_INV_ENV')) {
     define('WC_EL_INV_ENV', 'prod');
 }
 
-// Define constant.
-define('WC_EL_INV_PREMIUM', '(Premium Version)');
-define('WC_EL_INV_FREE_NAME', 'Electronic Invoice');
-define('WC_EL_INV_FREE_TEXTDOMAIN', 'el-inv');
-define('WC_EL_INV_FREE_VERSION', '3.3.4');
-define('WC_EL_INV_FREE_VERSION_CLASS', str_replace('.', '_', WC_EL_INV_FREE_VERSION));
-// Plugin DIR
-define('WC_EL_INV_FREE_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));
-// Dirs
-define('WC_EL_INV_FREE_DIR', plugin_dir_path(__FILE__));
-// Uri
-define('WC_EL_INV_FREE_URL', plugin_dir_url(__FILE__));
-define('WC_EL_INV_POP_NOTIFICATIONS_JSON',
-    'https://wp-pop.com/wp-content/notifications/v1/notifications.json'
-);
+// Plugin default config
+define('WC_EL_INV_NAME', 'POP Electronic Invoice');
+define('WC_EL_INV_TEXTDOMAIN', 'el-inv');
+define('WC_EL_INV_VERSION', '6.0.0');
+define('WC_EL_INV_VERSION_CLASS', str_replace('.', '_', WC_EL_INV_VERSION));
+define('WC_EL_INV_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));
+define('WC_EL_INV_DIR', plugin_dir_path(__FILE__));
+define('WC_EL_INV_URL', plugin_dir_url(__FILE__));
+
+// Plugin environments config
+$config = untrailingslashit(__DIR__ . '/config/environments/' . WC_EL_INV_ENV . '.php');
+if(! $isLocalhost && 'dev' === WC_EL_INV_ENV && ! file_exists($config)) {
+    echo sprintf('<div class="notice notice-error"><p><b>%s</b> %s</p></div>',
+        esc_html__('POP - Development mode error:', WC_EL_INV_TEXTDOMAIN),
+        esc_html__("file not exist > " . __DIR__ . '/config/environments/' . WC_EL_INV_ENV . '.php', WC_EL_INV_TEXTDOMAIN)
+    );
+    return;
+}
+require_once $config;
 
 // Base Requirements.
-require_once untrailingslashit(WC_EL_INV_FREE_DIR . '/src/Plugin.php');
-require_once untrailingslashit(WC_EL_INV_FREE_DIR . '/requires.php');
+require_once untrailingslashit(WC_EL_INV_DIR . 'src/Plugin.php');
+require_once untrailingslashit(WC_EL_INV_DIR . 'requires.php');
+require_once untrailingslashit(WC_EL_INV_DIR . 'addon/init.php');
 
-// Register the activation hook.
-register_activation_hook(__FILE__, array('WcElectronInvoiceFree\\Activate', 'activate'));
-register_deactivation_hook(__FILE__, array('WcElectronInvoiceFree\\Deactivate', 'deactivate'));
+// Register the activation and deactivation hook.
+register_activation_hook(__FILE__, array('WcElectronInvoice\\Activate', 'activate'));
+register_deactivation_hook(__FILE__, array('WcElectronInvoice\\Deactivate', 'deactivate'));
 
-// Init
-add_action('plugins_loaded', function () {
-    // Prevent init plugin in other ajax action
-    // WooPop use only "markInvoice" ajax action
-    if (! is_admin() && defined('DOING_AJAX') && DOING_AJAX &&
-        isset($_REQUEST['action']) && 'markInvoice' !== $_REQUEST['action']
-    ) {
-        return;
+// Set priority for "plugin-information".
+$tab      = \WcElectronInvoice\Functions\filterInput($_GET, 'tab');
+$plugin   = \WcElectronInvoice\Functions\filterInput($_GET, 'plugin');
+$priority = 10;
+if ('plugin-information' === $tab && 'woopop-electronic-invoice' === $plugin) {
+    $priority = PHP_INT_MAX;
+}
+
+// Plugin Init.
+add_action('init', function () {
+    // Load Localisation files.
+    \WcElectronInvoice\Plugin::load_plugin_textdomain();
+
+    // Register WooCommerce provider (default)
+    if (\WcElectronInvoice\Functions\isWooCommerceActive()) {
+        $ordersProviderQuery = \WcElectronInvoice\Providers\OrderQuery::instance();
+        $ordersProviderQuery->register_provider(new \WcElectronInvoice\WooCommerce\Providers\OrdersProvider());
     }
 
-    // Load plugin text-domain.
-    load_plugin_textdomain('el-inv', false, '/' . WC_EL_INV_FREE_PLUGIN_DIR . '/languages/');
-    // Check for the dependency.
-    if (\WcElectronInvoiceFree\Functions\isWooCommerceActive()) :
-        $filters = array();
+    // Providers not active, lets notice.
+    if (! \WcElectronInvoice\Functions\haveAnActiveProvider()) {
+        \WcElectronInvoice\Functions\pluginNotice();
+    }
 
-        // Global filter
+    // Init - Check and set the next number
+    \WcElectronInvoice\Functions\setNextNumber();
+
+    // Reset numerations
+    \WcElectronInvoice\Functions\resetNumerationsOnYearChange();
+
+    $filters = array();
+
+    // Global filter
+    $filters = array_merge(
+        $filters,
+        include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/filters.php')
+    );
+    // Admin filter
+    if (is_admin()) {
         $filters = array_merge(
             $filters,
-            include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/filters.php')
+            include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/filtersAdmin.php')
         );
-        // Admin filter
-        if (is_admin()) {
-            $filters = array_merge(
-                $filters,
-                include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/filtersAdmin.php')
-            );
-        } // Front filter
-        else {
-            $filters = array_merge(
-                $filters,
-                include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/filtersFront.php')
-            );
-        }
+    } // Front filter
+    else {
+        $filters = array_merge(
+            $filters,
+            include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/filtersFront.php')
+        );
+    }
 
-        // Loader init.
-        $init = new WcElectronInvoiceFree\Init(new WcElectronInvoiceFree\Loader(), $filters);
-        $init->init();
+    // Loader init.
+    $init = new WcElectronInvoice\Init(new WcElectronInvoice\Loader(), $filters);
+    $init->init();
 
-        // Settings plugin init.
-        \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
-    else :
-        // WooCommerce not active, lets disable the plugin.
-        \WcElectronInvoiceFree\Functions\disablePlugin();
-    endif;
+    // Settings plugin init.
+    \WcElectronInvoice\Admin\Settings\OptionPage::init();
+}, $priority);
 
-    // Support for High-Performance Order Storage
-    add_action('before_woocommerce_init', function () {
+// After core init
+// @hooked integrations
+do_action('wc_el_inv-after_init');
+
+// WooCommerce Support for High-Performance Order Storage
+add_action('before_woocommerce_init', function () {
+    if (\WcElectronInvoice\Functions\isWooCommerceActive()) {
         if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
             \Automattic\WooCommerce\Utilities\FeaturesUtil::declare_compatibility(
                 'custom_order_tables',
@@ -119,5 +150,5 @@ add_action('plugins_loaded', function () {
                 true
             );
         }
-    });
-}, 10);
+    }
+});

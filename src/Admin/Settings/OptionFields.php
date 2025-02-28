@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,14 +25,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin\Settings;
+namespace WcElectronInvoice\Admin\Settings;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Plugin;
-use function WcElectronInvoiceFree\Functions\checkOptions;
+use WcElectronInvoice\Plugin;
+use function WcElectronInvoice\Functions\checkOptions;
 
 /**
  * Class OptionFields
@@ -58,7 +58,7 @@ abstract class OptionFields
      *
      * @var array
      */
-    private $sectionArgs = array();
+    public $sectionArgs = array();
 
     /**
      * Contains the arguments for add fields settings
@@ -67,7 +67,7 @@ abstract class OptionFields
      *
      * @var array
      */
-    private $fieldsArgs = array();
+    public $fieldsArgs = array();
 
     /**
      * Set section and fields
@@ -76,6 +76,9 @@ abstract class OptionFields
      */
     protected function sectionFields()
     {
+        // Fire hook for woocommerce integration
+        include_once Plugin::getPluginDirPath('/inc/wc/settings/pageSettingsFields.php');
+        // Default page settings fields
         include_once Plugin::getPluginDirPath('/inc/settings/pageSettingsFields.php');
     }
 
@@ -113,17 +116,10 @@ abstract class OptionFields
      */
     public function sectionSettingsGeneralDescription()
     {
-        echo sprintf('<div class="wc_el_inv__description wc_el_inv__description--general"><p><span class="dashicons dashicons-info"></span> %1$s</p><ol><li><a href="%2$s">%3$s</a> %4$s</li><li><a href="%5$s">%6$s</a> %7$s</li></ol></div>',
-            esc_html__('Set up the general options for e-invoice',
-                WC_EL_INV_FREE_TEXTDOMAIN),
-            esc_url(admin_url('admin.php?page=wc_el_inv-options-page&tab=invoice')),
-            esc_html__('Invoice settings', WC_EL_INV_FREE_TEXTDOMAIN),
-            checkOptions('invoice') ? '<span class="dashicons dashicons-yes-alt"></span>' : '<span class="dashicons dashicons-dismiss"></span>',
-            esc_url(admin_url('admin.php?page=wc_el_inv-options-page&tab=wc-integration')),
-            esc_html__('General WooCommerce integration settings', WC_EL_INV_FREE_TEXTDOMAIN),
-            checkOptions('checkout') ? '<span class="dashicons dashicons-yes-alt"></span>' : '<span class="dashicons dashicons-dismiss"></span>',
-        );
+        $key = OptionPage::getK();
+        \WcElectronInvoice\Functions\noKey($key);
     }
+
     /**
      * Print the Section text settings
      *
@@ -131,51 +127,31 @@ abstract class OptionFields
      */
     public function fieldsVatRules()
     {
-        $required    = esc_html__('required', WC_EL_INV_FREE_TEXTDOMAIN);
-        $notRequired = esc_html__('not required', WC_EL_INV_FREE_TEXTDOMAIN);
-
+        $required    = esc_html__('required', WC_EL_INV_TEXTDOMAIN);
         $output = '<table class="wc_el_inv-vat-rules wp-list-table widefat fixed striped">';
         $output .= '<thead>';
         $output .= '<tr>';
-        $output .= '<td width="18%"><strong>' . esc_html__('Customer Country', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Individual with VAT number',
-                WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
+        $output .= '<td width="18%"><strong>' . esc_html__('Customer Country', WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
+        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Freelance',
+                WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
         $output .= '<td width="18%"><strong>' . esc_html__('The user selects: Private',
-                WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
+                WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
         $output .= '<tr>';
         $output .= '</thead>';
         $output .= '<tbody>';
         $output .= '<tr>';
-        $output .= '<td><strong>' . esc_html__('IT', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td>' . sprintf(__('VAT number or Tax Code and PEC or the Recipient Code (Interchange System): %1$s',
-                WC_EL_INV_FREE_TEXTDOMAIN),
+        $output .= '<td><strong>' . esc_html__('IT', WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
+        $output .= '<td>' . sprintf(__('VAT number or Tax Code and E-mail (PEC) or the Unique Code: %1$s',
+                WC_EL_INV_TEXTDOMAIN),
                 "<strong class='req'>{$required}</strong>"
             ) . '</td>';
         $output .= '<td>' . sprintf("<strong class='req'>%s %s</strong>", $required,
-                esc_html__('(Tax Code)', WC_EL_INV_FREE_TEXTDOMAIN)) . '</td>';
-        $output .= '</tr>';
-        $output .= '<tr>';
-        $output .= '<td><strong>' . esc_html__('EU', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td>' . sprintf(__('VAT number or Tax Code: %1$s',
-                WC_EL_INV_FREE_TEXTDOMAIN),
-                "<strong class='not-req'>{$notRequired}</strong>"
-            ) . '</td>';
-        $output .= '<td>' . sprintf("<strong class='not-req'>%s</strong>", $notRequired) . '</td>';
-        $output .= '</tr>';
-        $output .= '<tr>';
-        $output .= '<td><strong>' . esc_html__('Extra EU', WC_EL_INV_FREE_TEXTDOMAIN) . '</strong> ';
-        $output .= '<small><abbr title="' . esc_html__('View (1)', WC_EL_INV_FREE_TEXTDOMAIN) . '">(1)</abbr></small></td>';
-        $output .= '<td>' . sprintf(__('VAT number or Tax Code: %2$s',
-                WC_EL_INV_FREE_TEXTDOMAIN),
-                "<strong class='req'>{$required}</strong>",
-                "<strong class='not-req'>{$notRequired}</strong>"
-            ) . ' ';
-        $output .= '</td>';
-        $output .= '<td>' . sprintf("<strong class='not-req'>%s</strong>", $notRequired) . '</td>';
+                esc_html__('(Tax Code)', WC_EL_INV_TEXTDOMAIN)) . '</td>';
         $output .= '</tr>';
         $output .= '</tbody>';
         $output .= '</table>';
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo $output;
     }
 
@@ -194,16 +170,17 @@ abstract class OptionFields
         // Current version
         $output .= '<ul>';
         $output .= sprintf('<li><strong>%s:</strong> %s</li>',
-            __('Current version', WC_EL_INV_FREE_TEXTDOMAIN),
-            WC_EL_INV_FREE_VERSION
+            esc_html__('Current version', WC_EL_INV_TEXTDOMAIN),
+            esc_attr(WC_EL_INV_VERSION)
         );
 
         $output .= '<hr>';
-        $output .= '<p><strong>Changelog completo consultabile <a target="_blank" href="' . WC_EL_INV_FREE_URL . 'changelog.txt">qui</a></strong></p>';
+        $output .= '<p><strong>Changelog completo consultabile <a target="_blank" href="' . esc_url(WC_EL_INV_URL) . 'changelog.txt">qui</a></strong></p>';
         // Current version
 
         $output .= '</div><!--/ changelog_content -->';
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo $output;
     }
 }

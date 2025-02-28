@@ -1,0 +1,32 @@
+== 1.2.1 - 28/10/2023 ==
+Update: change domain woopop.it to wp-pop.com
+
+== 1.2.0 - 17/10/2023 ==
+Added: Support for High-Performance Order Storage
+Fixed: reference get_post_meta, update_post_meta and delete_post_meta
+
+== 1.1.6 - 27/09/2023 ==
+Update: plugin information
+
+== 1.1.5 - 20/04/2023 ==
+Fixed: text domain on "Check updates" string
+Fixed: use_gross_prices param
+
+== 1.1.4 - 19/01/2023 ==
+Added: Check updates plugin link
+Fixed: clear transient for update plugin
+
+== 1.1.3 - 18/01/2023 ==
+Fixed: undefined \WcElectronInvoice\Functions\filterInput
+
+== 1.1.2 - 13/01/2023 ==
+Fixed: clear woopop transient on plugin deactivate
+
+== 1.1.1 - 12/01/2023 ==
+Fixed: support for updates plugins
+
+== 1.1.0 - 11/01/2023 ==
+Added: support for updates plugins
+
+== 1.0.0 - 22/12/2022 ==
+Initial release

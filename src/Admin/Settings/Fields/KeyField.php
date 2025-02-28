@@ -3,12 +3,12 @@
  * KeyFields.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Admin\Settings
+ * @package    WcElectronInvoice\Admin\Settings
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,14 +25,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin\Settings\Fields;
+namespace WcElectronInvoice\Admin\Settings\Fields;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionFields;
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
+use WcElectronInvoice\Admin\Settings\OptionFields;
+use WcElectronInvoice\Admin\Settings\OptionPage;
 
 /**
  * Class KeyField
@@ -52,18 +52,81 @@ final class KeyField extends Text
     public static $keyArgs;
 
     /**
-     * KeyField constructor.
+     * Key option
      *
      * @since 1.0.0
+     *
+     * @var
+     */
+    private static $keyOptions;
+
+    /**
+     * KeyField constructor.
      *
      * @param              $args
      * @param OptionFields $fields
      * @param OptionPage   $page
+     *
+     * @since 1.0.0
+     *
      */
     public function __construct($args, OptionFields $fields, OptionPage $page)
     {
         self::$keyArgs    = $args;
+        self::$keyOptions = $fields;
 
         parent::__construct($args, $fields, $page);
+    }
+
+    /**
+     * Secret Key
+     *
+     * @since 1.0.0
+     */
+    public static function secretKey()
+    {
+        $output       = '';
+        $secretApiKey = OptionPage::getK();
+        $data         = get_option('wc_el_inv-license_check');
+
+        if ($secretApiKey &&
+            isset(self::$keyOptions->options['wc_el_inv-settings-key']) &&
+            '' !== self::$keyOptions->options['wc_el_inv-settings-key']
+        ) {
+            $value = $secretApiKey;
+        } else {
+            $value = esc_html__('No key');
+        }
+
+        if(! is_array($data) && ! empty($data)) {
+            $output .= "<div class='license_status'>";
+            $output .= sprintf('<code>%s</code>', $value);
+            $output .= "</div>";
+        } else {
+            $output .= "<div class='license_status'>";
+            $output .= sprintf('<code>%s</code>', $value);
+            if (! empty($data) && $secretApiKey) {
+                $output .= sprintf("<b>%s</b>", esc_html__('License valid for:', WC_EL_INV_TEXTDOMAIN));
+                $output .= '<ul>';
+                foreach ($data as $items) {
+                    foreach ($items as $siteURL => $item) {
+                        $exp    = date_i18n('d/m/Y H:i:s', $item->license_expired_timestamp);
+                        $output .= sprintf("<li><b>%s:</b> %s<br><b>%s:</b> %s<br><b>%s:</b> %s</li>",
+                            __('Website', WC_EL_INV_TEXTDOMAIN),
+                            esc_url($siteURL),
+                            __('License expiration', WC_EL_INV_TEXTDOMAIN),
+                            esc_attr($exp),
+                            __('Support expiration', WC_EL_INV_TEXTDOMAIN),
+                            esc_attr($exp)
+                        );
+                    }
+                }
+                $output .= '</ul>';
+            }
+            $output .= "</div>";
+        }
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $output;
     }
 }

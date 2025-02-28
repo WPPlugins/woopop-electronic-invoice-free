@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 alfiopiccione <alfio.piccione@gmail.com>
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,7 +25,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Functions;
+namespace WcElectronInvoice\Functions;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -34,9 +34,9 @@ if (! defined('ABSPATH')) {
 /**
  * Is WpMl active
  *
+ * @return bool If the class SitePress exists and the theme support WpMl.
  * @since 1.0.0
  *
- * @return bool If the class SitePress exists and the theme support WpMl.
  */
 function isWpmlActive()
 {
@@ -46,11 +46,36 @@ function isWpmlActive()
 /**
  * Is WooCommerce active
  *
+ * @return bool If the function WC exists.
  * @since 1.0.0
  *
- * @return bool If the function WC exists.
  */
 function isWooCommerceActive()
 {
     return function_exists('WC');
+}
+
+/**
+ * Is Cozmoslabs Paid Member Subscriptions Pro active
+ *
+ * @return bool if the class PMS_Handle_Included_Addons exists.
+ * @since 5.5.4
+ *
+ */
+function isCozmoslabsPaidMemberSubscriptionsActive()
+{
+    return class_exists('Paid_Member_Subscriptions') || class_exists('PMS_Handle_Included_Addons');
+}
+
+/**
+ * Have an active Provider
+ *
+ * @return bool
+ */
+function haveAnActiveProvider()
+{
+    $ordersProviderQuery = \WcElectronInvoice\Providers\OrderQuery::instance();
+    $providers = $ordersProviderQuery->get_providers();
+
+    return is_array($providers) && ! empty($providers) && count($providers) > 0;
 }

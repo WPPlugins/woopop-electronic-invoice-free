@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,7 +25,9 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree;
+namespace WcElectronInvoice;
+
+use WcElectronInvoice\Admin\Settings\OptionPage;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -40,13 +42,129 @@ if (! defined('ABSPATH')) {
 final class Plugin
 {
     /**
-     * Sanitize path
+     * @var string[]
+     */
+    public static $countryToLocale = [
+        'IT' => 'it_IT',
+        'ES' => 'es_ES',
+        'DE' => 'de_DE',
+        'FR' => 'fr_FR',
+        'GB' => 'en_GB',
+    ];
+
+    /**
+     * Load Localisation files.
      *
-     * @since 1.0.0
+     * Note: the first-loaded translation file overrides any following ones if the same translation is present.
+     *
+     * Locales found in:
+     *      - WP_LANG_DIR/woopop-electronic-invoice/el-inv-LOCALE.mo
+     *      - WP_LANG_DIR/plugins/el-inv-LOCALE.mo
+     */
+    public static function load_plugin_textdomain()
+    {
+        $locale = determine_locale();
+
+        /**
+         * Filter to adjust the el-inv locale to use for translations.
+         */
+        $locale = apply_filters('plugin_locale', $locale, 'el-inv');
+
+        unload_textdomain('el-inv', true);
+
+        $moFile = WC_EL_INV_PLUGIN_DIR . 'languages/el-inv-' . $locale . '.mo';
+
+        if (file_exists($moFile)) {
+            load_textdomain('el-inv', $moFile);
+        }
+
+        load_plugin_textdomain('el-inv', false, '/' . WC_EL_INV_PLUGIN_DIR . '/languages/');
+    }
+
+    /**
+     * allowedAddon
+     *
+     * @param $reset
+     *
+     * [
+     *   ["order_id"]=> int
+     *   ["license_expired"]=> int timestamp
+     *   ["item_name"]=> "addon name"
+     *   ["item_code"]=> "Sku code"
+     *   ["item_data"]=> int timestamp
+     *   ["status"]=> "status" active/inactive
+     * ]
+     *
+     * @return array
+     */
+    public static function allowedAddon($reset = false)
+    {
+        $lastCheck = get_option('pop_plugin_last_check', 0);
+        $oneMonths = strtotime('+1 months', $lastCheck);
+
+        if ($oneMonths > time()) {
+            return get_option('pop_plugin_module_data', []);
+        }
+
+        // Reset data
+        if ($reset || $oneMonths < time()) {
+            delete_option('pop_plugin_module_data');
+            update_option('pop_plugin_last_check', time());
+        }
+
+        $module = get_option('pop_plugin_module_data', array());
+        if (is_array($module) && ! empty($module)) {
+            return $module;
+        }
+
+        $licenseKey = OptionPage::init()->getOptions('license_key') ?: null;
+        $response   = wp_remote_post(ALLOWED_ADDON_API_ROUTE, [
+            'body'    => json_encode([
+                'plugin_version' => WC_EL_INV_VERSION,
+                'license_key'    => $licenseKey,
+            ]),
+            'headers' => [
+                'Content-Type' => 'application/json',
+                'X-API-Key'    => WC_EL_INV_X_API_KEY,
+            ],
+        ]);
+
+        $addons = [];
+        if (is_wp_error($response)) {
+            $error_message = $response->get_error_message();
+            error_log('API error: ' . $error_message);
+        } else {
+            $body = wp_remote_retrieve_body($response);
+            $data = json_decode($body, true);
+            if (! empty($data)) {
+                foreach ($data as $key => $value) {
+                    if ('items' === $key && ! empty($value)) {
+                        $items = $value;
+                        foreach ($items as $addon) {
+                            $data = (object)$addon;
+                            $addons[] = array(
+                                'item_code'       => $data->code,
+                                'status'          => $data->status,
+                            );
+                        }
+                    }
+                }
+            }
+
+            update_option('pop_plugin_module_data', $addons);
+
+            return $addons;
+        }
+    }
+
+    /**
+     * Sanitize path
      *
      * @param string $path The path to sanitize
      *
      * @return string The sanitized path.
+     * @since 1.0.0
+     *
      */
     private static function sanitizePath($path)
     {
@@ -62,12 +180,12 @@ final class Plugin
     /**
      * Get Plugin Dir Path
      *
-     * @since  1.0.0
-     *
      * @param string $path     The path to append to the plugin dir path. Optional. Default to '/'.
      * @param bool   $override If override from theme true o false
      *
      * @return string The plugin dir path
+     * @since  1.0.0
+     *
      */
     public static function getPluginDirPath($path = '/', $override = false)
     {
@@ -86,12 +204,12 @@ final class Plugin
     /**
      * Get Plugin Dir Url
      *
-     * @since  1.0.0
-     *
      * @param string $path     The path to append to the plugin dir url. Optional. Default to '/'.
      * @param bool   $override If override from theme true o false
      *
      * @return string The plugin dir url
+     * @since  1.0.0
+     *
      */
     public static function getPluginDirUrl($path = '/', $override = false)
     {

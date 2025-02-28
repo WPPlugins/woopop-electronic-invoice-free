@@ -28,6 +28,8 @@
     function (_, $, wc_el_inv_admin) {
 
         /**
+         * createEditLink
+         *
          * Edit Link
          *
          * @since 1.0.0
@@ -65,6 +67,8 @@
         }
 
         /**
+         * createCloseLink
+         *
          * Close Link
          *
          * @since 1.0.0
@@ -83,6 +87,8 @@
         }
 
         /**
+         * editInvoiceNumber
+         *
          * Edit and Save invoice next number
          *
          * @since 1.0.0
@@ -111,6 +117,88 @@
         }
 
         /**
+         * editReceiptNumber
+         *
+         * Edit and Save receipt next number
+         *
+         * @since 1.0.0
+         */
+        function editReceiptNumber()
+        {
+            var input = document.getElementById('wc_el_inv-settings-number_next_receipt');
+            if (!input) {
+                return;
+            }
+
+            if ('' !== input.value) {
+                input.setAttribute('disabled', 'disabled');
+            }
+
+            createEditLink('edit_receipt_next_number', input, 'afterend');
+            var edit = document.getElementById('edit_receipt_next_number');
+
+            // Edit.
+            edit.addEventListener('click', function () {
+                // Hide edit
+                edit.style.display = 'none';
+                input.removeAttribute('disabled');
+                createButtonSave('save_receipt_next_number', input, 'afterend');
+            });
+        }
+
+        /**
+         * editCreditNoteNumber
+         *
+         * Edit and Save credit note next number
+         *
+         * @since 1.0.0
+         */
+        function editCreditNoteNumber()
+        {
+            var input = document.getElementById('wc_el_inv-settings-number_next_credit_note');
+            if (!input) {
+                return;
+            }
+
+            if ('' !== input.value) {
+                input.setAttribute('disabled', 'disabled');
+            }
+
+            createEditLink('edit_credit_note_next_number', input, 'afterend');
+            var edit = document.getElementById('edit_credit_note_next_number');
+
+            // Edit.
+            edit.addEventListener('click', function () {
+                // Hide edit
+                edit.style.display = 'none';
+                input.removeAttribute('disabled');
+                createButtonSave('save_credit_note_next_number', input, 'afterend');
+            });
+
+            var input2 = document.getElementById('wc_el_inv-settings-number_next_credit_note_receipt');
+            if (!input2) {
+                return;
+            }
+
+            if ('' !== input2.value) {
+                input2.setAttribute('disabled', 'disabled');
+            }
+
+            createEditLink('edit_credit_note_receipt_next_number', input2, 'afterend');
+            var edit2 = document.getElementById('edit_credit_note_receipt_next_number');
+
+            // Edit.
+            edit2.addEventListener('click', function () {
+                // Hide edit
+                edit2.style.display = 'none';
+                input2.removeAttribute('disabled');
+                createButtonSave('save_credit_note_receipt_next_number', input2, 'afterend');
+            });
+        }
+
+        /**
+         * editOrderInvoiceNumber
+         *
          * Edit order invoice number
          *
          * @since 1.0.0
@@ -177,6 +265,8 @@
         }
 
         /**
+         * editRefundInvoiceNumber
+         *
          * Edit refund invoice number
          *
          * @since 1.0.0
@@ -248,6 +338,8 @@
         }
 
         /**
+         * filterByDate
+         *
          * Filter by date
          *
          * @since ${SINCE}
@@ -256,9 +348,7 @@
         {
             var actions = [
                 document.querySelector('.save-all'),
-                document.querySelector('.save-all-csv'),
-                document.querySelector('.view-all'),
-                document.querySelector('.get-all')
+                document.querySelector('.save-all-csv')
             ];
 
             if ([] === actions) {
@@ -272,27 +362,10 @@
                 filter.addEventListener('click', function (evt) {
                     evt.preventDefault();
                     evt.stopImmediatePropagation();
-
-                    var baseHref = filterHref;
-
-                    var customerID = '';
-                    var customer = document.getElementById('filter_customer_id');
-                    if (customer) {
-                        customerID = customer.options[customer.selectedIndex].value;
-                        if (!(customerID === '')) {
-                            baseHref = evt.target.href + '&customer_id=' + customerID;
-                        }
+                    var targetHref = setUrlForFilter(filterHref);
+                    if (targetHref) {
+                        window.location = targetHref;
                     }
-
-                    if ('undefined' !== baseHref) {
-                        var targetHref = setUrlForFilter(baseHref);
-                        if (targetHref !== filterHref && -1 !== targetHref.indexOf('date_in')) {
-                            window.location = targetHref;
-                        } else {
-                            alert(wc_el_inv_admin.select_date_filter);
-                        }
-                    }
-
                 })
             }
 
@@ -307,8 +380,7 @@
                     item.addEventListener('click', function (evt) {
                         evt.preventDefault();
                         evt.stopImmediatePropagation();
-
-                        var href = setUrlForFilter(evt.target.parentElement.href);
+                        var href = setUrlForFilter(evt.target.href);
                         window.open(href, '_blank');
                     })
                 });
@@ -316,6 +388,8 @@
         }
 
         /**
+         * parseDate
+         *
          * Parse Date
          * @param date
          * @returns {number}
@@ -327,32 +401,52 @@
                              dateSplit[1] + '-' +
                              dateSplit[2] + 'T' +
                              dateSplit[3] + ':' +
-                             dateSplit[4] + ':00';
-
+                             dateSplit[4] + ':' +
+                             dateSplit[5] + '+0000';
             var dateObj = new Date(DateString.toString());
 
             return dateObj.getTime() / 1000;
         }
 
         /**
+         * setUrlForFilter
+         *
          * Set url for filter
          *
          * @since ${SINCE}
          *
          * @param baseHref
-         * @returns {string}
+         * @returns {string|null}
          */
         function setUrlForFilter(baseHref)
         {
             var href;
+            var valType = null;
+            var valState = null;
+            var valProvider = null;
 
             var dateIN = document.getElementById('date_in');
             var dateOUT = document.getElementById('date_out');
+            var filterType = document.getElementById('filter_type');
+            var filterState = document.getElementById('filter_state');
+            var filterProvider = document.getElementById('filter_provider');
+
+            if (filterType) {
+                valType = filterType.options[filterType.selectedIndex].value;
+            }
+
+            if (filterState) {
+                valState = filterState.options[filterState.selectedIndex].value;
+            }
+
+            if (filterProvider) {
+                valProvider = filterProvider.options[filterProvider.selectedIndex].value;
+            }
 
             // Add date params
             if (dateIN.value || dateOUT.value) {
-                var IN = dateIN.value + ' 00:00';
-                var OUT = dateOUT.value + ' 23:59';
+                var IN = dateIN.value + 'T00:00:00';
+                var OUT = dateOUT.value + 'T23:59:59';
 
                 IN = IN.split(" - ").map(function (date) {
                     return parseDate(date);
@@ -373,49 +467,99 @@
                 if (dateIN.value && dateOUT.value) {
                     href = baseHref + '&date_in=' + IN + '&date_out=' + OUT;
                 }
-
             } else {
                 href = baseHref;
+            }
+
+            // add type param
+            if (valType) {
+                href = href + '&filter_type=' + valType;
+            }
+
+            // add state param
+            if (valState) {
+                href = href + '&filter_state=' + valState;
+            }
+
+            // add state param
+            if (valProvider) {
+                href = href + '&filter_provider=' + valProvider;
+            }
+
+            // Current invoice in table
+            var filtered = null;
+            if (baseHref && baseHref.indexOf('filtered') > -1) {
+                var vars = {};
+                baseHref.replace(/[?&]+([^=&]+)=([^&]*)/gi, function (m, key, value) {
+                    vars[key] = value;
+                });
+                filtered = vars['filtered'];
+                if ('no' === filtered) {
+                    return baseHref;
+                }
             }
 
             return href;
         }
 
         /**
-         * Filter customer
+         * bulkMarkActions
          *
-         * @since 1.0.0
+         * Bulk Mark actions
          */
-        function filterCustomer()
+        function bulkMarkActions()
         {
-            var select = document.getElementById('filter_customer_id');
-            if (!select) {
+            var actionBulk = document.getElementById('action_bulk');
+            if (!actionBulk) {
                 return;
             }
 
-            select.addEventListener('change', function () {
-                window.location = window.location.href + '&customer_id=' + this.value;
+            actionBulk.addEventListener('change', function (evt) {
+                var value = evt.target.value;
+                var cbs = document.querySelectorAll('input[name="woopop-invoice[]"]');
+                var cbChecked = false;
+                _.forEach(cbs, function (cb) {
+                    if (true === cb.checked) {
+                        cbChecked = cb.checked;
+                    }
+                });
+
+                if (!cbChecked && '' !== value) {
+                    alert(wc_el_inv_admin.bulk_invoice_cb);
+                    return;
+                }
+
+                var confirm = false;
+                if ('sent' === value) {
+                    if (window.confirm(wc_el_inv_admin.invoice_sent_confirm)) {
+                        confirm = true;
+                    }
+                } else if ('no_sent' === value) {
+                    if (window.confirm(wc_el_inv_admin.invoice_undo_confirm)) {
+                        confirm = true;
+                    }
+                }
+
+                if (!confirm) {
+                    return;
+                }
+
+                var form = document.getElementById("wp-list-table-invoice-form");
+                if (form) {
+                    var action = document.createElement("input");
+                    action.setAttribute('type', 'hidden');
+                    action.setAttribute('id', 'bulk-sent');
+                    action.setAttribute('name', 'bulk-sent');
+                    action.setAttribute('value', value);
+                    form.appendChild(action);
+                    form.submit();
+                }
             });
         }
 
         /**
-         * Filter customer
+         * markInvoice
          *
-         * @since 1.0.0
-         */
-        function filterType()
-        {
-            var select = document.getElementById('filter_type');
-            if (!select) {
-                return;
-            }
-
-            select.addEventListener('change', function () {
-                window.location = window.location.href + '&type=' + this.value;
-            });
-        }
-
-        /**
          * Ajax mark invoice action
          */
         function markInvoice()
@@ -477,8 +621,8 @@
                         /**
                          * Success
                          */
-                        success: function (data, status, xhr) {
-                            console.log(data);
+                        success: function (response) {
+                            console.log(response);
                             window.location.reload();
                         }.bind(this)
                     });
@@ -488,6 +632,8 @@
         }
 
         /**
+         * refundItemControl
+         *
          * Refund item control
          */
         function refundItemControl()
@@ -510,6 +656,8 @@
         }
 
         /**
+         * invoiceItemControl
+         *
          * invoice item control refund amount
          */
         function invoiceItemControl()
@@ -531,6 +679,8 @@
         }
 
         /**
+         * choiceType
+         *
          * Choice type
          */
         function choiceType()
@@ -553,6 +703,8 @@
         }
 
         /**
+         * endPointActions
+         *
          * Set document type in query args
          */
         function endPointActions()
@@ -578,6 +730,8 @@
         }
 
         /**
+         * getUrlVars
+         *
          * Get Url vars
          * @returns {{}}
          */
@@ -591,6 +745,8 @@
         }
 
         /**
+         * getUrlParam
+         *
          * Get url param
          * @param parameter
          * @param defaultvalue
@@ -606,6 +762,8 @@
         }
 
         /**
+         * activeSubMenu
+         *
          * Active sub menu item
          */
         function activeSubMenu()
@@ -627,23 +785,262 @@
             }
         }
 
+        /**
+         * reverseChargeEdit
+         *
+         * Reverse charge quick edit
+         */
+        function reverseChargeEdit()
+        {
+            // Gift QuickEdit
+            // we create a copy of the WP inline edit post function
+            if (typeof inlineEditPost === "undefined") {
+                return;
+            }
+
+            var wpInlineEdit = inlineEditPost.edit;
+            // and then we overwrite the function with our own code
+
+            inlineEditPost.edit = function (id) {
+                // "call" the original WP edit function
+                // we don't want to leave WordPress hanging
+                wpInlineEdit.apply(this, arguments);
+
+                // get the post ID
+                var postID = 0;
+                if ('object' === typeof (id)) {
+                    postID = parseInt(this.getId(id));
+                }
+
+                if (postID > 0) {
+                    // define the edit row
+                    var editRow = $('#edit-' + postID);
+                    var postRow = $('#post-' + postID);
+
+                    // get the data
+                    var reverseCharge = !!$('.column-reverse_charge > *', postRow).prop('checked');
+                    $(':input[name="active_reverse_charge"]', editRow).prop('checked', reverseCharge);
+                }
+            };
+        }
+
+        /**
+         * searchOrderByID
+         */
         function searchOrderByID()
         {
             var searchInput = document.getElementById('wc_el_inv_order_search');
             var searchTrigger = document.querySelector('.wc_el_inv_order_search_trigger');
             if (searchInput && searchTrigger) {
+                searchInput.addEventListener('change', function (evt) {
+                    evt.preventDefault();
+                    evt.stopImmediatePropagation();
+                    if ('dev' === wc_el_inv_admin.mode) {
+                        console.log('search:', searchInput.value);
+                    }
+                    if ('' !== searchInput.value) {
+                        window.location = searchTrigger.href + "&order_search=" + searchInput.value;
+                    } else {
+                        window.location = searchTrigger.href + "&order_search";
+                    }
+                })
                 searchTrigger.addEventListener('click', function (evt) {
                     evt.preventDefault();
                     evt.stopImmediatePropagation();
+                    if ('dev' === wc_el_inv_admin.mode) {
+                        console.log('search:', searchInput.value);
+                    }
                     if ('' === searchInput.value) {
                         alert(wc_el_inv_admin.search_by_id);
                     } else {
                         window.location = searchTrigger.href + "&order_search=" + searchInput.value;
                     }
-                    console.log(searchInput.value);
                 })
             }
         }
+
+        /**
+         * wcIntegrationNav
+         */
+        function wcIntegrationNav()
+        {
+            var navLinks = document.querySelectorAll('#wc_output_fields_nav ul li a');
+            var GeneralInvoice = document.querySelector('#wc_output_fields .GeneralInvoiceData_output_fields');
+
+            if (navLinks) {
+                if (GeneralInvoice) {
+                    if ('' === GeneralInvoice.innerHTML.trim()) {
+                        activeSection('checkout')
+                    }
+                }
+                if (window.location.hash === '#checkout') {
+                    activeSection('checkout')
+                }
+
+                navLinks.forEach(function (navLink) {
+                    navLink.addEventListener('click', function (evt) {
+                        navLinks.forEach(function (link) {
+                            link.classList.remove('active')
+                        });
+                        navLink.classList.add('active');
+                        var section = evt.target.hash.replace('#', '');
+                        activeSection(section)
+
+                    })
+                })
+            }
+
+            function activeSection(section)
+            {
+                navLinks.forEach(function (navLink) {
+                    if (navLink.getAttribute('href') === '#' + section) {
+                        navLink.classList.add('active')
+                    } else {
+                        navLink.classList.remove('active')
+                    }
+                });
+
+                var GeneralInvoice = document.querySelector('#wc_output_fields .GeneralInvoiceData_output_fields');
+                var ReverseCharge = document.querySelector('#wc_output_fields .ReverseChargeData_output_fields');
+                var FieldsManagement = document.querySelector('#wc_output_fields + table.form-table');
+
+                if ('invoice' === section) {
+                    GeneralInvoice.style.display = 'block';
+                    if (ReverseCharge) {
+                        ReverseCharge.style.display = 'none';
+                    }
+                    FieldsManagement.style.display = 'none';
+                }
+                if ('reverse-charge' === section) {
+                    GeneralInvoice.style.display = 'none';
+                    if (ReverseCharge) {
+                        ReverseCharge.style.display = 'block';
+                    }
+                    FieldsManagement.style.display = 'none';
+                }
+                if ('checkout' === section) {
+                    GeneralInvoice.style.display = 'none';
+                    if (ReverseCharge) {
+                        ReverseCharge.style.display = 'none';
+                    }
+                    FieldsManagement.style.display = 'block';
+                }
+            }
+        }
+
+        /**
+         * rcNatureSelect
+         */
+        function rcNatureSelect()
+        {
+            var selects = document.querySelectorAll('.rc-nature-select');
+            if (selects.length > 0) {
+                selects.forEach(function (select) {
+                    rcNatureSelectAction(select, false);
+                    select.addEventListener('change', function (evt) {
+                        rcNatureSelectAction(select, true);
+                    });
+                })
+            }
+
+            /**
+             * rcNatureSelectAction
+             * @param select
+             * @param event
+             */
+            function rcNatureSelectAction(select, event)
+            {
+                var data = select.options[select.selectedIndex].text.split(" - ");
+                var val = data.length === 2 ? data[0] : '';
+                var text = data.length === 2 ? data[1] : '';
+                var input = null;
+
+                if ('N7' === val) {
+                    text = "IVA assolta in altro stato UE (vendite a distanza ex art. 40 c. 3 e 4 e art. 41 c. 1 lett. b, DL 331/93; prestazione di servizi di telecomunicazioni, teleradiodiffusione ed elettronici ex art. 7-sexies lett. f, g, art. 74-sexies DPR 633/72)"
+                }
+
+                if ('wc_el_inv-ue_private_nature_code' === select.getAttribute('id')) {
+                    input = document.getElementById('wc_el_inv-ue_private_normative_reference');
+                    if (event) {
+                        if ('Personalizzato' === text) {
+                            input.setAttribute('value', '');
+                            input.value = '';
+                        } else {
+                            input.setAttribute('value', text);
+                            input.value = text;
+                        }
+                    }
+                } else if ('wc_el_inv-ue_company_nature_code' === select.getAttribute('id')) {
+                    input = document.getElementById('wc_el_inv-ue_company_normative_reference');
+                    if (event) {
+                        if ('Personalizzato' === text) {
+                            input.setAttribute('value', '');
+                            input.value = '';
+                        } else {
+                            input.setAttribute('value', text);
+                            input.value = text;
+                        }
+                    }
+                } else if ('wc_el_inv-ue_company_no_vies_nature_code' === select.getAttribute('id')) {
+                    input = document.getElementById('wc_el_inv-ue_company_no_vies_normative_reference');
+                    if (event) {
+                        if ('Personalizzato' === text) {
+                            input.setAttribute('value', '');
+                            input.value = '';
+                        } else {
+                            input.setAttribute('value', text);
+                            input.value = text;
+                        }
+                    }
+                } else if ('wc_el_inv-extra_ue_private_nature_code' === select.getAttribute('id')) {
+                    input = document.getElementById('wc_el_inv-extra_ue_private_normative_reference');
+                    if (event) {
+                        if ('Personalizzato' === text) {
+                            input.setAttribute('value', '');
+                            input.value = '';
+                        } else {
+                            input.setAttribute('value', text);
+                            input.value = text;
+                        }
+                    }
+                } else if ('wc_el_inv-extra_ue_company_nature_code' === select.getAttribute('id')) {
+                    input = document.getElementById('wc_el_inv-extra_ue_company_normative_reference');
+                    if (event) {
+                        if ('Personalizzato' === text) {
+                            input.setAttribute('value', '');
+                            input.value = '';
+                        } else {
+                            input.setAttribute('value', text);
+                            input.value = text;
+                        }
+                    }
+                }
+
+                if (input) {
+                    var tr = input.closest('tr');
+                    if ('Personalizzato' === text) {
+                        tr.style.display = 'table-row';
+                    } else {
+                        tr.style.display = 'none';
+                    }
+                }
+
+                if ('dev' === wc_el_inv_admin.mode) {
+                    console.log('CODE:', val, 'REF:', text);
+                }
+            }
+        }
+
+        document.addEventListener('scroll', function() {
+            const header = document.querySelector('.wc_el_inv__header');
+            if (header) {
+                if (window.scrollY > 20) {
+                    header.classList.add('is-scrolled');
+                } else {
+                    header.classList.remove('is-scrolled');
+                }
+            }
+        });
 
         window.addEventListener('load', function () {
 
@@ -684,19 +1081,48 @@
                 $('.order_data_column > p').addClass('hide');
             });
 
+            /**
+             * Disabled Fields For Fic
+             */
+            function disabledFieldsForFic()
+            {
+                var fields = document.querySelectorAll('.wc_el_inv-fic-addon.current-setting_section_xml .wrap .woopop-invoices td.invoice_number input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_digits input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .reset_numerations input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_invoice input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year_format input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_invoice input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_receipt input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note_receipt input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note_receipt input');
+                if (fields) {
+                    fields.forEach(function (field) {
+                        field.setAttribute('disabled', 'disabled');
+                    })
+                }
+            }
+
             activeSubMenu();
             editInvoiceNumber();
+            editReceiptNumber();
+            editCreditNoteNumber();
             editOrderInvoiceNumber();
             editRefundInvoiceNumber();
-            filterCustomer();
-            filterType();
             filterByDate();
             markInvoice();
             refundItemControl();
             invoiceItemControl();
             searchOrderByID();
+            bulkMarkActions();
             choiceType();
             endPointActions();
+            reverseChargeEdit();
+            wcIntegrationNav();
+            disabledFieldsForFic();
+            rcNatureSelect();
 
             // Remove refund ajax complete action
             $(document).ajaxComplete(function () {

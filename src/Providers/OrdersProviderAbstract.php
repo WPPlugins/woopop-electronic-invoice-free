@@ -1,0 +1,54 @@
+<?php
+
+namespace WcElectronInvoice\Providers;
+
+abstract class OrdersProviderAbstract {
+
+	/**
+	 * Get orders
+	 *
+	 * @param array $args
+	 *
+	 * @return array
+	 */
+	public abstract function getOrders( $args = array());
+
+	/**
+	 * Get order
+	 * @param $orderId
+	 *
+	 * @return mixed
+	 */
+	public abstract function getOrder( $orderId );
+
+	/**
+	 * Enqueue the provider
+	 * @param OrderQuery $orderQuery
+	 *
+	 * @return void
+	 */
+	public function enqueue( OrderQuery $orderQuery ) {
+		$orderQuery->register_provider( $this );
+	}
+
+	/**
+	 * Maps WooCommerce's query args to the provider's query args
+	 * @param $args
+	 *
+	 * @return mixed
+	 */
+	abstract function mapArgs( $args );
+
+	/**
+	 * Get the provider name
+	 * @return string
+	 */
+	public abstract function name();
+
+	/**
+	 * Get the provider label
+	 * @return string
+	 */
+	public abstract function get_label();
+
+}

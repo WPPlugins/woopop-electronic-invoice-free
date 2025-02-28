@@ -1,0 +1,3 @@
+Per capire quali sono i billing fields, guardare questa classe:
+wp-content/plugins/paid-member-subscriptions-pro/add-ons-pro/tax/includes/class-tax-extra-fields.php
+

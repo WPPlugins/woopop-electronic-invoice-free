@@ -91,13 +91,14 @@
                 return false;
             }
 
-            invoiceVat.addEventListener('keyup', function (evt) {
-                if (country && 'IT' === country.value && invoiceType && 'company' !== invoiceType.value) {
-                    return false;
-                }
-                invoiceTax.value = this.value;
-            })
-
+            if(invoiceVat) {
+                invoiceVat.addEventListener('keyup', function (evt) {
+                    if (invoiceType && 'company' !== invoiceType.value) {
+                        return false;
+                    }
+                    invoiceTax.value = this.value;
+                })
+            }
         }
 
         /**
@@ -112,13 +113,25 @@
             var invoiceType = document.getElementById('billing_invoice_type');
             var country = document.getElementById('billing_country');
 
+            if (!invoiceType) {
+                invoiceType = document.querySelectorAll('#billing_invoice_type_field.form-radio_fields input[type=radio]');
+            }
+
             if (!invoiceType || !country) {
                 return false;
             }
 
-            document.addEventListener('DOMContentLoaded', function () {
-                invoiceType.onchange = changeInvoiceTypeEventHandler;
-            }, false);
+            if ('SELECT' === invoiceType.tagName) {
+                document.addEventListener('DOMContentLoaded', function () {
+                    invoiceType.onchange = changeInvoiceTypeEventHandler;
+                }, false);
+            } else {
+                invoiceType.forEach(function (radio) {
+                    radio.addEventListener('click', function (evt) {
+                        changeInvoiceTypeEventHandler(evt)
+                    })
+                })
+            }
 
             document.addEventListener('DOMContentLoaded', function () {
                 country.onchange = changeCountryEventHandler;
@@ -138,18 +151,48 @@
             var invoiceType = document.getElementById('billing_invoice_type');
             var choiceType = document.getElementById('billing_choice_type');
 
-            if (choiceType) {
+            if (!invoiceType) {
+                invoiceType = document.querySelectorAll('#billing_invoice_type_field.form-radio_fields input[type=radio]');
+            }
+
+            if (!choiceType) {
+                var choiceType = document.querySelectorAll('#billing_choice_type_field.form-radio_fields input[type=radio]');
+            }
+
+            if ('SELECT' === choiceType.tagName) {
                 toggleFieldsDisplay(choiceType.value, event);
+            } else {
+                var type = choiceType.length > 0 ? choiceType[0].getAttribute('type') : null;
+                var currentChoiceTypeValue = null;
+                if ('radio' === type) {
+                    choiceType.forEach(function (radio) {
+                        if (radio.checked) {
+                            currentChoiceTypeValue = radio.value;
+                        }
+                    })
+                }
+                console.log('changeCountryEventHandler > RADIO > currentChoiceTypeValue', currentChoiceTypeValue)
+                if (currentChoiceTypeValue) {
+                    toggleFieldsDisplay(currentChoiceTypeValue, event);
+                }
             }
 
             if (!invoiceType) {
                 return false;
             }
 
-            if ('IT' !== country) {
-                switchTypeNoIT(invoiceType.value, event);
+            if ('SELECT' === invoiceType.tagName) {
+                if ('IT' !== country) {
+                    switchTypeNoIT(invoiceType.value, event);
+                } else {
+                    switchType(invoiceType.value, event);
+                }
             } else {
-                switchType(invoiceType.value, event);
+                if ('IT' !== country) {
+                    switchTypeNoIT(invoiceType[0].value, event);
+                } else {
+                    switchType(invoiceType[0].value, event);
+                }
             }
         }
 
@@ -201,11 +244,11 @@
             var country = document.getElementById('billing_country');
             var choiceTypeField = document.getElementById('billing_choice_type_field');
             var invoiceTypeField = document.getElementById('billing_invoice_type_field');
-            var choiceTypeFieldLabel = document.querySelector('#billing_choice_type_field label[for="billing_choice_type"]');
-            var invoiceTypeFieldLabel = document.querySelector('#billing_invoice_type_field label[for="billing_invoice_type"]');
+            var choiceTypeFieldLabel = document.querySelector('#billing_choice_type_field label[for*="billing_choice_type"]');
+            var invoiceTypeFieldLabel = document.querySelector('#billing_invoice_type_field label[for*="billing_invoice_type"]');
             var sdi = document.getElementById('billing_sdi_type');
             var sdiField = document.getElementById('billing_sdi_type_field');
-            var sdiLabel = document.querySelector('#billing_sdi_type_field label[for="billing_sdi_type"]');
+            var sdiLabel = document.querySelector('#billing_sdi_type_field label[for*="billing_sdi_type"]');
             if (sdiLabel) {
                 var sdiAbbr = sdiLabel.firstElementChild;
             }
@@ -213,17 +256,32 @@
             var vat = document.getElementById('billing_vat_number');
             var vatField = document.getElementById('billing_vat_number_field');
             var vatLabel = document.querySelector('#billing_vat_number_field label[for="billing_vat_number"]');
-            var vatAbbr = vatLabel.firstElementChild;
+            if (vatLabel) {
+                var vatAbbr = vatLabel.firstElementChild;
+            }
 
             var taxCode = document.getElementById('billing_tax_code');
             var taxCodeField = document.getElementById('billing_tax_code_field');
             var taxCodeLabel = document.querySelector('#billing_tax_code_field label[for="billing_tax_code"]');
             if (taxCode) {
-                var taxCodeAbbr = taxCodeLabel.firstElementChild;
+                if (taxCodeLabel) {
+                    var taxCodeAbbr = taxCodeLabel.firstElementChild;
+                }
                 var cfMessage = taxCode.nextElementSibling;
                 if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
                     cfMessage.remove();
                 }
+            }
+
+            var choiceType = document.getElementById('billing_choice_type');
+            var currentChoiceTypeValue = null;
+            if (!choiceType) {
+                var choiceTypeRadio = document.querySelectorAll('#billing_choice_type_field.form-radio_fields input[type=radio]');
+                choiceTypeRadio.forEach(function (radio) {
+                    if (radio.checked) {
+                        currentChoiceTypeValue = radio.value;
+                    }
+                })
             }
 
             // Sdi not required for no IT country
@@ -262,42 +320,48 @@
 
                 if (choiceTypeField) {
                     choiceTypeField.style.display = 'none';
-                    if (choiceTypeFieldLabel.firstElementChild) {
+                    if (choiceTypeFieldLabel && choiceTypeFieldLabel.firstElementChild) {
                         choiceTypeFieldLabel.firstElementChild.remove();
                     }
                 }
                 if (invoiceTypeField) {
                     invoiceTypeField.style.display = 'none';
-                    if (invoiceTypeFieldLabel.firstElementChild) {
+                    if (invoiceTypeFieldLabel && invoiceTypeFieldLabel.firstElementChild) {
                         invoiceTypeFieldLabel.firstElementChild.remove();
                     }
                 }
+
                 // TAX
-                taxCodeField.style.display = 'none';
-                taxCode.value = ''; // reset value
-                if (taxCodeAbbr) {
-                    taxCodeAbbr.classList.remove('required');
+                if (taxCodeField) {
+                    taxCodeField.style.display = 'none';
+                    taxCode.value = ''; // reset value
+                    if (taxCodeAbbr) {
+                        taxCodeAbbr.classList.remove('required');
+                    }
+                    taxCodeField.classList.remove('validate-required');
+                    taxCode.removeAttribute('required');
                 }
-                taxCodeField.classList.remove('validate-required');
-                taxCode.removeAttribute('required');
+
                 // VAT
-                vatField.style.display = 'none';
-                vat.value = ''; // reset value
-                if (vatAbbr) {
-                    vatAbbr.classList.remove('required');
+                if (vatField) {
+                    vatField.style.display = 'none';
+                    vat.value = ''; // reset value
+                    if (vatAbbr) {
+                        vatAbbr.classList.remove('required');
+                    }
+                    vatField.classList.remove('validate-required');
+                    vat.removeAttribute('required');
                 }
-                vatField.classList.remove('validate-required');
-                vat.removeAttribute('required');
                 return;
             } else {
                 if (choiceTypeField) {
-                    if (choiceTypeFieldLabel.firstElementChild) {
+                    if (choiceTypeFieldLabel && choiceTypeFieldLabel.firstElementChild) {
                         choiceTypeFieldLabel.firstElementChild.remove();
                     }
                     choiceTypeField.style.display = 'block';
                 }
                 if (invoiceTypeField) {
-                    if (invoiceTypeFieldLabel.firstElementChild) {
+                    if (invoiceTypeFieldLabel && invoiceTypeFieldLabel.firstElementChild) {
                         invoiceTypeFieldLabel.firstElementChild.remove();
                     }
                     invoiceTypeField.style.display = 'block';
@@ -305,57 +369,115 @@
             }
 
             if ('1' === wc_el_inv_invoice.invoice_required) {
-                // TAX
-                taxCodeField.style.display = 'block';
-                taxCodeField.classList.add('validate-required');
-                if (taxCodeAbbr) {
-                    taxCodeAbbr.classList.remove('optional');
-                    taxCodeAbbr.classList.add('required');
-                    taxCodeAbbr.innerText = '*';
-                    taxCodeAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
-                    taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/span/g, "abbr");
+                // Initialize display fields
+                if (choiceTypeField) {
+                    choiceTypeField.style.display = 'block';
+                    if (choiceTypeFieldLabel && choiceTypeFieldLabel.firstElementChild &&
+                        'ABBR' !== choiceTypeFieldLabel.firstElementChild.nodeName &&
+                        !choiceTypeFieldLabel.querySelector('.required')
+                    ) {
+                        $(choiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
+                    } else {
+                        if (choiceTypeFieldLabel && null === choiceTypeFieldLabel.firstElementChild) {
+                            $(choiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
+                        }
+                    }
                 }
-                taxCode.setAttribute('required', 'required');
+                if (invoiceTypeField) {
+                    invoiceTypeField.style.display = 'block';
+                    if (invoiceTypeFieldLabel && invoiceTypeFieldLabel.firstElementChild &&
+                        'ABBR' !== invoiceTypeFieldLabel.firstElementChild.nodeName &&
+                        !invoiceTypeFieldLabel.querySelector('.required')
+                    ) {
+                        $(invoiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
+                    } else {
+                        if (invoiceTypeFieldLabel && null === invoiceTypeFieldLabel.firstElementChild) {
+                            $(invoiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
+                        }
+                    }
+                }
+
+                // TAX
+                if (taxCodeField) {
+                    taxCodeField.style.display = 'block';
+                    taxCodeField.classList.add('validate-required');
+                    if (taxCodeAbbr) {
+                        taxCodeAbbr.classList.remove('optional');
+                        taxCodeAbbr.classList.add('required');
+                        taxCodeAbbr.innerText = '*';
+                        taxCodeAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
+                        taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/span/g, "abbr");
+                    }
+                    if (taxCode) {
+                        taxCode.setAttribute('required', 'required');
+                    }
+                }
 
                 // VAT
-                vatField.style.display = 'block';
-                vatField.classList.add('validate-required');
-                if (vatAbbr) {
-                    vatAbbr.classList.remove('optional');
-                    vatAbbr.classList.add('required');
-                    vatAbbr.innerText = '*';
-                    vatAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
-                    vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/span/g, "abbr");
+                if (vatField) {
+                    vatField.style.display = 'block';
+                    vatField.classList.add('validate-required');
+                    if (vatAbbr) {
+                        vatAbbr.classList.remove('optional');
+                        vatAbbr.classList.add('required');
+                        vatAbbr.innerText = '*';
+                        vatAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
+                        vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/span/g, "abbr");
+                    }
+                    if (vat) {
+                        vat.setAttribute('required', 'required');
+                    }
                 }
-                vat.setAttribute('required', 'required');
             } else {
+
                 // TAX
-                taxCodeField.classList.remove('validate-required');
-                if (taxCodeAbbr) {
-                    taxCodeAbbr.classList.remove('required');
-                    taxCodeAbbr.classList.add('optional');
-                    taxCodeAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
-                    taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/abbr/g, "span");
-                    console.log(taxCodeAbbr);
+                if (taxCodeField) {
+                    taxCodeField.classList.remove('validate-required');
+                    if (taxCodeAbbr) {
+                        taxCodeAbbr.classList.remove('required');
+                        taxCodeAbbr.classList.add('optional');
+                        taxCodeAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
+                        taxCodeAbbr.outerHTML = taxCodeAbbr.outerHTML.replace(/abbr/g, "span");
+                    }
+                    if (taxCode) {
+                        taxCode.removeAttribute('required');
+                    }
                 }
-                taxCode.removeAttribute('required');
 
                 // VAT
-                vatField.classList.remove('validate-required');
-                if (vatAbbr) {
-                    vatAbbr.classList.remove('required');
-                    vatAbbr.classList.add('optional');
-                    vatAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
-                    vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
+                if (vatField) {
+                    vatField.classList.remove('validate-required');
+                    if (vatAbbr) {
+                        vatAbbr.classList.remove('required');
+                        vatAbbr.classList.add('optional');
+                        vatAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
+                        vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
+                    }
+                    if (vat) {
+                        vat.removeAttribute('required');
+                    }
                 }
-                vat.removeAttribute('required');
             }
 
             if (invoiceTypeField) {
                 invoiceTypeField.style.display = 'block';
             }
 
+            if (currentChoiceTypeValue && 'receipt' === currentChoiceTypeValue) {
+                invoiceTypeField.style.display = 'none';
+            }
+
+            if (choiceType && 'receipt' === choiceType.value) {
+                invoiceTypeField.style.display = 'none';
+            }
+
+            if (currentChoiceTypeValue && 'receipt' === currentChoiceTypeValue ||
+                choiceType && 'receipt' === choiceType.value) {
+                type = '';
+            }
+
             switch (type) {
+                default:
                 case 'private':
                     if (vat) {
                         // VAT
@@ -382,23 +504,31 @@
                     }
                     if (taxCode && 'on' === wc_el_inv_invoice.disable_cf) {
                         // TAX
-                        taxCodeField.style.display = 'none';
+                        if (taxCodeField) {
+                            taxCodeField.style.display = 'none';
+                        }
                         if (taxCodeAbbr) {
                             taxCodeAbbr.classList.remove('required');
                             taxCodeAbbr.classList.add('optional');
                         }
-                        taxCodeField.classList.remove('validate-required');
+                        if (taxCodeField) {
+                            taxCodeField.classList.remove('validate-required');
+                        }
                         if (taxCodeAbbr) {
                             taxCodeAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
                         }
-                        if (vatAbbr) {
+                        if (vatAbbr && taxCodeAbbr) {
                             taxCodeAbbr.innerText = vatAbbr.outerHTML.replace(/abbr/g, "span");
                         }
-                        taxCode.removeAttribute('required');
+                        if (taxCode) {
+                            taxCode.removeAttribute('required');
+                        }
                     }
                     break;
                 case '':
-                    taxCodeField.style.display = 'none';
+                    if (taxCodeField) {
+                        taxCodeField.style.display = 'none';
+                    }
                     if (sdiField) {
                         sdiField.style.display = 'none';
                     }
@@ -406,8 +536,13 @@
                         vatField.style.display = 'none';
                     }
                     break;
-                default:
-                    break;
+            }
+
+            if (taxCode && type !== 'private' && type !== 'company' && type !== 'freelance') {
+                var cfMessage = taxCode.nextElementSibling;
+                if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
+                    cfMessage.remove();
+                }
             }
 
             // Toggle billing company by custom type
@@ -426,9 +561,16 @@
             if (companyFiled) {
                 console.log('toggleBillingCompany');
                 var companyFieldWrap = companyFiled.closest('p');
-                var companyLabel = companyFieldWrap.querySelector('label');
-                var abbrCompany = companyLabel.querySelector('.required');
-                var companySpan = companyFieldWrap.querySelector('label span.optional');
+                var companyLabel = null;
+                var companySpan = null;
+                var abbrCompany = null;
+                if (companyFieldWrap) {
+                    companyLabel = companyFieldWrap.querySelector('label');
+                    if(companyLabel) {
+                        abbrCompany = companyLabel.querySelector('.required');
+                        companySpan = companyFieldWrap.querySelector('label span.optional');
+                    }
+                }
 
                 if ('company' === type) {
                     companyFiled.setAttribute('required', 'required');
@@ -436,7 +578,7 @@
                     if (companySpan) {
                         companySpan.style.display = 'none';
                     }
-                    if (!abbrCompany) {
+                    if (!abbrCompany && companyLabel) {
                         companyLabel.insertAdjacentHTML('beforeend', '<abbr class="required">*</abbr>');
                     }
                 } else {
@@ -465,29 +607,34 @@
             var country = document.getElementById('billing_country');
             var choiceTypeField = document.getElementById('billing_choice_type_field');
             var invoiceTypeField = document.getElementById('billing_invoice_type_field');
-            var choiceTypeFieldLabel = document.querySelector('#billing_choice_type_field label[for="billing_choice_type"]');
-            var invoiceTypeFieldLabel = document.querySelector('#billing_invoice_type_field label[for="billing_invoice_type"]');
+            var choiceTypeFieldLabel = document.querySelector('#billing_choice_type_field label[for*="billing_choice_type"]');
+            var invoiceTypeFieldLabel = document.querySelector('#billing_invoice_type_field label[for*="billing_invoice_type"]');
             var choiceType = document.getElementById('billing_choice_type');
+            if (!choiceType) {
+                var choiceType = document.querySelectorAll('#billing_choice_type_field.form-radio_fields input[type=radio]');
+            }
             var sdi = document.getElementById('billing_sdi_type');
             var sdiField = document.getElementById('billing_sdi_type_field');
             var sdiInput = document.getElementById('billing_sdi_type');
             var sdiLabel = document.querySelector('#billing_sdi_type_field label[for="billing_sdi_type"]');
             var sdiDesc = document.querySelector('#billing_sdi_type_field #billing_sdi_type-description');
 
-            if (sdi) {
+            if (sdi && sdiLabel) {
                 var sdiAbbr = sdiLabel.firstElementChild;
             }
 
             var vat = document.getElementById('billing_vat_number');
             var vatField = document.getElementById('billing_vat_number_field');
             var vatLabel = document.querySelector('#billing_vat_number_field label[for="billing_vat_number"]');
-            var vatAbbr = vatLabel.firstElementChild;
+            if (vatLabel) {
+                var vatAbbr = vatLabel.firstElementChild;
+            }
 
             var taxCode = document.getElementById('billing_tax_code');
             var taxCodeField = document.getElementById('billing_tax_code_field');
             var taxCodeLabel = document.querySelector('#billing_tax_code_field label[for="billing_tax_code"]');
 
-            if (taxCode) {
+            if (taxCode && taxCodeLabel) {
                 var taxCodeAbbr = taxCodeLabel.firstElementChild;
             }
 
@@ -517,13 +664,13 @@
             // Initialize display fields
             if (choiceTypeField) {
                 choiceTypeField.style.display = 'block';
-                if (choiceTypeFieldLabel.firstElementChild &&
+                if (choiceTypeFieldLabel && choiceTypeFieldLabel.firstElementChild &&
                     'ABBR' !== choiceTypeFieldLabel.firstElementChild.nodeName &&
                     !choiceTypeFieldLabel.querySelector('.required')
                 ) {
                     $(choiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
                 } else {
-                    if (null === choiceTypeFieldLabel.firstElementChild) {
+                    if (choiceTypeFieldLabel && null === choiceTypeFieldLabel.firstElementChild) {
                         $(choiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
                     }
                 }
@@ -531,21 +678,27 @@
 
             if (invoiceTypeField) {
                 invoiceTypeField.style.display = 'block';
-                if (invoiceTypeFieldLabel.firstElementChild &&
-                    'ABBR' !== invoiceTypeFieldLabel.firstElementChild.nodeName
+                if (invoiceTypeFieldLabel && invoiceTypeFieldLabel.firstElementChild &&
+                    'ABBR' !== invoiceTypeFieldLabel.firstElementChild.nodeName &&
+                    !invoiceTypeFieldLabel.querySelector('.required')
                 ) {
                     $(invoiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
                 } else {
-                    if (null === invoiceTypeFieldLabel.firstElementChild) {
+                    if (invoiceTypeFieldLabel && null === invoiceTypeFieldLabel.firstElementChild) {
                         $(invoiceTypeFieldLabel).append('<abbr class="required">*</abbr>');
                     }
                 }
             }
 
-            taxCodeField.style.display = 'block';
-            vatField.style.display = 'block';
+            if (taxCodeField) {
+                taxCodeField.style.display = 'block';
+            }
+            if (vatField) {
+                vatField.style.display = 'block';
+            }
 
             switch (type) {
+                default:
                 case 'private':
                     // TAX-CODE
                     if (taxCode) {
@@ -588,17 +741,21 @@
                     }
 
                     // VAT
-                    vatField.style.display = 'none';
-                    if (vatAbbr) {
-                        vatAbbr.classList.remove('required');
-                        vatAbbr.classList.add('optional');
+                    if (vatField) {
+                        vatField.style.display = 'none';
+                        if (vatAbbr) {
+                            vatAbbr.classList.remove('required');
+                            vatAbbr.classList.add('optional');
+                        }
+                        vatField.classList.remove('validate-required');
+                        if (vatAbbr) {
+                            vatAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
+                            vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
+                        }
+                        if (vat) {
+                            vat.removeAttribute('required');
+                        }
                     }
-                    vatField.classList.remove('validate-required');
-                    if (vatAbbr) {
-                        vatAbbr.innerText = '(' + wc_el_inv_invoice.not_required_text + ')';
-                        vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/abbr/g, "span");
-                    }
-                    vat.removeAttribute('required');
 
                     break;
                 case 'company':
@@ -615,10 +772,11 @@
                                 sdiAbbr.innerText = '*';
                                 sdiAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
                                 sdiAbbr.outerHTML = sdiAbbr.outerHTML.replace(/span/g, "abbr");
-                                console.log(sdiAbbr);
                             }
                             sdi.setAttribute('required', 'required');
-                            sdiDesc.innerText = wc_el_inv_invoice.sdi_description;
+                            if (sdiDesc) {
+                                sdiDesc.innerText = wc_el_inv_invoice.sdi_description;
+                            }
                             sdiInput.placeholder = wc_el_inv_invoice.sdi_placeholder;
                         } else {
                             sdiField.style.display = 'none';
@@ -627,17 +785,20 @@
                     }
 
                     // VAT
-                    vatField.style.display = 'block';
-                    vatField.classList.add('validate-required');
-
-                    if (vatAbbr) {
-                        vatAbbr.classList.remove('optional');
-                        vatAbbr.classList.add('required');
-                        vatAbbr.innerText = '*';
-                        vatAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
-                        vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/span/g, "abbr");
+                    if (vatField) {
+                        vatField.style.display = 'block';
+                        vatField.classList.add('validate-required');
+                        if (vatAbbr) {
+                            vatAbbr.classList.remove('optional');
+                            vatAbbr.classList.add('required');
+                            vatAbbr.innerText = '*';
+                            vatAbbr.setAttribute('title', wc_el_inv_invoice.required_text);
+                            vatAbbr.outerHTML = vatAbbr.outerHTML.replace(/span/g, "abbr");
+                        }
+                        if (vat) {
+                            vat.setAttribute('required', 'required');
+                        }
                     }
-                    vat.setAttribute('required', 'required');
 
                     // TAX-CODE
                     if (taxCode && 'on' !== wc_el_inv_invoice.disable_cf) {
@@ -653,8 +814,10 @@
                         }
                         taxCode.setAttribute('required', 'required');
                     } else if (taxCode && 'on' === wc_el_inv_invoice.disable_cf) {
-                        taxCodeField.style.display = 'none';
-                        taxCode.removeAttribute('required');
+                        if (taxCodeField) {
+                            taxCodeField.style.display = 'none';
+                            taxCode.removeAttribute('required');
+                        }
                     }
 
                     if (taxCode) {
@@ -665,7 +828,9 @@
                     }
                     break;
                 case '':
-                    taxCodeField.style.display = 'none';
+                    if (taxCodeField) {
+                        taxCodeField.style.display = 'none';
+                    }
                     if (sdiField) {
                         sdiField.style.display = 'none';
                     }
@@ -673,15 +838,30 @@
                         vatField.style.display = 'none';
                     }
                     break;
-                default:
-                    break;
+            }
+
+            if (taxCode && type !== 'private' && type !== 'company' && type !== 'freelance') {
+                var cfMessage = taxCode.nextElementSibling;
+                if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
+                    cfMessage.remove();
+                }
             }
 
             // Logic for displaying the fields if set to "receipt" at the change of state.
-            if (choiceType) {
+            if ('SELECT' === choiceType.tagName) {
                 var currentChoiceType = choiceType.options[choiceType.selectedIndex];
                 if (currentChoiceType && 'receipt' === currentChoiceType.value) {
                     toggleFieldsDisplay(currentChoiceType.value, ev);
+                }
+            } else {
+                var currentChoiceTypeValue = null;
+                choiceType.forEach(function (radio) {
+                    if (radio.checked) {
+                        currentChoiceTypeValue = radio.value;
+                    }
+                })
+                if (currentChoiceTypeValue && 'receipt' === currentChoiceTypeValue) {
+                    toggleFieldsDisplay(currentChoiceTypeValue, ev);
                 }
             }
 
@@ -697,6 +877,26 @@
         {
             var editAddress = document.querySelector('body.woocommerce-edit-address');
             var choiceType = document.getElementById('billing_choice_type');
+            var choiceTypeRadio = document.querySelectorAll('#billing_choice_type_field.form-radio_fields input[type=radio]');
+
+            // billing_choice_type radio
+            if (!choiceType && choiceTypeRadio) {
+                // load
+                var choiceTypeRadioValue = '';
+                choiceTypeRadio.forEach(function (radio) {
+                    if (radio.checked) {
+                        choiceTypeRadioValue = radio.value;
+                    }
+                })
+                console.log('RADIO > choiceTypeRadioValue', choiceTypeRadioValue);
+                toggleFieldsDisplay(choiceTypeRadioValue, ev);
+                // Change
+                choiceTypeRadio.forEach(function (radio) {
+                    radio.addEventListener('change', function (evt) {
+                        toggleFieldsDisplay(this.value, evt);
+                    })
+                })
+            }
 
             initSelect2();
 
@@ -730,6 +930,9 @@
         function toggleFieldsDisplay(type, ev)
         {
             var invoiceType = document.getElementById('billing_invoice_type');
+            if (!invoiceType) {
+                invoiceType = document.querySelectorAll('#billing_invoice_type_field.form-radio_fields input[type=radio]');
+            }
             var invoiceTypeField = document.getElementById('billing_invoice_type_field');
             var sdiField = document.getElementById('billing_sdi_type_field');
             var vatField = document.getElementById('billing_vat_number_field');
@@ -743,7 +946,7 @@
             switch (type) {
                 case'invoice':
                     var country = document.getElementById('billing_country');
-                    if (invoiceType) {
+                    if ('SELECT' === invoiceType.tagName) {
                         // Check condition for display fields based on country and invoice type selected
                         if ('' === invoiceType.options[invoiceType.selectedIndex].value) {
                             invoiceTypeField.style.display = 'block';
@@ -751,8 +954,10 @@
                             invoiceTypeField.style.display = 'block';
 
                             if ('private' === invoiceType.options[invoiceType.selectedIndex].value) {
-                                taxCodeField.style.display = 'block';
-                                if (type === 'load' && taxCode.value === 'XXXXXX00L00L000X') {
+                                if (taxCodeField) {
+                                    taxCodeField.style.display = 'block';
+                                }
+                                if (type === 'load' || taxCode.value === 'XXXXXX00L00L000X') {
                                     taxCode.value = '';
                                 }
 
@@ -784,6 +989,57 @@
                             }
 
                             switchType(invoiceType.options[invoiceType.selectedIndex].value, ev);
+                        }
+                    } else {
+                        var invoiceTypeValue = invoiceType[0].value;
+                        invoiceType.forEach(function (radio) {
+                            if (radio.checked) {
+                                invoiceTypeValue = radio.value;
+                            }
+                        })
+                        console.log('RADIO > invoiceTypeValue', invoiceTypeValue);
+                        // Check condition for display fields based on country and invoice type selected
+                        if ('' === invoiceTypeValue) {
+                            invoiceTypeField.style.display = 'block';
+                        } else {
+                            invoiceTypeField.style.display = 'block';
+
+                            if ('private' === invoiceTypeValue) {
+                                if (taxCodeField) {
+                                    taxCodeField.style.display = 'block';
+                                }
+                                if (type === 'load' || taxCode.value === 'XXXXXX00L00L000X') {
+                                    taxCode.value = '';
+                                }
+
+                            } else if ('company' === invoiceTypeValue ||
+                                       'freelance' === invoiceTypeValue
+                            ) {
+                                // Display and reset value
+                                if (vat) {
+                                    vatField.style.display = 'block';
+                                    if ('load' !== ev.type) {
+                                        vat.value = '';
+                                    }
+                                }
+                                // Display Only IT
+                                if ('IT' === country.value) {
+                                    if (sdi) {
+                                        sdiField.style.display = 'block';
+                                        if ('load' !== ev.type) {
+                                            sdi.value = '';
+                                        }
+                                    }
+                                }
+                                if (taxCode) {
+                                    taxCodeField.style.display = 'block';
+                                    if ('load' !== ev.type) {
+                                        taxCode.value = '';
+                                    }
+                                }
+                            }
+
+                            switchType(invoiceTypeValue, ev);
                         }
                     }
                     break;
@@ -840,6 +1096,123 @@
         // Set required fields
         setRequired();
 
+        /**
+         * Vies check via ajax
+         */
+        function viesCheckActions()
+        {
+            $('#billing_vat_number, #billing_tax_code, #billing_choice_type, #billing_invoice_type').change(function () {
+                var valid = $('#billing_vat_number_field label .valid_vies');
+                if (valid.length !== 0) {
+                    valid.remove();
+                }
+
+                $('body').trigger('update_checkout');
+            });
+
+            $('#billing_vat_number, #billing_tax_code, #billing_choice_type, #billing_invoice_type').blur(function () {
+                var valid = $('#billing_vat_number_field label .valid_vies');
+                if (valid.length !== 0) {
+                    valid.remove();
+                }
+
+                $('body').trigger('update_checkout');
+            });
+
+            $(document).ajaxComplete(function (event, xhr, settings) {
+                var vatField = $('#billing_vat_number_field label');
+
+                var viesTax = $('.order-total .vies_tax');
+                var viesNotValid = $('.order-total .not_valid');
+
+                var notValid = $('#billing_vat_number_field label .not_valid_vies');
+                if (notValid.length !== 0) {
+                    notValid.remove();
+                }
+
+                var valid = $('#billing_vat_number_field label .valid_vies');
+                if (valid.length !== 0) {
+                    valid.remove();
+                }
+
+                if (viesTax.length !== 0 && viesNotValid.length === 0) {
+                    if (vatField.length !== 0) {
+                        vatField.append(' <small style="color:green;" class="valid_vies">' + wc_el_inv_invoice.vies_valid_label + '</small>');
+                    }
+                } else if (viesTax.length === 0 && viesNotValid.length !== 0) {
+                    if (vatField.length !== 0) {
+                        vatField.append(' <small style="color:red;" class="not_valid_vies">' + wc_el_inv_invoice.vies_not_valid_label + '</small>');
+                    }
+                }
+            });
+        }
+
+        /**
+         * CF check
+         */
+        function cfCheck()
+        {
+            var name = document.getElementById('billing_first_name');
+            var lastName = document.getElementById('billing_last_name');
+            var taxCode = document.getElementById('billing_tax_code');
+            var invoiceType = document.getElementById('billing_invoice_type');
+            var checkCodeFinal = false;
+            var computeInverse = {};
+
+            // Reset on change name and last name
+            $(name).on('change', function () {
+                taxCode.value = ''
+            });
+            $(lastName).on('change', function () {
+                taxCode.value = ''
+            });
+
+            // Tax code change
+            $(taxCode).on('change', function () {
+                var checkCode = CodiceFiscale.check(this.value.toUpperCase());
+
+                if ('private' === invoiceType.options[invoiceType.selectedIndex].value) {
+                    // Final check
+                    if (this.value.length <= 16 && true === checkCode) {
+                        computeInverse = CodiceFiscale.computeInverse(this.value.toUpperCase());
+                        var args = {
+                            name: document.getElementById('billing_first_name').value,
+                            surname: document.getElementById('billing_last_name').value,
+                            gender: computeInverse.gender,
+                            birthday: computeInverse.birthday,
+                            birthplace: computeInverse.birthplace
+                        };
+                        var cfDataFinal = new CodiceFiscale(args);
+                        console.log('CodiceFiscale di ' + args.name + ' ' + args.surname, cfDataFinal);
+                        checkCodeFinal = (0 === cfDataFinal.code.indexOf(computeInverse.surname + computeInverse.name));
+                    } else {
+                        checkCodeFinal = false;
+                    }
+                    console.log('Check CF:', checkCodeFinal);
+                    if (!checkCodeFinal) {
+                        setTimeout(function () {
+                            var cfMessage = taxCode.nextElementSibling;
+                            if (cfMessage) {
+                                cfMessage.remove();
+                            }
+
+                            taxCode.value = '';
+                            taxCode.insertAdjacentHTML('afterend',
+                                "<p class='no-valid-cf'><small>(*) " + wc_el_inv_invoice.invalid_tax_code + "</small></p>"
+                            );
+                        }, 200);
+                        return false;
+                    } else {
+                        var cfMessage = taxCode.nextElementSibling;
+                        if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
+                            cfMessage.remove();
+                        }
+                        return true;
+                    }
+                }
+            })
+        }
+
         // Load listener
         window.addEventListener('load', function (ev) {
 
@@ -847,6 +1220,10 @@
             var invoiceType = document.getElementById('billing_invoice_type');
             var country = document.getElementById('billing_country');
             var taxCode = document.getElementById('billing_tax_code');
+
+            if (!invoiceType) {
+                invoiceType = document.querySelectorAll('#billing_invoice_type_field.form-radio_fields input[type=radio]');
+            }
 
             if (!invoiceType) {
                 return false;
@@ -870,22 +1247,61 @@
             }
 
             // Required and in not UE country
-            if (country &&
-                'IT' === country.value &&
-                -1 !== wc_el_inv_invoice.eu_vat_country.indexOf(wc_el_inv_invoice.country)
-            ) {
-                switchType(invoiceType.options[invoiceType.selectedIndex].value, ev);
+            if ('SELECT' === invoiceType.tagName) {
+                if (country &&
+                    'IT' === country.value &&
+                    -1 !== wc_el_inv_invoice.eu_vat_country.indexOf(wc_el_inv_invoice.country)
+                ) {
+                    if (invoiceType.tagName.toLowerCase() === 'select') {
+                        switchType(invoiceType.options[invoiceType.selectedIndex].value, ev);
+                    } else if (invoiceType.tagName.toLowerCase() === 'input') {
+                        switchType(invoiceType.value, ev);
+                    }
+                } else {
+                    if (invoiceType.tagName.toLowerCase() === 'select') {
+                        switchTypeNoIT(invoiceType.options[invoiceType.selectedIndex].value, ev);
+                    } else if (invoiceType.tagName.toLowerCase() === 'input') {
+                        switchTypeNoIT(invoiceType.value, ev);
+                    }
+                }
+
+                // Switch country
+                if (country) {
+                    switchCountry(country.value, invoiceType.value, ev);
+                }
+
             } else {
-                switchTypeNoIT(invoiceType.options[invoiceType.selectedIndex].value, ev)
+                if (country &&
+                    'IT' === country.value &&
+                    -1 !== wc_el_inv_invoice.eu_vat_country.indexOf(wc_el_inv_invoice.country)
+                ) {
+                    switchType(invoiceType[0].value, ev);
+                } else {
+                    switchTypeNoIT(invoiceType[0].value, ev);
+                }
+
+                // Switch country
+                if (country) {
+                    switchCountry(country.value, invoiceType[0].value, ev);
+                }
             }
 
-            // Switch country
-            if (country) {
-                switchCountry(country.value, invoiceType.value, ev);
-            }
             choiceType(ev);
             initSelect2();
             cloneValueVat();
+            viesCheckActions();
+
+            // By activating the control of the Fiscal Code only for the "Private" customer type, the value
+            // of the fiscal code will be validated through a correspondence
+            // between the Fiscal Code and the Name and Surname fields
+            if (country &&
+                'IT' === country.value &&
+                taxCode &&
+                'on' === wc_el_inv_invoice.active_js_cf_check
+            ) {
+                cfCheck();
+                taxCode.dispatchEvent(new Event('change'));
+            }
         })
 
     }(jQuery, window.wc_el_inv_invoice)

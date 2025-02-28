@@ -2,6 +2,11 @@
  * Front Style
  */
 /* Icons menu */
+#wp-admin-bar-wc_el_inv_options {
+  margin:        7px 5px !important;
+  border-radius: 5px;
+}
+
 #wp-admin-bar-wc_el_inv_options > a.ab-item:before {
   background-image:    url('../images/invoice.svg') !important;
   background-position: center center;
@@ -9,9 +14,27 @@
   background-size:     100%;
   content:             '';
   position:            relative;
-  width:               30px;
-  height:              24px;
-  line-height:         24px;
+  width:               22px;
+  height:              16px;
+  line-height:         17px;
+}
+
+#wpadminbar .quicklinks ul li#wp-admin-bar-wc_el_inv_options > a.ab-item {
+  display:        flex;
+  align-items:    center;
+  flex-direction: row;
+  margin-top:     0;
+  padding:        0px 5px;
+  height:         18px;
+  line-height:    17px;
+  border-radius:  5px;
+  font-size:      13px;
+}
+
+#wp-admin-bar-wc_el_inv_options.development > a.ab-item,
+#wp-admin-bar-wc_el_inv_options.development {
+  background: #d9920f !important;
+  color:      #fff !important;
 }
 
 #wp-admin-bar-wc_el_inv_options.active > a.ab-item,
@@ -26,12 +49,16 @@
   color:      #fff !important;
 }
 
+.pms-billing-details .chosen-container,
 #billing_choice_type_field select#billing_choice_type + .select2-container,
 #billing_invoice_type_field select#billing_invoice_type + .select2-container {
   width: 100% !important;
 }
 
 /* Input */
+input#pms_sdi_type,
+input#pms_vat_number,
+input#pms_tax_code,
 input#billing_sdi_type,
 input#billing_vat_number,
 input#billing_tax_code {
@@ -40,4 +67,42 @@ input#billing_tax_code {
 
 #billing_tax_code_field .no-valid-cf {
   color: #dc3232 !important;
+}
+
+/* No sent count */
+.no_sent_count {
+  display:          inline-block !important;
+  box-sizing:       border-box !important;
+  margin:           1px 0 -1px 2px !important;
+  padding:          0 5px !important;
+  min-width:        18px !important;
+  height:           18px !important;
+  border-radius:    9px !important;
+  background-color: #dc3232 !important;
+  color:            #fff !important;
+  font-size:        11px !important;
+  line-height:      1.6 !important;
+  text-align:       center !important;
+}
+
+/* pop redio fields variation */
+[class*="wp_pop-"].form-radio_fields .woocommerce-input-wrapper {
+  display:         flex;
+  align-items:     center;
+  justify-content: flex-start;
+}
+
+[class*="wp_pop-"].form-radio_fields.wc_el_inv-invoice-field .woocommerce-input-wrapper {
+  flex-wrap: wrap;
+}
+
+[class*="wp_pop-"].form-radio_fields.wc_el_inv-invoice-field .woocommerce-input-wrapper .description {
+  display:   none !important;
+  flex:      1 0 100%;
+  width:     100%;
+  max-width: 100%;
+}
+
+[class*="wp_pop-"].form-radio_fields .woocommerce-input-wrapper label {
+  margin-right: 15px
 }

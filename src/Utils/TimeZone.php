@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,7 +25,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Utils;
+namespace WcElectronInvoice\Utils;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.

@@ -1,66 +1,128 @@
-# POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)
+# POP – Electronic Invoices & Legal Documents Generator for eCommerce (ex-WooPop)
 * **Contributors:** popdev, Picaland, mirkolofio
-* **Tags:** fatturazione elettronica, fattura pdf, fattura elettronica, fattura xml
+* **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing
 * **Requires at least:** 4.6
 * **Tested up to:** 6.7
-* **Stable tag:** 3.3.4
+* **Stable tag:** 6.0.0
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
 
-Con il plugin POP generi la fattura elettronica in formato XML direttamente da WooCommerce, pronta per il tuo commercialista o per il tuo gestionale.
+POP automatically configures your e-commerce to comply with European tax regulations. Your e-commerce can generate electronic invoices in XML format and, thanks to our APIs, automatically transmit them to your accounting software and tax authorities.
 
 ## Description
+POP is the ideal API plugin to manage electronic invoicing directly from your WooCommerce and WordPress e-commerce.
+With POP, you can automatically generate electronic invoices in XML format, ready to be sent to the tax authorities, your accountant, or integrated with external accounting and automation services.
+Designed to simplify the tax management process for your e-commerce, POP supports sales worldwide, ensuring full compliance with European regulations.
 
-Con il plugin POP generi la fattura elettronica in formato XML direttamente dal tuo WooCommerce, pronta per il tuo commercialista o per il tuo account su Fatture in Cloud o Aruba Premium.
+### What can POP do for you? 
+Features available in the free version of POP:
 
-### Cosa mi permette di fare POP?:
-* Genera gli XML dai tuoi ordini fatti con Woocommerce (fino a 5 nella versione gratuita), l’unico formato essenziale per essere in regola con la fatturazione elettronica;
-* Gestisci le fatture elettroniche per clienti in Italia, intra ed extra EU;
-* Rendi l’invio al 100% automatico da Woocommerce al tuo account su Fatture in Cloud tramite <a href="https://wp-pop.com/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">l’add-on per fatture in cloud</a>;
-* Se hai un account Aruba Premium puoi automatizzare l’invio tramite <a href="https://wp-pop.com/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">l’addon per Aruba Premium</a>;
-* Scegli tu se unificare o mantenere le numerazioni separate tra le fatture di Woocommerce e quelle del tuo gestionale di fatturazione (come Fatture in Cloud);
-* Mostra i campi per selezionare il tipo di cliente, P.IVA, Codice Fiscale, Codice Univoco o Email PEC sul tuo sito.
+### Electronic Invoicing
+* Automatic generation of electronic invoices in XML and PDF format for all received orders
+* Up to 20 fiscal documents per month included in the free plan
+* Manual download of invoices in PDF or XML format
+* Saving of XML files in a local folder on your site
+* Customization of PDF templates with logo and footer text
 
-### VERSIONE PREMIUM E ADD-ON:
-* <a href="https://wp-pop.com/woopop-acquista-ora/?ref=1&wp_free_plugin">POP Premium</a>
-* <a href="https://wp-pop.com/woocommerce-fattureincloud-plugin/?ref=1&wp_free_plugin">Fatture in Cloud Plugin</a>
-* <a href="https://wp-pop.com/woocommerce-fatture-aruba-plugin//?ref=1&wp_free_plugin">Fatture Aruba Premium Plugin</a> (solo per account <a href="https://business.aruba.it/fatturazione-elettronica/account-premium.aspx">Aruba Premium</a> o con delega)
+### Tax Management
+* Support for tax management of customers in the European Union, and non-EU countries
+* Configuration of tax regimes and VAT treatments
+* Regulatory references for exempt transactions
 
-### OPZIONI FATTURA:
-* Prefisso per il numero di fattura.
-* Numero di zeri da inserire nel numero di fattura
-* Numeratore automatico progressivo fattura
-* Suffisso fattura
-* Abilita/disabilita il campo PEC/Codice Univoco (solo per Azienda e Persona Fisica titolare di P.IVA)
-* Abilita/disabilita il Codice fiscale (solo per Azienda e Persona Fisica titolare di P.IVA)
-* Attiva l'invio della fattura PDF via mail ad ordine completato
-* Visualizzazione fattura in HTML
+### Verification and Data Control
+* Automatic verification of Tax Code and VAT number through the European VIES system
+* Custom configuration of invoicing fields: VAT number, Tax Code, Unique Code, and more
 
-#### Codici Metodi di pagamento supportati per la fattura:
+### Document Numbering and Configuration
+* Customized numbering of invoices with prefix, suffix, and annual progressive reset
+* Setting the progressive number for invoices, credit notes, and receipts
+* Automatic deactivation of document generation with a zero total
+* Exclusion of products with a zero total from invoices
 
-* MP01 (Contanti) - payment method: default
-* MP05 (Bonifico) - payment method: bacs
-* MP02 (Assegno) - payment method: cheque
-* MP08 (Carte di pagamento) - payment method: paypal, ppec_paypal, ppcp-gateway, stripe, xpay, soisy, igfs
-* MP19 (SEPA Direct Debit) - payment method: stripe_sepa
+### Management and Reporting
+* Filters for managing invoices by date, document type, and order status (completed, processing, refunded)
+* Search invoices by order number or invoice number
+* Full integration with WooCommerce
+* No installation limits or integration restrictions with other CMS and management systems
 
-### FUNZIONALITÀ PREVISTE NELLA VERSIONE PREMIUM
-1. Scaricare le fatture in formato XML senza alcun limite.
-2. Generare la fattura elettronica nella sezione "Fatture XML" e in ogni singolo ordine.
-3. Scaricare le fatture sul tuo computer singolarmente o in formato .zip
-4. Attivare il controllo VIES per i clienti dell'Unione Europea (non Italiani).
-5. Inviare le fatture allo SDI direttamente da WooCommerce tramite add-on per Fatture in cloud
+### POP API and Integrations
+With the new release, the integrations of POP previously available as add-ons are now directly included in the core of the plugin. Full integrations with the most widely used accounting software are available within the "Pro" plan (to be selected during account configuration). Thanks to these integrations, you can automate the entire electronic invoicing process, greatly simplifying the tax management of your e-commerce.
 
-### TESTED UP TO/TESTATO FINO ALLE VERSIONI:
-* WooCommerce v. 9.x.x
+### Invoice Options
+With POP, you can customize invoice management by handling:
+
+* Invoice prefix and suffix
+* Automatic progressive numbering
+* Custom fields for Unique Code, Tax Code, and more
+* Automatic sending of PDF invoices via email upon order completion
+* Invoice display in HTML format
+
+### Supported Payment Methods
+POP supports several payment methods
+
+* Cash
+* Bank Transfer
+* Check
+* Payment Cards
+* SEPA Direct Debit
+
+### Discover what you can do with POP premium plans:
+
+Growth Plan – For growing e-commerce
+* Generation of Credit Notes: Easily create and manage credit notes in XML or PDF format.
+* XML saving on a remote FTP server: Automatically archive invoices on an external server for safer management.
+* Bulk download of XML documents (ZIP): Quickly download multiple documents in a single compressed file.
+
+Pro Plan – For companies with high volumes
+* Management of reverse charge: Automate reverse charge operations in compliance with European regulations.
+* Integrations with accounting software: Automatically send invoices directly from your e-commerce to your accounting software.
+
+Enterprise Plan – For software houses and large companies
+* Custom solutions and dedicated support for companies with high volumes and specific compliance requirements.
+* Advanced features tailored for medium and large enterprises, with options for custom configurations and priority support.
+
+### Compatibility
+POP is compatible with the latest versions of WordPress and WooCommerce:
+* WooCommerce: up to version 8.x.x
+* PHP: 5.6 or higher
+* WordPress: 4.6 or higher
+
+We recommend using WordPress 6.x.x and WooCommerce 7.x.x for optimal performance.
+We understand how frustrating it can be to navigate complex tax regulations, cumbersome tools, and the fear of making costly mistakes. We've been there too. It is precisely from these daily challenges that POP was born: a practical solution to real problems.
+We didn't want just another software. We wanted a simple, immediate, and truly useful solution. A way to automate tax management, reduce time wastage, and make room for the growth of your business, without the burden of bureaucracy.
+POP is born from direct experience. It is designed to be clear, reliable, and perfectly integrated into your daily workflow.
+
+<i>We can’t make compliance sexy, only easier.</i>
+
+### Contributions
+"POP – European electronic invoicing for e-commerce (ex-WooPop)" is open source software.
+Contribute to its development to continuously improve the plugin!
+
+## F.A.Q.
+### Is the POP plugin free?
+Yes, POP offers a free version which includes 20 API credits per month. One API credit allows you to generate a fiscal document. To have more credits available and access advanced features, it is necessary to activate a paid plan.
+
+### Can I automatically send invoices to tax authorities?
+Yes, with the Pro plan you can integrate POP with the tax authorities systems, automating the sending of electronic invoices directly from your e-commerce.
+
+### Is it possible to customize invoices generated with POP?
+Certainly! You can customize the PDF invoice template by adding your company logo and custom footer text. Furthermore, it is possible to configure invoice prefix, suffix, and progressive numbering.
+
+### Does POP support invoicing for foreign customers?
+Yes, POP is designed to support tax management for customers within the European Union as well as worldwide sales, in compliance with current regulations.
+
+### Is it possible to generate Credit Notes with POP?
+Yes, starting from the Growth plan, you can generate and manage Credit Notes in XML or PDF format directly from the plugin.
+
+### Does the plugin offer customer support?
+Yes. For support requests, you can contact us directly via the support link in the plugin or open a ticket from our official website.
 
 ## Installation
+This section describes how to install and run the plugin.
 
-Questa sezione descrive come installare il plugin e farlo funzionare.
-
-1. Carica la cartella 'woopop-electronic-invoice-free' nella directory /wp-content/plugins/ 
-2. Attiva **POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop)** dalla pagina ‘Plugins’ di WordPress.
+1. Upload the 'woopop-electronic-invoice-free' folder to the /wp-content/plugins/ directory.
+2. Activate <strong>POP – European electronic invoicing for e-commerce (ex-WooPop)</strong> from the WordPress 'Plugins' page.
 
 ## Requirements
 
@@ -68,17 +130,21 @@ Questa sezione descrive come installare il plugin e farlo funzionare.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.0.0 - 27/02/2025 = 
+* Starting from this version, the Pro version has been fully integrated into the core plugin.
+This means a single, more powerful solution with all features included by default.
+
 = 3.3.4 - 23/01/2025 =
-Add: POP customer notifications
+* Add: POP customer notifications
 
 = 3.3.3 - 28/10/2024 =
-Fix: string localization
+* Fix: string localization
 
 = 3.3.2 - 11/10/2024 =
-Update version
+* Update version
 
 = 3.3.1 - 18/11/2023 =
-Fix: toggleBillingCompany (receipt and reset event)
+* Fix: toggleBillingCompany (receipt and reset event)
 
 = 3.3.0 - 17/10/2023 =
 * Add: XML tag ScontoMaggiorazione for discount

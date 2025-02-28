@@ -4,67 +4,70 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit32f530b5bc3fc4829e0f1e025482b3fa
+class ComposerStaticInitc2cb910492535f46de387c604c050ec5
 {
+    public static $files = array (
+        '7b11c4dc42b3b3023073cb14e519683c' => __DIR__ . '/..' . '/ralouphie/getallheaders/src/getallheaders.php',
+        '6e3fae29631ef280660b3cdad06f25a8' => __DIR__ . '/..' . '/symfony/deprecation-contracts/function.php',
+        '37a3dc5111fe8f707ab4c132ef1dbc62' => __DIR__ . '/..' . '/guzzlehttp/guzzle/src/functions_include.php',
+    );
+
     public static $prefixLengthsPsr4 = array (
         'W' => 
         array (
-            'WcElectronInvoiceFree\\' => 22,
+            'WcElectronInvoice\\' => 18,
         ),
-        'S' => 
+        'P' => 
         array (
-            'Svg\\' => 4,
-            'Sabberworm\\CSS\\' => 15,
+            'Psr\\Http\\Message\\' => 17,
+            'Psr\\Http\\Client\\' => 16,
         ),
-        'F' => 
+        'G' => 
         array (
-            'FontLib\\' => 8,
-        ),
-        'D' => 
-        array (
-            'Dompdf\\' => 7,
+            'GuzzleHttp\\Psr7\\' => 16,
+            'GuzzleHttp\\Promise\\' => 19,
+            'GuzzleHttp\\' => 11,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WcElectronInvoiceFree\\' => 
+        'WcElectronInvoice\\' => 
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
-        'Svg\\' => 
+        'Psr\\Http\\Message\\' => 
         array (
-            0 => __DIR__ . '/..' . '/phenx/php-svg-lib/src/Svg',
+            0 => __DIR__ . '/..' . '/psr/http-factory/src',
+            1 => __DIR__ . '/..' . '/psr/http-message/src',
         ),
-        'Sabberworm\\CSS\\' => 
+        'Psr\\Http\\Client\\' => 
         array (
-            0 => __DIR__ . '/..' . '/sabberworm/php-css-parser/src',
+            0 => __DIR__ . '/..' . '/psr/http-client/src',
         ),
-        'FontLib\\' => 
+        'GuzzleHttp\\Psr7\\' => 
         array (
-            0 => __DIR__ . '/..' . '/phenx/php-font-lib/src/FontLib',
+            0 => __DIR__ . '/..' . '/guzzlehttp/psr7/src',
         ),
-        'Dompdf\\' => 
+        'GuzzleHttp\\Promise\\' => 
         array (
-            0 => __DIR__ . '/..' . '/dompdf/dompdf/src',
+            0 => __DIR__ . '/..' . '/guzzlehttp/promises/src',
+        ),
+        'GuzzleHttp\\' => 
+        array (
+            0 => __DIR__ . '/..' . '/guzzlehttp/guzzle/src',
         ),
     );
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
-        'Dompdf\\Cpdf' => __DIR__ . '/..' . '/dompdf/dompdf/lib/Cpdf.php',
-        'HTML5_Data' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/Data.php',
-        'HTML5_InputStream' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/InputStream.php',
-        'HTML5_Parser' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/Parser.php',
-        'HTML5_Tokenizer' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/Tokenizer.php',
-        'HTML5_TreeBuilder' => __DIR__ . '/..' . '/dompdf/dompdf/lib/html5lib/TreeBuilder.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit32f530b5bc3fc4829e0f1e025482b3fa::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit32f530b5bc3fc4829e0f1e025482b3fa::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit32f530b5bc3fc4829e0f1e025482b3fa::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitc2cb910492535f46de387c604c050ec5::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitc2cb910492535f46de387c604c050ec5::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitc2cb910492535f46de387c604c050ec5::$classMap;
 
         }, null, ClassLoader::class);
     }

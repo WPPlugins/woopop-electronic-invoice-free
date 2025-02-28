@@ -3,12 +3,12 @@
  * GeneralFields.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\WooCommerce\Fields
+ * @package    WcElectronInvoice\WooCommerce\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,7 +25,10 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\WooCommerce\Fields;
+namespace WcElectronInvoice\WooCommerce\Fields;
+
+use WcElectronInvoice\Utils\Countries;
+use function WcElectronInvoice\Functions\isWooCommerceActive;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -77,13 +80,31 @@ class GeneralFields
     }
 
     /**
+     * Redirect to general tab
+     *
+     * necessary to check the fields
+     */
+    public function wcGeneralRedirect()
+    {
+        if (is_admin()) {
+            $tab  = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
+            $page = \WcElectronInvoice\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
+
+            if ('wc-settings' === $page && false === $tab) {
+                wp_redirect(admin_url('admin.php/?page=wc-settings&tab=general'));
+                die();
+            }
+        }
+    }
+
+    /**
      * Get EU countries
      *
      * @return string[]
      */
     public static function getEuCountries()
     {
-        $countries = new \WC_Countries();
+        $countries = new Countries();
 
         return $countries->get_european_union_countries();
     }
@@ -155,10 +176,10 @@ class GeneralFields
             return '';
         }
 
+        $companyName = get_option(self::$optionPrefix . 'general_store_company_name');
+
         return apply_filters('wc_el_inv-general_store_company_name',
-            \WcElectronInvoiceFree\Functions\stripTags(
-                get_option(self::$optionPrefix . 'general_store_company_name')
-            )
+            \WcElectronInvoice\Functions\stripTags($companyName)
         ) ?: '';
     }
 
@@ -297,15 +318,24 @@ class GeneralFields
      */
     public static function getGeneralInvoiceOptionCountryState()
     {
-        $country = get_option('woocommerce_default_country');
-        $country = explode(':', $country);
+        $shopCountryDefault = 'IT';
+        if (isWooCommerceActive()) {
+            $country     = get_option('woocommerce_default_country');
+            $country     = explode(':', $country);
+            $shopCountry = $country[0];
+        } else {
+            $shopCountry = $shopCountryDefault;
+        }
 
-        if (! in_array($country[0], self::getEuCountries())) {
+        // Configurazion store country
+        $shopCountry = get_option(self::$optionPrefix . 'general_store_country', $shopCountry);
+
+        if (! in_array($shopCountry, self::getEuCountries())) {
             return '';
         }
 
         return apply_filters('wc_el_inv-woocommerce_store_country_state',
-            $country[0]
+            $shopCountry
         ) ?: '';
     }
 
@@ -342,7 +372,7 @@ class GeneralFields
         $city = get_option('woocommerce_store_city');
 
         return apply_filters('wc_el_inv-woocommerce_store_city',
-            $city
+            \WcElectronInvoice\Functions\stripTags($city)
         ) ?: '';
     }
 
@@ -390,7 +420,7 @@ class GeneralFields
         $address = get_option('woocommerce_store_address');
 
         return apply_filters('wc_el_inv-woocommerce_store_address',
-            $address
+            \WcElectronInvoice\Functions\stripTags($address)
         ) ?: '';
     }
 
@@ -403,8 +433,14 @@ class GeneralFields
      */
     public static function getGeneralInvoiceTransmitterOptionVatNumber()
     {
+        $default = null;
+
+        if (class_exists('WooPoPToFattureAruba\Plugin')) {
+            $default = "01879020517";
+        }
+
         return apply_filters('wc_el_inv-general_store_vat_number_transmitter',
-            get_option(self::$optionPrefix . 'general_store_vat_number_transmitter') ?? null
+            get_option(self::$optionPrefix . 'general_store_vat_number_transmitter') ?? $default
         ) ?: '';
     }
 
@@ -417,8 +453,14 @@ class GeneralFields
      */
     public static function getGeneralInvoiceTransmitterOptionPhone()
     {
+        $default = null;
+
+        if (class_exists('WooPoPToFattureAruba\Plugin')) {
+            $default = "05750505";
+        }
+
         return apply_filters('wc_el_inv-general_store_phone_transmitter',
-            get_option(self::$optionPrefix . 'general_store_phone_transmitter') ?? null
+            get_option(self::$optionPrefix . 'general_store_phone_transmitter') ?? $default
         ) ?: '';
     }
 
@@ -431,8 +473,14 @@ class GeneralFields
      */
     public static function getGeneralInvoiceTransmitterOptionEmail()
     {
+        $default = null;
+
+        if (class_exists('WooPoPToFattureAruba\Plugin')) {
+            $default = "info@arubapec.it";
+        }
+
         return apply_filters('wc_el_inv-general_store_email_transmitter',
-            get_option(self::$optionPrefix . 'general_store_email_transmitter') ?? null
+            get_option(self::$optionPrefix . 'general_store_email_transmitter') ?? $default
         ) ?: '';
     }
 
@@ -453,7 +501,7 @@ class GeneralFields
             return '';
         }
 
-        return \WcElectronInvoiceFree\Functions\sanitize($value);
+        return \WcElectronInvoice\Functions\sanitize($value);
     }
 
     /**
@@ -468,14 +516,14 @@ class GeneralFields
         }
 
         // @codingStandardsIgnoreLine
-        $vatCode = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $vatCode = \WcElectronInvoice\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_vat_number',
             FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
-        $page = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
-        $tab  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
+        $page = \WcElectronInvoice\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
+        $tab  = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
 
         if ('wc-settings' !== $page ||
             ($tab && ('wc-settings' === $page && 'general' !== $tab))
@@ -484,36 +532,36 @@ class GeneralFields
         }
 
         // @codingStandardsIgnoreLine
-        $name = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $name = \WcElectronInvoice\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_your_name',
             FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
-        $surname = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $surname = \WcElectronInvoice\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_your_surname',
             FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
-        $company = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $company = \WcElectronInvoice\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_company_name',
             FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
-        $phone = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $phone = \WcElectronInvoice\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_phone',
             FILTER_UNSAFE_RAW
         );
 
         // @codingStandardsIgnoreLine
-        $email = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $email = \WcElectronInvoice\Functions\filterInput($_POST,
             self::$optionPrefix . 'general_store_email',
             FILTER_VALIDATE_EMAIL
         );
 
-        $country = \WcElectronInvoiceFree\Functions\filterInput($_POST,
+        $country = \WcElectronInvoice\Functions\filterInput($_POST,
             'woocommerce_default_country',
             FILTER_UNSAFE_RAW
         );
@@ -522,13 +570,15 @@ class GeneralFields
 
         if (empty($vatCode) || strlen($vatCode) < 8) { ?>
             <div class="notice error is-dismissible">
-                <p><?php esc_html_e('Please enter your valid VAT number', WC_EL_INV_FREE_TEXTDOMAIN); ?></p>
+                <p><?php esc_html_e('Please enter your valid VAT number', WC_EL_INV_TEXTDOMAIN); ?></p>
             </div>
         <?php } elseif (! empty($country) && ! empty($country[0]) && ! preg_match($this->regexVAT,
                 $country[0] . $vatCode)) { ?>
             <div class="notice error is-dismissible">
-                <p><?php echo sprintf(__('VAT number %1$s is not correct', WC_EL_INV_FREE_TEXTDOMAIN),
-                        "<strong>{$country[0]}-{$vatCode}</strong>"
+                <p><?php
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    echo sprintf(__('VAT number %1$s is not correct', WC_EL_INV_TEXTDOMAIN),
+                        esc_attr("<strong>{$country[0]}-{$vatCode}</strong>")
                     ); ?>
                 </p>
             </div>
@@ -538,32 +588,32 @@ class GeneralFields
 
             <?php if (! $name && ! $surname) { ?>
                 <div class="notice error is-dismissible">
-                    <p><?php esc_html_e('Please enter your Company Name', WC_EL_INV_FREE_TEXTDOMAIN); ?></p>
+                    <p><?php esc_html_e('Please enter your company name', WC_EL_INV_TEXTDOMAIN); ?></p>
                 </div>
             <?php } ?>
 
             <?php if (! $name) { ?>
                 <div class="notice error is-dismissible">
-                    <p><?php esc_html_e('Please enter your Name', WC_EL_INV_FREE_TEXTDOMAIN); ?></p>
+                    <p><?php esc_html_e('Please enter your name', WC_EL_INV_TEXTDOMAIN); ?></p>
                 </div>
             <?php }
 
             if (! $surname) { ?>
                 <div class="notice error is-dismissible">
-                    <p><?php esc_html_e('Please enter your Surname', WC_EL_INV_FREE_TEXTDOMAIN); ?></p>
+                    <p><?php esc_html_e('Please enter your surname', WC_EL_INV_TEXTDOMAIN); ?></p>
                 </div>
             <?php }
         }
 
         if (! $email) { ?>
             <div class="notice error is-dismissible">
-                <p><?php esc_html_e('Please enter your Email address', WC_EL_INV_FREE_TEXTDOMAIN); ?></p>
+                <p><?php esc_html_e('Please enter your email address', WC_EL_INV_TEXTDOMAIN); ?></p>
             </div>
         <?php }
 
         if (! $phone) { ?>
             <div class="notice error is-dismissible">
-                <p><?php esc_html_e('Please enter your Phone number', WC_EL_INV_FREE_TEXTDOMAIN); ?></p>
+                <p><?php esc_html_e('Please enter your phone number', WC_EL_INV_TEXTDOMAIN); ?></p>
             </div>
         <?php }
     }

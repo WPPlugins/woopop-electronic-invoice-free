@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,16 +25,19 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Functions;
+namespace WcElectronInvoice\Functions;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
-use WcElectronInvoiceFree\Sanitize\Arrays;
-use WcElectronInvoiceFree\Sanitize\Text;
-use WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields;
+use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\Integrations;
+use WcElectronInvoice\Providers\OrderQuery;
+use WcElectronInvoice\Sanitize\Arrays;
+use WcElectronInvoice\Sanitize\Text;
+use WcElectronInvoice\WooCommerce\Fields\GeneralFields;
+use WcElectronInvoice\Xml\CreateXml;
 
 /**
  * Filter Input
@@ -58,7 +61,19 @@ function filterInput($data, $key, $filter = FILTER_DEFAULT, $options = array())
         $filter = FILTER_UNSAFE_RAW;
     }
 
-    return isset($data[$key]) ? filter_var($data[$key], $filter, $options) : false;
+    if (isset($data[$key])) {
+        // If the value is an array, filter recursively
+        if (is_array($data[$key])) {
+            return array_map(function ($value) use ($filter, $options) {
+                return filter_var($value, $filter, $options);
+            }, $data[$key]);
+        }
+
+        // Filter single value
+        return filter_var($data[$key], $filter, $options);
+    }
+
+    return false;
 }
 
 /**
@@ -71,12 +86,13 @@ function filterInput($data, $key, $filter = FILTER_DEFAULT, $options = array())
  * @since 1.0.0
  *
  */
-function stripTags($string, $removeBreaks = false)
+function stripTags($string, $removeBreaks = false, $preserveDashes = false)
 {
     // Strip tags
     $string = strip_tags($string);
-    // Clean up things like &amp;
+    // UTF8 string conversion.
     $string = html_entity_decode($string, ENT_COMPAT, 'UTF-8');
+    $string = mb_convert_encoding($string, 'UTF-8', 'auto');
     // Replace Multiple spaces with single space
     $string = preg_replace('/ +/', ' ', $string);
     // Strip shortcode
@@ -88,14 +104,16 @@ function stripTags($string, $removeBreaks = false)
     // Strip scripts.
     $string = preg_replace('@<(script|style)[^>]*?>.*?</\\1>@si', '', $string);
     // Convert € symbol
-    $string = str_replace('€', '[EURO]', $string);
+    $string = str_replace('€', 'EUR', $string);
     // Convert & symbol
     $string = str_replace('&', 'E', $string);
     $string = str_replace('#', '[HASH-TAG]', $string);
     // Remove illegal charset
     $string = str_replace(array('<', '>', '"', "'", "`", "´", "“", "”", "’"), ' ', $string);
     // Convert dash
-    $string = str_replace(array('-', '–', '_'), ' ', $string);
+    if (! $preserveDashes && ! filter_var($string, FILTER_VALIDATE_EMAIL)) {
+        $string = str_replace(array('-', '–', '_'), ' ', $string);
+    }
     // Convert per cent
     $string = str_replace('%', '[PERCENT]', $string);
     // Convert accents
@@ -169,6 +187,8 @@ function stripTags($string, $removeBreaks = false)
     $string        = strtr($string, $unwantedArray);
     // Normalize string
     $string = preg_replace("/[^A-Za-z0-9.]]/u", ' ', $string);
+    // Remove emoji
+    $string = removeEmoji($string);
 
     // Remove breaks
     if ($removeBreaks) {
@@ -177,6 +197,50 @@ function stripTags($string, $removeBreaks = false)
     }
 
     return trim($string);
+}
+
+/**
+ * removeEmoji
+ *
+ * @param $string
+ *
+ * @return array|mixed|string|string[]|null
+ */
+function removeEmoji($string)
+{
+    // Match Enclosed Alphanumeric Supplement
+    $regexAlphanumeric = '/[\x{1F100}-\x{1F1FF}]/u';
+    $clearString       = preg_replace($regexAlphanumeric, '', $string);
+
+    // Match Miscellaneous Symbols and Pictographs
+    $regexSymbols = '/[\x{1F300}-\x{1F5FF}]/u';
+    $clearString  = preg_replace($regexSymbols, '', $clearString);
+
+    // Match Emoticons
+    $regexEmoticons = '/[\x{1F600}-\x{1F64F}]/u';
+    $clearString    = preg_replace($regexEmoticons, '', $clearString);
+
+    // Match Transport And Map Symbols
+    $regexTransport = '/[\x{1F680}-\x{1F6FF}]/u';
+    $clearString    = preg_replace($regexTransport, '', $clearString);
+
+    // Match Supplemental Symbols and Pictographs
+    $regexSupplemental = '/[\x{1F900}-\x{1F9FF}]/u';
+    $clearString       = preg_replace($regexSupplemental, '', $clearString);
+
+    // Match Miscellaneous Symbols
+    $regexMisc   = '/[\x{2600}-\x{26FF}]/u';
+    $clearString = preg_replace($regexMisc, '', $clearString);
+
+    // Match Dingbats
+    $regexDingbats = '/[\x{2700}-\x{27BF}]/u';
+    $clearString   = preg_replace($regexDingbats, '', $clearString);
+
+    if ('' !== $clearString && is_string($clearString)) {
+        $string = $clearString;
+    }
+
+    return $string;
 }
 
 /**
@@ -194,19 +258,19 @@ function sanitize($input)
         try {
             return Text::sanitize($input);
         } catch (\Exception $e) {
-            echo 'Input is not a string: ', $e->getMessage(), "\n";
+            echo esc_html__('Input is not a string: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage()) . "\n";
         };
     } elseif (is_int($input)) {
         try {
             return $input;
         } catch (\Exception $e) {
-            echo 'Input is not a int value: ', $e->getMessage(), "\n";
+            echo esc_html__('Input is not a int value: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage()) . "\n";
         };
     } elseif (is_array($input)) {
         try {
             return Arrays::sanitize($input);
         } catch (\Exception $e) {
-            echo 'Input is not a array: ', $e->getMessage(), "\n";
+            echo esc_html__('Input is not an array: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage()) . "\n";
         };
     } else {
         return false;
@@ -285,28 +349,6 @@ function sendJsonError($data = null, $status_code = null)
     sendJson($response, $status_code);
 }
 
-/**
- * Get Customers List
- *
- * @return array The customer list
- * @since 1.0.0
- *
- */
-function getCustomersList()
-{
-    $users    = get_users();
-    $userList = array();
-
-    if (! empty($users) && ! is_wp_error($users)) {
-        foreach ($users as $user) {
-            $role                      = ! empty($user->roles) && isset($user->roles[0]) ? ucfirst(" - {$user->roles[0]}") : '';
-            $userList[$user->data->ID] = "{$user->data->display_name}{$role}";
-        }
-    }
-
-    return $userList;
-}
-
 /**≤
  * Send a JSON response back to an Ajax request.
  *
@@ -339,52 +381,78 @@ function sendJson($response, $status_code = null)
 /**
  * Get Post Meta
  *
+ * !!>> WooCommerce provider <<!!
+ *
  * @param        $key
  * @param null   $default
  * @param int    $post
  * @param bool   $single
  * @param string $type
  *
- * @return mixed|null
+ * @return false|mixed|null
  */
-function getPostMeta($key, $default = null, $post = 0, $single = true, $type = 'order')
+function getPostMeta($key, $default = null, $post = 0, $single = true, $type = 'order', $provider = 'woocommerce')
 {
-    // Support for High-Performance Order Storage
-    if ('order' === $type && class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') &&
-        \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
-    ) {
-        // HPOS usage is enabled.
-        // Get the order.
-        $order = wc_get_order($post);
+    // Provider support
+    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($post, $provider);
+    if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order') ||
+        is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
 
-        if (! $order || is_wp_error($order)) {
-            return $default;
-        }
-
-        // Return the default value if meta data doesn't exists.
-        if (null !== $default) {
-            return $default;
-        }
-
-        // Retrieve the post meta.
-        return $order->get_meta($key, $single);
+        return $order->get_meta($key, $default);
     } else {
-        // Traditional CPT-based orders are in use.
-        // Get the post.
-        $post = get_post($post);
+        // Old method
 
-        if (! $post || is_wp_error($post)) {
-            return $default;
+        if ($provider === 'woocommerce' && isWooCommerceActive()) {
+            // WooCommerce Support for High-Performance Order Storage
+            if ('order' === $type &&
+                class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') &&
+                \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
+            ) {
+                // HPOS usage is enabled.
+                // Get the order.
+                $order = wc_get_order($post);
+
+                if (! $order || is_wp_error($order)) {
+                    return $default;
+                }
+
+                // Retrieve the post meta.
+                $metaValue = $order->get_meta($key, $single);
+
+                // Return the default value if meta value is empty
+                if (($single && '' === $metaValue || ! $single && empty($metaValue)) && null !== $default) {
+                    return $default;
+                }
+
+                return $metaValue;
+            } else {
+                // Traditional CPT-based orders are in use.
+                // Get the post.
+                $post = get_post($post);
+
+                if (! $post || is_wp_error($post)) {
+                    return $default;
+                }
+
+                // Return the default value if meta data doesn't exists.
+                if (! metadata_exists('post', $post->ID, $key) && null !== $default) {
+                    return $default;
+                }
+
+                // Retrieve the post meta.
+                $metaValue = get_post_meta($post->ID, $key, $single);
+
+                // Return the default value if meta value is empty
+                if (($single && '' === $metaValue || ! $single && empty($metaValue)) && null !== $default) {
+                    return $default;
+                }
+
+                return $metaValue;
+            }
         }
-
-        // Return the default value if meta data doesn't exists.
-        if (! metadata_exists('post', $post->ID, $key) && null !== $default) {
-            return $default;
-        }
-
-        // Retrieve the post meta.
-        return get_post_meta($post->ID, $key, $single);
     }
+
+    return false;
 }
 
 /**
@@ -397,7 +465,7 @@ function getPostMeta($key, $default = null, $post = 0, $single = true, $type = '
  */
 function getPostType($postID, $type = 'order')
 {
-    // Support for High-Performance Order Storage
+    // WooCommerce Support for High-Performance Order Storage
     if ('order' === $type && class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') &&
         \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
     ) {
@@ -418,12 +486,7 @@ function getPostType($postID, $type = 'order')
  */
 function noKey($key)
 {
-    if ('' === $key && 'prod' === WC_EL_INV_ENV) {
-        echo sprintf('<p class="wc_el_inv__no-key"><strong>%s:</strong> <code>%s</code></p>',
-            esc_html__('Warning', WC_EL_INV_FREE_TEXTDOMAIN),
-            esc_html__('enter the third-party key to generate your secret key to enable APIs', WC_EL_INV_FREE_TEXTDOMAIN)
-        );
-
+    if (! $key) {
         return true;
     }
 
@@ -524,50 +587,126 @@ function arrayInsertInPos($needle, array &$haystack, $pos, $preserve = false, $r
 }
 
 /**
- * Disable Plugin
+ * Merge two arrays.
  *
- * This function disable the plugin because of his dependency.
+ * @param array $a1 First array to merge.
+ * @param array $a2 Second array to merge.
  *
- * @return void
- * @since 1.0.0
- *
+ * @return array
+ * @since 5.5.4
  */
-/**
- * Disable Plugin
- *
- * This function disable the plugin because of his dependency.
- *
- * @since 1.0.0
- *
- * @return void
- */
-function disablePlugin()
+function arrayOverlay($a1, $a2)
 {
-    if (! function_exists('deactivate_plugins')) {
-        require_once untrailingslashit(ABSPATH) . '/wp-admin/includes/plugin.php';
+
+    foreach ($a1 as $k => $v) {
+        if (! array_key_exists($k, $a2)) {
+            continue;
+        }
+        if (is_array($v) && is_array($a2[$k])) {
+            $a1[$k] = wc_array_overlay($v, $a2[$k]);
+        } else {
+            $a1[$k] = $a2[$k];
+        }
     }
 
-    if (! isWooCommerceActive()) :
-        add_action('admin_notices', function () {
-            ?>
-            <div class="notice notice-error">
-                <p><span class="dashicons dashicons-no"></span>
-                    <?php esc_html_e(
-                        'POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop) has been deactivated. The plugin requires: WooCommerce',
-                        WC_EL_INV_FREE_TEXTDOMAIN
-                    ); ?>
-                </p>
-            </div>
-            <?php
+    return $a1;
+}
 
-            // Don't show the activated notice.
-            if (isset($_GET['activate'])) {
-                unset($_GET['activate']);
-            }
+/**
+ * User to sort checkout fields based on priority with uasort.
+ *
+ * @param array $a First field to compare.
+ * @param array $b Second field to compare.
+ *
+ * @return int
+ * @since 5.5.4
+ */
+function checkoutFieldsUasortComparison($a, $b)
+{
+    /*
+     * We are not guaranteed to get a priority
+     * setting. So don't compare if they don't
+     * exist.
+     */
+    if (! isset($a['priority'], $b['priority'])) {
+        return 0;
+    }
+
+    return uasortComparison($a['priority'], $b['priority']);
+}
+
+/**
+ * User to sort two values with ausort.
+ *
+ * @param int $a First value to compare.
+ * @param int $b Second value to compare.
+ *
+ * @return int
+ * @since 5.5.4
+ */
+function uasortComparison($a, $b)
+{
+    if ($a === $b) {
+        return 0;
+    }
+
+    return ($a < $b) ? -1 : 1;
+}
+
+/**
+ * showAdminNotice
+ *
+ * @param $messageText
+ * @param $type
+ * @param $notice_class
+ * @param $hook
+ *
+ * @return void
+ */
+function showAdminNotice(
+    $messageText,
+    $type = 'updated',
+    $notice_class = 'pop-notice',
+    $hook = 'admin_notices',
+    $html = false
+) {
+    $message = '<div class="notice ' . esc_attr($notice_class) . ' notice-' . esc_attr($type) . '  is-dismissible">';
+    if (! $html) {
+        $messageText = esc_html($messageText);
+    }
+
+    $message .= '<p>' . $messageText . '</p>';
+    $message .= '</div>';
+
+    if ($hook) {
+        add_action($hook, function () use ($message, $type, $notice_class) {
+            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+            echo $message;
         });
+    } else {
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $message;
+    }
+}
 
-        // Deactivate the plugin.
-        deactivate_plugins(WC_EL_INV_FREE_PLUGIN_DIR . '/index.php');
+/**
+ * pluginNotice
+ *
+ * @return void
+ * @since 1.0.0
+ *
+ */
+function pluginNotice()
+{
+    if (! haveAnActiveProvider()) :
+        $message = sprintf('<b>%s</b><br>%s', esc_html__(
+            'POP – Electronic Invoices & Legal Documents Generator for eCommerce (ex-POP)',
+            WC_EL_INV_TEXTDOMAIN
+        ), esc_html__(
+            'Warning: there is no active provider, the plugin needs a provider to work.',
+            WC_EL_INV_TEXTDOMAIN
+        ));
+        showAdminNotice($message, 'error', 'pop-notice', 'admin_notices', true);
     endif;
 }
 
@@ -578,6 +717,9 @@ function disablePlugin()
  * @param $classname
  *
  * @return string
+ *
+ * @since 2.2
+ * - Support for WC Admin package
  *
  */
 function wcOrderClassName($obj, $classname)
@@ -598,11 +740,32 @@ function wcOrderClassName($obj, $classname)
         } else {
             return $classname;
         }
-    } else {
-        return $classname;
     }
 
     return $classname;
+}
+
+/**
+ * getNoTaxProductItemsTotals
+ *
+ * @param $items
+ *
+ * @return float
+ * @since 4.5.4
+ */
+function getNoTaxProductItemsTotals($items)
+{
+    $totalsNoTaxProduct = 0;
+
+    if (! empty($items)) {
+        foreach ($items as $item) {
+            if (0 === (int)$item['total_tax']) {
+                $totalsNoTaxProduct += floatval($item['total']);
+            }
+        }
+    }
+
+    return floatval($totalsNoTaxProduct);
 }
 
 /**
@@ -610,10 +773,14 @@ function wcOrderClassName($obj, $classname)
  *
  * @param $customerID
  *
- * @return null
+ * @return bool|null
  */
 function setCustomerLocation($customerID)
 {
+    if (! isWooCommerceActive()) {
+        return null;
+    }
+
     $parse = ! empty($_SERVER) ? parse_url($_SERVER['REQUEST_URI']) : array();
     if (! empty($parse) && isset($parse['path'])) {
         $path = explode('/', $parse['path']);
@@ -621,7 +788,7 @@ function setCustomerLocation($customerID)
         if (! in_array('wc-inv', $path, true) &&
             ! in_array('wp-admin', $path, true)
         ) {
-            return;
+            return false;
         }
     }
 
@@ -642,12 +809,11 @@ function setCustomerLocation($customerID)
             return $location;
         }, 3, 20);
 
-        return null;
+        return true;
     } catch (\Exception $e) {
         return null;
     }
 }
-
 
 /**
  * Payment Method Code info
@@ -658,7 +824,7 @@ function setCustomerLocation($customerID)
  * @since 4.1.5
  *
  */
-function paymentMethodCode($order)
+function paymentMethodCode($order, $refundCheck = true)
 {
     if (! property_exists($order, 'payment_method') &&
         ! property_exists($order, 'refunded') &&
@@ -674,31 +840,32 @@ function paymentMethodCode($order)
         isset($order->refunded['refunded_payment_method'])
     ) {
         if ('' === $order->refunded['refunded_payment_method']) {
-            return sprintf('<b style="color:#007cba;">MP01</b> - %s', esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN));
+            return sprintf('<b style="color:#007cba;">MP01</b> - %s', esc_html__('Cash', WC_EL_INV_TEXTDOMAIN));
         }
         switch ($order->refunded['refunded_payment_method']) {
             default:
             case 'MP01':
                 return sprintf('<b style="color:#007cba;">MP01</b> - %s',
-                    esc_html__('Cash money', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Cash', WC_EL_INV_TEXTDOMAIN));
             case 'MP02':
                 return sprintf('<b style="color:#007cba;">MP02</b> - %s',
-                    esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Bank cheque', WC_EL_INV_TEXTDOMAIN));
             case 'MP03':
                 return sprintf('<b style="color:#007cba;">MP03</b> - %s',
-                    esc_html__('Bank cheque', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Bank cheque', WC_EL_INV_TEXTDOMAIN));
             case 'MP05':
                 return sprintf('<b style="color:#007cba;">MP05</b> - %s',
-                    esc_html__('Bank transfer', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Wire transfer', WC_EL_INV_TEXTDOMAIN));
             case 'MP08':
                 return sprintf('<b style="color:#007cba;">MP08</b> - %s',
-                    esc_html__('Credit Card', WC_EL_INV_FREE_TEXTDOMAIN));
+                    esc_html__('Credit card', WC_EL_INV_TEXTDOMAIN));
         }
     }
 
+    $payment_method = null;
     if (property_exists($order, 'payment_method')) {
-        false !== strpos($order->payment_method, 'stripe') ? $order->payment_method = 'stripe' : '';
-        false !== strpos($order->payment_method, 'paypal') ? $order->payment_method = 'paypal' : '';
+        $payment_method = false !== strpos($order->payment_method, 'stripe') ? 'stripe' : $payment_method;
+        $payment_method = false !== strpos($order->payment_method, 'paypal') ? 'paypal' : $payment_method;
     }
 
     /**
@@ -712,15 +879,30 @@ function paymentMethodCode($order)
      */
     if (property_exists($order, 'payment_method')) {
         $methodTitle = $order->payment_method_title;
-        switch ($order->payment_method) {
+        if (! $payment_method) {
+            $payment_method = $order->payment_method;
+        }
+
+        switch ($payment_method) {
+            case 'cod':
+                return sprintf('<b style="color:#007cba;">MP01</b> - %s', $methodTitle);
             case 'bacs':
+            case '18app':
+            case 'docente':
                 return sprintf('<b style="color:#007cba;">MP05</b> - %s', $methodTitle);
             case 'cheque':
                 return sprintf('<b style="color:#007cba;">MP02</b> - %s', $methodTitle);
             case 'paypal':
             case 'ppec_paypal':
+            case 'ppcp':
             case 'ppcp-gateway':
+            case 'ppcp-card-button-gateway':
+            case 'ppcp-credit-card-gateway':
+            case 'wc-scalapay-payin3':
+            case 'wc-scalapay-payin4':
+            case 'woocommerce_payments':
             case 'stripe':
+            case 'stripe_cc':
             case 'xpay':
             case 'soisy':
             case 'igfs':
@@ -730,8 +912,75 @@ function paymentMethodCode($order)
             default:
                 return apply_filters('wc_el_inv-default_payment_method_invoice_table',
                     sprintf('<b style="color:#007cba;">MP01</b> - %s', $methodTitle),
-                    $order->payment_method
+                    $payment_method
                 );
+        }
+    }
+}
+
+/**
+ * invoicePaymentMethodOrderCode
+ *
+ * @param $order
+ *
+ * @return mixed|string|void|null
+ */
+function invoicePaymentMethodOrderCode($order)
+{
+    $payment_method = null;
+
+    if (is_int($order)) {
+        $order = wc_get_order($order);
+    }
+
+    if (method_exists($order, 'get_payment_method')) {
+        $payment_method = $order->get_payment_method();
+        $payment_method = false !== strpos($payment_method, 'stripe') ? 'stripe' : $payment_method;
+        $payment_method = false !== strpos($payment_method, 'paypal') ? 'paypal' : $payment_method;
+    }
+
+    /**
+     * Payment method for order:
+     *
+     * - Bacs
+     * - Cheque
+     * - PayPal Express Checkout
+     * - Stripe
+     * - Stripe SEPA
+     */
+    if (method_exists($order, 'get_payment_method')) {
+        if (! $payment_method) {
+            $payment_method = $order->get_payment_method();
+        }
+        switch ($payment_method) {
+            case 'cod':
+                return 'MP01';
+            case 'bacs':
+            case '18app':
+            case 'docente':
+                return 'MP05';
+            case 'cheque':
+                return 'MP02';
+            case 'paypal':
+            case 'ppec_paypal':
+            case 'ppcp':
+            case 'ppcp-gateway':
+            case 'ppcp-card-button-gateway':
+            case 'ppcp-credit-card-gateway':
+            case 'wc-scalapay-payin3':
+            case 'wc-scalapay-payin4':
+            case 'woocommerce_payments':
+            case 'stripe':
+            case 'stripe_cc':
+            case 'xpay':
+            case 'soisy':
+            case 'igfs':
+                return 'MP08';
+            case 'stripe_sepa':
+                return 'MP19';
+            default:
+                return apply_filters('wc_el_inv-invoice_default_payment_method', 'MP01',
+                    $payment_method);
         }
     }
 }
@@ -741,35 +990,320 @@ function paymentMethodCode($order)
  *
  * @param $type
  *
- * @return bool
+ * @return bool true field is isset, false field is empty (verification)
  */
-function checkOptions($type = null)
+function checkOptions($type = null): bool
 {
     if (! $type) {
         return false;
     }
 
+    $required = [
+        get_option("wc_el_inv-general_store_country", false),
+        get_option("wc_el_inv-general_store_your_name", false),
+        get_option("wc_el_inv-general_store_your_surname", false),
+        get_option("wc_el_inv-general_store_company_name", false),
+        get_option("wc_el_inv-general_store_vat_number", false),
+        get_option("wc_el_inv-general_store_tax_regime", false),
+    ];
+
     if ('general' === $type &&
-        ! boolval(GeneralFields::getGeneralInvoiceOptionCompanyName()) ||
-        ! boolval(GeneralFields::getGeneralInvoiceOptionVatNumber()) ||
-        ! boolval(GeneralFields::getGeneralInvoiceOptionTaxRegime())
+        (in_array(false, $required, true) && in_array('', $required, true))
     ) {
         return false;
     }
 
-    if ('invoice' === $type &&
-        ! boolval(OptionPage::init()->getOptions('prefix_invoice_number')) ||
-        ! boolval(OptionPage::init()->getOptions('number_next_invoice'))
-    ) {
-        return false;
+    if ('numeration' === $type) {
+        if (class_exists('WooPoPToFattureInCloud\Plugin')) {
+            return true;
+        }
+
+        if (! boolval(OptionPage::init()->getOptions('number_next_invoice'))) {
+            return false;
+        }
     }
 
     if ('checkout' === $type &&
-        ! boolval(OptionPage::init()->getOptions('invoice_required'))) {
+        ! boolval(OptionPage::init()->getOptions('invoice_required'))
+    ) {
         return false;
     }
 
     return true;
+}
+
+/**
+ * getN4RefNormative
+ *
+ * @param $get
+ *
+ * @return array|bool|mixed|string
+ */
+function getN4RefNormative($get = 'name')
+{
+    $default = null; // key 999
+    $value   = OptionPage::init()->getOptions('invoice_ref_normative_N4_nature') ?: $default;
+
+    // No selection
+    if (! $value || "999" === $value) {
+        return null;
+    }
+
+    $options = array(
+        '19' => esc_html__("Exempt VAT pursuant to art.10 of D.P.R 633/1972", WC_EL_INV_TEXTDOMAIN),
+        '24' => esc_html__("Exempt VAT pursuant to art. 10, paragraph 1, no. 18 of D.P.R. 633/1972",
+            WC_EL_INV_TEXTDOMAIN),
+        '25' => esc_html__("Exempt VAT pursuant to art. 10, paragraph 20 of D.P.R. 633/72", WC_EL_INV_TEXTDOMAIN),
+        '27' => esc_html__("Exempt VAT pursuant to art.10 no.27 of D.P.R 633/1972", WC_EL_INV_TEXTDOMAIN),
+        '37' => esc_html__("Exempt VAT pursuant to art. 10, paragraph 9 of D.P.R. 633/72", WC_EL_INV_TEXTDOMAIN),
+        '45' => esc_html__("Non taxable pursuant to art. 9", WC_EL_INV_TEXTDOMAIN),
+    );
+
+    if ('name' === $get) {
+        return $options[$value];
+    }
+
+    return $value;
+}
+
+/**
+ * getN5RefNormative
+ *
+ * @param $get
+ *
+ * @return array|bool|mixed|string
+ */
+function getN5RefNormative()
+{
+    $default = "Escluso Art.74 ter D.P.R. 633/72";
+
+    return OptionPage::init()->getOptions('invoice_ref_normative_N5_nature') ?: $default;
+}
+
+/**
+ * isXml
+ *
+ * @param $string
+ *
+ * @return object
+ */
+function isXml($string)
+{
+    $prev   = libxml_use_internal_errors(true);
+    $docXml = simplexml_load_string($string);
+    $errors = libxml_get_errors();
+    libxml_clear_errors();
+    libxml_use_internal_errors($prev);
+
+    $valid = false !== $docXml && empty($errors);
+
+    return (object)array(
+        'valid'      => $valid,
+        'xml'        => $docXml,
+        'xml_string' => $string,
+        'errors'     => $errors,
+    );
+}
+
+/**
+ * getXmlFromOrder
+ *
+ * @param $order
+ *
+ * @info The request is finalized with an api call
+ *
+ * @return false|string
+ */
+function getXmlFromOrder($order)
+{
+    if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
+        ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
+    ) {
+        return false;
+    }
+
+    $orderProviderClass = null;
+    if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order')) {
+        $orderProviderClass = '\WcElectronInvoice\Providers\Order';
+    } elseif (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+        $orderProviderClass = '\WcElectronInvoice\Providers\OrderRefund';
+    }
+
+    $order = OrderQuery::instance()->getOrder($order->id, $order->provider);
+    if (! $order) {
+        return false;
+    }
+
+    $buildXml = new \WcElectronInvoice\Xml\BuildXml();
+    $buildXml->singleOrderXmlData($order, $orderProviderClass);
+    $createXml = new CreateXml(new \SimpleXMLElement(
+            '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
+            LIBXML_NOERROR,
+            false,
+            'p',
+            true)
+    );
+
+    ob_start();
+    // remove header content type
+    add_filter('wc_el_inv-create-xml-global-header', '__return_false');
+    // Create xml
+    $createXml->create($buildXml->xmlData);
+
+    return ob_get_clean();
+}
+
+/**
+ * removeProductTotalZeroOption
+ *
+ * @return bool
+ */
+function removeProductTotalZeroOption()
+{
+    $bool                   = false;
+    $removeProductTotalZero = OptionPage::init()->getOptions('remove_product_from_invoice_is_total_zero');
+    if ('on' === $removeProductTotalZero) {
+        $bool = true;
+    }
+
+    return $bool;
+}
+
+/**
+ * multiCurrencyConversion
+ *
+ * @param $amount
+ * @param $from
+ * @param $to
+ *
+ * @return float|string
+ */
+function multiCurrencyConversion($amount, $from, $to)
+{
+    if (! function_exists('WC_Payments_Multi_Currency')) {
+        // return current amount.
+        return (float)$amount;
+    }
+
+    if ('EUR' === $from) {
+        // return current amount.
+        return (float)$amount;
+    }
+
+    if (is_string($amount)) {
+        $amount = (float)$amount;
+    }
+
+    try {
+        // return currency conversion amount.
+        return WC_Payments_Multi_Currency()->get_raw_conversion($amount, $to, $from);
+    } catch (\WCPay\MultiCurrency\Exceptions\InvalidCurrencyException $ic) {
+        log('\WCPay\MultiCurrency\Exceptions\InvalidCurrencyException: ' . $ic->getMessage());
+
+        // return current amount.
+        return (float)$amount;
+    } catch (\WCPay\MultiCurrency\Exceptions\InvalidCurrencyRateException $ir) {
+        log('\WCPay\MultiCurrency\Exceptions\InvalidCurrencyRateException: ' . $ir->getMessage());
+
+        // return current amount.
+        return (float)$amount;
+    }
+}
+
+/**
+ * Log
+ *
+ * @param $message
+ */
+function log($message)
+{
+    if (defined('WP_DEBUG') && WP_DEBUG) {
+        $message = WC_EL_INV_NAME . "\n{$message}\n# ------------------------------------------- #\n";
+        error_log(date_i18n('d/m/Y H:i') . ' - ' . $message);
+    }
+}
+
+/**
+ * Wrapper for mb_strtoupper which see's if supported first.
+ *
+ * @param string $string String to format.
+ *
+ * @return string
+ * @since  5.5.4
+ */
+function strtoupper($string)
+{
+    $string = $string ?? '';
+
+    return function_exists('mb_strtoupper') ? mb_strtoupper($string) : strtoupper($string);
+}
+
+/**
+ * getSessionCookieArgs
+ *
+ * @return array|array[]
+ */
+function getSessionCookieArgs()
+{
+    $cookies = array();
+    $args    = array();
+    foreach ($_COOKIE as $name => $value) {
+        $cookies[] = new \WP_Http_Cookie(['name' => $name, 'value' => $value]);
+    }
+
+    if (! empty($cookies)) {
+        $args = [
+            'cookies' => $cookies,
+        ];
+    }
+
+    return $args;
+}
+
+/**
+ * getListKeyValue
+ *
+ * @param $list
+ * @param $key_field
+ * @param $value_field
+ *
+ * @return array
+ */
+function getListKeyValue($list, $key_field, $value_field)
+{
+    $result = [];
+    if (is_array($list) && ! empty($list)) {
+        foreach ($list as $item) {
+            if (isset($item[$key_field]) && isset($item[$value_field])) {
+                $result[$item[$key_field]] = $item[$value_field];
+            }
+        }
+    }
+
+    return $result;
+}
+
+/**
+ * getActiveAddon
+ *
+ * @param $code
+ * @param $data
+ *
+ * @return bool
+ */
+function getActiveAddon($code, $data)
+{
+    if ('dev' === WC_EL_INV_ENV) {
+        return true;
+    }
+
+    if (! empty($code) && in_array($code, array_keys(Integrations::$addonListCode), true)) {
+        if (array_key_exists($code, $data)) {
+            return ($data[$code] === 'active');
+        }
+    }
+
+    return false;
 }
 
 /**
@@ -935,6 +1469,8 @@ function compareValues($a, $operator, $b)
             return $a === $b;
         case '!=':
             return $a != $b;
+        case '!==':
+            return $a !== $b;
         case '<':
             return version_compare($a, $b, '<');
         case '<=':
@@ -946,4 +1482,20 @@ function compareValues($a, $operator, $b)
         default:
             return false;
     }
+}
+
+/**
+ * containsNumber
+ *
+ * @param $string
+ * @param $number
+ *
+ * @return bool
+ */
+function containsNumber($string, $number) {
+    $number = (string) $number;
+
+    $pattern = '/(^|[^0-9])0*' . preg_quote($number, '/') . '([^0-9]|$)/';
+
+    return preg_match($pattern, $string) === 1;
 }

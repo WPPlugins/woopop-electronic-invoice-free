@@ -1,0 +1,60 @@
+== 2.1.4 - 28/10/2024 ==
+Fixed: updateProductsList processed counts for loop
+Update: change domain woopop.it to wp-pop.com
+
+== 2.1.3 - 07/03/2024 ==
+Added: filter hook for fattureInCloudModifyProduct args in_stock. new hooks:
+'wfc_ms-save_fic_product_in_stock_param' default true,
+'wfc_ms-save_variable_fic_product_in_stock_param' default true,
+'wfc_ms-restock_refunded_fic_product_in_stock_param'  default true,
+
+== 2.1.2 - 06/12/2023 ==
+Fixed: reset of the meta data in case of disassociation of the product
+
+== 2.1.1 - 01/12/2023 ==
+Added: _manage_product_stock_category data for set items_list category
+
+== 2.1.0 - 17/10/2023 ==
+Added: Support for High-Performance Order Storage
+Fixed: reference get_post_meta, update_post_meta and delete_post_meta
+
+== 2.0.0 - 27/09/2023 ==
+Added: 'wfc_ms-restock_refunded_item_new_stock' filter hook for manage refunded item stock
+Added: 'wfc_ms-update_product_stock' filter hook for manage product stock on after create invoice and update products
+
+== 1.1.9 - 11/09/2023 ==
+Fixed: updateProductsList - merge product list data
+
+== 1.1.8 - 06/09/2023 ==
+Added: Product association also through SKU code matching
+
+== 1.1.7 - 02/09/2023 ==
+Fixed: product field style
+
+== 1.1.6 - 28/04/2023 ==
+Update: string translation
+
+== 1.1.5 - 30/03/2023 ==
+Fixed: ApiException message error
+Fixed: modal error message
+
+== 1.1.4 - 19/01/2023 ==
+Added: Synchronize FIC stock with WC stock when (update simple product, update variation product, refunded item)
+Added: Stock sync for products, when products are downloaded from FIC
+Added: Check updates plugin link
+Fixed: Clear transient for update plugin
+
+== 1.1.3 - 18/01/2023 ==
+Fixed: Undefined \WcElectronInvoice\Functions\filterInput
+
+== 1.1.2 - 13/01/2023 ==
+Fixed: Clear woopop transient on plugin deactivate
+
+== 1.1.1 - 12/01/2023 ==
+Fixed: Support for updates plugins
+
+== 1.1.0 - 11/01/2023 ==
+Added: Support for updates plugins
+
+== 1.0.0 - 24/11/2022 ==
+Initial release

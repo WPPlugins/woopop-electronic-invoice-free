@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,18 +25,19 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-if (! defined('ABSPATH')) {
-    exit; // Exit if accessed directly.
+if ( ! defined( 'ABSPATH' ) ) {
+	exit; // Exit if accessed directly.
 }
 
-$billingFields = include_once \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/wc/billingFields.php');
-//$generalFields = include_once \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/wc/generalInvoiceFields.php');
+// include filtersAdmin.php for WooCommerce
+include_once \WcElectronInvoice\Plugin::getPluginDirPath( '/inc/wc/filtersAdmin.php' );
 
-$resources         = new \WcElectronInvoiceFree\Resources();
-$optionPage        = \WcElectronInvoiceFree\Admin\Settings\OptionPage::init();
-$invoiceFields     = new \WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields($billingFields, $optionPage);
-//$generalShopFields = new \WcElectronInvoiceFree\WooCommerce\Fields\GeneralFields($generalFields);
-//
+//$endPointApi   = new \WcElectronInvoice\EndPoint\Endpoints();
+$billingFields = include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/billingFields.php');
+$resources     = new \WcElectronInvoice\Resources();
+$optionPage    = \WcElectronInvoice\Admin\Settings\OptionPage::init();
+$invoiceFields = new \WcElectronInvoice\WooCommerce\Fields\InvoiceFields((array)$billingFields, $optionPage);
+
 //  array(
 //      'filter'        => ''
 //      'callback'      => ''
@@ -47,6 +48,95 @@ $invoiceFields     = new \WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields
 $filtersAdmin = array(
     'admin' => array(
         'action' => array(
+            /**
+             * Admin notice
+             */
+            array(
+                'filter'   => 'wc_el_inv-plugin_header_notice',
+                'callback' => function () {
+                    if ($messaggio = get_transient('wc_el_inv-options-saved-message')) {
+                        \WcElectronInvoice\Functions\showAdminNotice($messaggio, 'success', '', null);
+                        delete_transient('wc_el_inv-options-saved-message');
+                    }
+                },
+                'priority' => 10,
+            ),
+
+            /**
+             * Pro connect
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => function () {
+                    $licenseKey    = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
+                    $uidOption     = (int)get_option('pop_account_user_id', false);
+                    $proConnection = get_option('pop_account_pro_connect_user_id', false);
+                    //\WcElectronInvoice\Wizard::proConnect($uidOption, $proConnection, $licenseKey);
+                    \WcElectronInvoice\Wizard::popGetUserLevel($uidOption);
+                },
+                'priority' => 10,
+            ),
+
+            /**
+             * Wizard Init
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => function () {
+                    $wizard = new \WcElectronInvoice\Wizard();
+                    $wizard->load();
+                },
+                'priority' => 10,
+            ),
+
+            /**
+             * Disconnect Init
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => function () {
+                    $page = \WcElectronInvoice\Functions\filterInput($_GET, 'page');
+                    $tab = \WcElectronInvoice\Functions\filterInput($_GET, 'tab');
+                    $disconnect = \WcElectronInvoice\Functions\filterInput($_GET, 'disconnect');
+                    if('true' === $disconnect && 'wc_el_inv-options-page' === $page && 'general' === $tab) {
+                        delete_option('pop_account_user_id');
+                        wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=general'));
+                        die();
+                    }
+                },
+                'priority' => 10,
+            ),
+
+            /**
+             * Disable console log
+             */
+            array(
+                'filter'        => 'in_plugin_update_message-woopop-electronic-invoice/index.php',
+                'callback'      => function ($data, $response) {
+                    echo "<script>console.log = function (){}; window.console.log = function (){}</script>";
+                },
+                'priority'      => 10,
+                'accepted_args' => 2,
+            ),
+
+            /**
+             * Init Connection check @since 1.1.0
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => array(new \WcElectronInvoice\Connection(), 'check'),
+                'priority' => 30,
+            ),
+
+            /**
+             * Set Fallback number is setOption not save
+             */
+            array(
+                'filter'   => 'init',
+                'callback' => 'WcElectronInvoice\\Functions\\setCreditNoteFallBackNumeration',
+                'priority' => PHP_INT_MAX,
+            ),
+
             /**
              * Options
              *
@@ -62,87 +152,6 @@ $filtersAdmin = array(
                 'filter'   => 'admin_init',
                 'callback' => array($optionPage, 'pageOptionsInit'),
                 'priority' => 10,
-            ),
-
-            /**
-             * WooCommerce
-             *
-             * - set invoice number on order completed @since 1.0.0
-             * - set invoice number on order refund    @since 1.0.0
-             * - set initial invoice number            @since 1.0.0
-             * - extra billing fields                  @since 1.0.0
-             * - edit invoice meta                     @since 1.0.0
-             * - save invoice meta                     @since 1.0.0
-             * - remove sent invoice attachment        @since 1.0.0
-             */
-            array(
-                'filter'        => 'woocommerce_order_status_changed',
-                'callback'      => 'WcElectronInvoiceFree\\Functions\\setInvoiceNumberOnOrderCompleted',
-                'priority'      => 20,
-                'accepted_args' => 3,
-            ),
-            array(
-                'filter'   => 'woocommerce_refund_created',
-                'callback' => 'WcElectronInvoiceFree\\Functions\\setInvoiceNumberOnOrderRefund',
-                'priority' => 20,
-            ),
-//            array(
-//                'filter'   => 'init',
-//                'callback' => 'WcElectronInvoiceFree\\Functions\\setInitInvoiceNumber',
-//                'priority' => 20,
-//            ),
-            array(
-                'filter'   => 'woocommerce_admin_order_data_after_billing_address',
-                'callback' => array($invoiceFields, 'viewBillingFieldsFilter'),
-                'priority' => 20,
-            ),
-            array(
-                'filter'   => 'woocommerce_admin_order_data_after_order_details',
-                'callback' => array($invoiceFields, 'editGeneralFieldsFilter'),
-                'priority' => 20,
-            ),
-            array(
-                'filter'   => 'woocommerce_admin_order_items_after_refunds',
-                'callback' => array($invoiceFields, 'editInvoiceDataOrderRefund'),
-                'priority' => 20,
-            ),
-            array(
-                'filter'   => 'woocommerce_admin_order_totals_after_refunded',
-                'callback' => array($invoiceFields, 'refundedPaymentMethod'),
-                'priority' => 20,
-            ),
-            array(
-                'filter'   => 'woocommerce_process_shop_order_meta',
-                'callback' => array($invoiceFields, 'saveOrderMetaBox'),
-                'priority' => 20,
-            ),
-            array(
-                'filter'   => 'woocommerce_process_shop_order_meta',
-                'callback' => array($invoiceFields, 'saveRefundMetaBox'),
-                'priority' => 20,
-            ),
-
-            /**
-             * Cache Object @since 1.0.0
-             */
-            array(
-                'filter'   => array(
-                    'save_post_shop_order',
-                    'before_delete_post',
-                ),
-                'callback' => function ($postID) {
-                    $cacher = new \WcElectronInvoiceFree\Cache\CacheTransient();
-                    $type   = \WcElectronInvoiceFree\Functions\getPostType($postID);
-                    switch ($type) {
-                        case 'shop_order':
-                            $cacher->delete('shop_order');
-                            $cacher->delete("shop_order-{$postID}");
-                            break;
-                        default:
-                            break;
-                    }
-                },
-                'priority' => 20,
             ),
 
             /**
@@ -172,53 +181,71 @@ $filtersAdmin = array(
                 'callback' => array($invoiceFields, 'markInvoice'),
                 'priority' => 10,
             ),
+
+            /**
+             * Headers
+             */
+            array(
+                'filter'   => 'wc_el_inv-add_json_header',
+                'callback' => function () {
+                    /**
+                     * No cache
+                     */
+                    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+                    header('Cache-Control: post-check=0, pre-check=0',false);
+                    header('Pragma: no-cache');
+
+                    /**
+                     * The origin parameter specifies a URI that may access the resource.
+                     * The browser must enforce this. For requests
+                     * without credentials, the server may specify "*" as a wildcard,
+                     * thereby allowing any origin to access the resource.
+                     */
+                    header('Access-Control-Allow-Origin: *');
+
+                    /**
+                     * The Access-Control-Allow-Methods header specifies the method or methods allowed when accessing
+                     * the resource. This is used in response to a preflight request. The conditions under
+                     * which a request is preflighted are discussed above.
+                     */
+                    header('Access-Control-Allow-Methods: POST, GET');
+
+                    /**
+                     * The Access-Control-Allow-Credentials response header tells browsers whether to expose the
+                     * response to frontend JavaScript code when the request's
+                     * credentials mode (Request.credentials) is "include".
+                     */
+                    header('Access-Control-Allow-Credentials: true');
+                },
+                'priority' => 10,
+            ),
+
+            /**
+             * Send xml @since 1.0.0
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => array(new \WcElectronInvoice\Xml\BuildXml(), 'send'),
+                'priority' => 10,
+            ),
         ),
         'filter' => array(
             /**
-             * WooCommerce
-             *
-             * - customer fields                  @since 1.0.0
-             * - billing fields                   @since 1.0.0
-             * - ajax customer fields             @since 1.0.0
-             * - general setting invoice fields   @since 1.0.0
-             * - general setting invoice sanitize @since 1.0.0
-             * - wc general notice                @since 1.0.0
+             * Add Query Vars @since 1.0.0
              */
+            /*
             array(
-                'filter'   => 'woocommerce_customer_meta_fields',
-                'callback' => array($invoiceFields, 'customerFieldsFilter'),
-                'priority' => 20,
+                'filter'   => 'query_vars',
+                'callback' => array($endPointApi, 'addQueryVars'),
+                'priority' => 10,
             ),
+            */
+
             array(
-                'filter'   => 'woocommerce_admin_billing_fields',
-                'callback' => array($invoiceFields, 'editBillingFieldsFilter'),
-                'priority' => 20,
+                'filter'   => 'wc_el_inv-xml_data_filter',
+                'callback' => 'WcElectronInvoice\\Pdf\\CreatePdf::create',
+                'priority' => 30,
             ),
-            array(
-                'filter'        => 'woocommerce_ajax_get_customer_details',
-                'callback'      => array($invoiceFields, 'foundCustomerMeta'),
-                'priority'      => 20,
-                'accepted_args' => 3,
-            ),
-            /**
-             * MOVE options to WooPOP options, TAB: wc-integration
-             */
-//            array(
-//                'filter'   => 'woocommerce_general_settings',
-//                'callback' => array($generalShopFields, 'generalInvoiceFields'),
-//                'priority' => 20,
-//            ),
-//            array(
-//                'filter'        => 'woocommerce_admin_settings_sanitize_option',
-//                'callback'      => array($generalShopFields, 'sanitize'),
-//                'priority'      => 20,
-//                'accepted_args' => 3,
-//            ),
-//            array(
-//                'filter'   => 'admin_notices',
-//                'callback' => array($generalShopFields, 'notice'),
-//                'priority' => 20,
-//            ),
         ),
     ),
 );

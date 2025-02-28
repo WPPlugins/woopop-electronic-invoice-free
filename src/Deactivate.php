@@ -3,12 +3,12 @@
  * Deactivate.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree
+ * @package    WcElectronInvoice
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,7 +25,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree;
+namespace WcElectronInvoice;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -48,5 +48,9 @@ class Deactivate
      */
     public static function deactivate()
     {
+        // reset secret key
+        delete_option('wc_el_inv-license_check');
+        delete_option('pop_plugin_wizard_redirect');
+        delete_transient('wc_el_inv-license_check');
     }
 }

@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -29,6 +29,9 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+// include scripts.php for WooCommerce
+include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/scripts.php');
+
 $scripts = array();
 
 // Get the Environment.
@@ -38,45 +41,36 @@ $dev = ! ! ('dev' === WC_EL_INV_ENV);
 $lang = substr(get_bloginfo('language'), 0, 2);
 
 if (! is_admin()) {
-    $scripts = array_merge($scripts, array(
-        array(
-            'handle'    => 'wc_el_inv_invoice',
-            'file'      => \WcElectronInvoiceFree\Plugin::getPluginDirUrl('assets/js/invoiceFields.js'),
-            'deps'      => array(),
-            'ver'       => $dev ? time() : WC_EL_INV_FREE_VERSION,
-            'in_footer' => true,
-            'enqueue'   => is_account_page() || is_checkout() ?: false,
-        ),
-    ));
+    $scripts = array_merge($scripts, array());
 } else {
     $scripts = array_merge($scripts, array(
         array(
             'handle'    => 'wc_el_inv_admin',
-            'file'      => \WcElectronInvoiceFree\Plugin::getPluginDirUrl('assets/js/admin.js'),
+            'file'      => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/js/admin.js'),
             'deps'      => array('underscore', 'jquery'),
-            'ver'       => $dev ? time() : WC_EL_INV_FREE_VERSION,
+            'ver'       => $dev ? time() : WC_EL_INV_VERSION,
             'in_footer' => true,
             'enqueue'   => true,
         ),
 
         array(
             'handle'    => 'wc_el_inv_datepicker',
-            'file'      => \WcElectronInvoiceFree\Plugin::getPluginDirUrl('assets/js/datePicker.js'),
+            'file'      => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/js/datePicker.js'),
             'deps'      => array('underscore', 'jquery', 'jquery-ui-datepicker'),
-            'ver'       => $dev ? time() : WC_EL_INV_FREE_VERSION,
+            'ver'       => $dev ? time() : WC_EL_INV_VERSION,
             'in_footer' => true,
             'register'  => true,
         ),
     ));
 
     // DatePicker Language.
-    if (file_exists(\WcElectronInvoiceFree\Plugin::getPluginDirPath("/assets/js/datepicker-lang/datepicker-{$lang}.js"))) {
-
+    if (file_exists(\WcElectronInvoice\Plugin::getPluginDirPath("/assets/js/datepicker-lang/datepicker-{$lang}.js"))) {
         $scripts[] = array(
             'handle'    => 'datepicker-lang',
-            'file'      => \WcElectronInvoiceFree\Plugin::getPluginDirUrl("/assets/js/datepicker-lang/datepicker-{$lang}.js"),
+            'file'      => \WcElectronInvoice\Plugin::getPluginDirUrl("/assets/js/datepicker-lang/datepicker-{$lang}.js"),
+            'dir'       => 'datepicker-lang',
             'deps'      => array('jquery', 'jquery-ui-datepicker'),
-            'ver'       => $dev ? time() : WC_EL_INV_FREE_VERSION,
+            'ver'       => $dev ? time() : WC_EL_INV_VERSION,
             'in_footer' => true,
             'register'  => true,
         );

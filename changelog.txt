@@ -1,122 +1,851 @@
-== 3.3.4 - 23/01/2025 ==
-Add: POP customer notifications
+== 6.0.0 - xx/xx/2024 ==
+Added: Refactoring of provider-based invoice creation logic with document creation via API
+Fixed: flush_rewrite_rules
+Fixed: change home_url whit site_url
+Fixed: EscapeOutput
+Fixed: plugin style
+Update: language
+Remove: pdf view template (moved in API)
+Remove: dompdf/dompdf vendor
 
-== 3.3.3 - 28/10/2024 ==
-Fix: string localization
+== 5.8.3 - 27/01/2025 ==
+Added: notification system
+Fixed: minor fix
 
-== 3.3.2 - 11/10/2024 ==
-Update version
+== 5.8.2 - 17/12/2024 ==
+Added: config_update
+Fixed: minor fix
 
-== 3.3.1 - 18/11/2023 ==
-Fix: toggleBillingCompany (receipt and reset event)
+== 5.8.1 - 29/11/2024 ==
+Added: new logo
+Fixed: update version info
 
-== 3.3.0 - 17/10/2023 ==
-Add: XML tag ScontoMaggiorazione for discount
-Add: Support for High-Performance Order Storage
-Fix: choiceType method, icon for receipt (credit note)
-Fix: admin style
+== 5.8.0 - 28/10/2024 ==
+Added: Rivalsa INPS
+Fixed: vies by type
+Update: dompdf/dompdf v3
+Update: change domain woopop.it to wp-pop.com
 
-== 3.2.2 - 11/09/2023 ==
-Fix: checkout validation (conditions)
-Fix: checkout process (conditions)
-Add: support for WooCommerce 8.x.x
+== 5.7.4 - 08/08/2024 ==
+Added: filter hook 'wc_el_inv-list-table-invoice-orderby_default' dafault date_completed
 
-== 3.2.1 - 08/07/2023 ==
-Fix: checkout invoice type empty check
-Fix: tax code billing field validation for association
-Fix: billing fields HTML Injection
-Add: support for WooCommerce 7.8.x
+== 5.7.3 - 06/08/2024 ==
+Added: filter hook 'wc_el_inv-date-invoice'
+Fixed: varius minor fix
 
-== 3.2.0 - 02/01/2023 ==
-Fix: minor fix
-Add: support for WooCommerce 7.2.x
-Improve: moved general invoice options
+== 5.7.2 - 24/07/2024 ==
+Added: filters hook 'wc_el_inv-set_invoice_number_status1_check' and 'wc_el_inv-set_invoice_number_status2_check', 'wc_el_inv-pdf_customer_tax_code_number', 'wc_el_inv-pdf_customer_vat_number'
+Added: action hook 'wc_el_inv-invoice_pdf_head_general_extra_data'
+Fixed: calcUnitPrice final price return notax price if (vat = 0 or tax = 0)
 
-== 3.1.3 - 28/11/2022 ==
-Fix: sprintf() arguments
+== 5.7.1 - 12/07/2024 ==
+Fixed: nature for notax regime
+Added: filter hook 'wc_el_inv-disabled_set_invoice_number'
 
-== 3.1.2 - 27/11/2022 ==
-Fix: minor fix
-Add: support for WordPress 6.1.x
-Add: support for WooCommerce 7.1.x
+== 5.7.0 - 27/06/2024 ==
+Fixed: check logo url for PDF invoice.
+Fixed: trasmitter data info
+Fixed: sanitize secret-api-key
+Added: filter hook 'wc_el_inv-invoice_table_orders_loop'
 
-== 3.1.1 - 28/10/2022 ==
-Add: support for WooCommerce 7.x.x
+== 5.6.9 - 19/06/2024 ==
+Added: Stamp duty text to PDF invoice
 
-== 3.1.0 - 20/10/2022 ==
-Fix: wcOrderClassName class name check
-Add: support payment_method igfs Credit Card (PagOnline Imprese)
+== 5.6.8 - 24/05/2024 ==
+Added: system for saving the xml in a directory inside wp-content/uploads
+Update: language files
 
-== 3.0.4 - 10/10/2022 ==
-Fix: billing_company required if customer type is "company"
-Dev: Add filter hook invoice Field args "billing_invoice_field_args"
+== 5.6.7 - 15/05/2024 ==
+Fixed: not numeric value for $summaryRate items "total" and "tatal_tax" (PDF)
+Fixed: number format for item price (PDF)
+Fixed: ref. normative N5
+Added: filter hook "wc_el_inv-stamp_duty_enable", "wc_el_inv-stamp_duty_by_customer_apply", "wc_el_inv-nature_ref_norm_default", "wc_el_inv-nature_n4_ref_norm", "wc_el_inv-nature_n5_ref_norm"
+Added: support for scalapay gateway (MP08)
 
-== 3.0.3 - 14/09/2022 ==
-Add: support for WooCommerce 6.9.x
-Add: information and controls for the main options to configure
+== 5.6.6 - 10/05/2024 ==
+Added: filter hook "wc_el_inv-stamp_duty_force_apply"
 
-== 3.0.2 - 24/07/2022 ==
-Fix: create xml query bug
-Add: support for WooCommerce 6.7.x
+== 5.6.5 - 16/04/2024 ==
+Fixed: number format for Arrotondamento
+Added: sortable col invoice_number
 
-== 3.0.1 - 15/07/2022 ==
-Fix: create pdf
-Fix: create pdf generate limit
+== 5.6.4 - 02/04/2024 ==
+Added: WC Payments multi currency conversion
+Fixed: minor fix invoiceFields.js
+Fixed: invoiceNumber for credit note
 
-== 3.0.0 - 24/06/2022 ==
-Add: support for WordPress 6.0.x
-Add: support for WooCommerce 6.6.x
-Add: Download of XML invoices for the last 5 orders
-Fix: various style fix
+== 5.6.3 - 06/03/2024 ==
+Fixed: empty RiferimentoNormativo and more
 
-== 2.0.4 - 25/05/2022 ==
-Fix: list order XmlOrderListTable (unset order) if Invoice order not sent and order total is equal total refunded or order total is zero
-Add: support payment_method soisy
-Add: payment method info in the invoice table
+== 5.6.2 - 06/03/2024 ==
+Added: order param to filters nature
+Added: filter hook 'wc_el_inv-nature_rc_after' and 'wc_el_inv-summary_ref_normative'
+Fixed: optimezed code for summaryData Natura and RiferimentoNormativo
+Fixed: marketplace style.
 
-== 2.0.3 - 24/05/2022 ==
-Fix: filter_var support for PHP >= 8.1
+== 5.6.1 - 28/02/2024 ==
+Fixed: marketplace center page info
 
-== 2.0.2 - 22/05/2022 ==
-Fix: optimization code
-Fix: filterInput filter for PHP >= 8.1
+== 5.6.0 - 24/02/2024 ==
+Added: filter 'wc_el_inv-billing_choice_type_default' for default choice_type
+Added: style and script support radio field for choice_type (use form-radio_fields)
+Added: filter hook to set default value for billing_choice_type and billing_invoice_type
+Added: support for change billing_choice_type and billing_invoice_type from select to input radio
+Added: marketplace center page
+Fixed: WooPopEmails emailClasses check key before include
 
-== 2.0.1 - 21/05/2022 ==
-Fix: Error due to missing file vendor
+== 5.5.5 - 16/02/2024 ==
+Added: Document data and actions to WC order billing_address column
+Fixed: Deprecated functions for PHP 8
+Update: language files
 
-== 2.0.0 - 20/05/2022 ==
-Dev: autoload psr-4
-Update: admin style
-Add: support for WooCommerce 6.5.x
-Add: support for WordPress 5.9.x
-Add: Dompdf for create pdf file and remove Mpdf library.
+== 5.5.4 - 01/02/2024 ==
+Added: filter hook 'wc_el_inv-no_tax_regime_iva_natura' for no tax nature
+Fixed: tax regime options
 
-== 1.3.3 - 17/11/2021 ==
-Fix: minor fix.
-Add: support for WooCommerce 5.9.x
-Add: support for WordPress 5.8.x
+== 5.5.3 - 29/01/2024 ==
+Fixed: postcode for not IT "00000"
 
-== 1.3.2 - 01/09/2021 ==
-Add: support for WooCommerce 5.6.x
-Add: support for WordPress 5.8.x
+== 5.5.2 - 23/01/2024 ==
+Fixed: Errore in validazione XSD: cvc-complex-type.2.4.a: Invalid content was found starting with element 'IstitutoFinanziario'
 
-== 1.3.1 - 12/05/2021 ==
-Fix: minor fix and update description.
+== 5.5.1 - 23/01/2024 ==
+Added: support for woopop-to-sdi-pec addon
 
-== 1.3.0 - 08/05/2021 ==
-Add: support for WooCommerce 5.2.x
-Add: support for WordPress 5.7.x
+== 5.5.0 - 16/01/2024 ==
+Added: filter hook "wc_el_inv-billing_invoice_type_default" for set default billing invoice type (default: private)
+Added: filter hook "wc_el_inv-shipping_notax_nature" for change Natura for notax shipping
+Added: general fields Transmitter data (optionally)
+Added: possibility of using negative fees.
+Added: refactioring DatiRiepilogo (By Nature)
 
-== 1.2.0 - 30/03/2020 ==
-Fix: support for WooCommerce 4.0.0
+== 5.4.7 - 14/12/2023 ==
+Added: extends the order search to the invoice number (does not search for a refund)
+Added: option for remove product with zero total from invoice
+Added: billing invoice type list option
+Fixed: changed the position of some options in the plugin, from the documents tab to the wc integration tab
 
-== 1.1.1 - 05/06/2019 ==
-Fix: check on vat if you choose the receipt
+== 5.4.6 - 07/12/2023 ==
+Added: checks on the meta value and the return of the default value in the getPostMeta function
+Added: filter hook 'wc_el_inv-invoice_progressive_file_number' in progressiveFileNumber method
+Fixed: taxRate function - If there is a product in the order that has been deleted, the standard tax will be assigned to the product
+Fixed: If there is a product in the order that has been deleted, se description from item name data
+Fixed: product code if product not exist
+Fiexd: export XML filename
 
-== 1.1.0 - 08/05/2019 ==
-Add: Receipt PDF template
-Add: Option to choose the type of document (invoice or receipt) in the checkout
-Tweak: Order/invoice list table layout
+== 5.4.5 - 01/12/2023 ==
+Fixed: Uncaught TypeError: Cannot read properties of null (reading 'firstElementChild') for vat field
+Fixed: position of the Beneficiario XML field in the DettaglioPagamento block.
 
-== 1.0.0 - 03/05/2019 ==
+== 5.4.4 - 26/11/2023 ==
+Added: setNextNumber function (Check and set the next invoice number)N
+Added: XML an PDF (Beneficiario, IstitutoFinanziario, IBAN)
+Fixed: remove abs func. to Fees (PrezzoUnitario, PrezzoTotale)
+
+== 5.4.3 - 18/11/2023 ==
+Fixed: toggleBillingCompany (receipt and reset event)
+
+== 5.4.2 - 14/11/2023 ==
+Added: support for "ppcp-credit-card-gateway" payment method
+Added: support for "docente" payment method (WooCommerce Carta Docente)
+
+== 5.4.1 - 06/11/2023 ==
+Fixed: disabled doc-type radio button if is active addon (fic or aruba)
+Update: dompdf/dompdf (v2.0.0 => v2.0.3)
+
+== 5.4.0 - 17/10/2023 ==
+Added: Support for High-Performance Order Storage
+Fixed: reference get_post_meta, update_post_meta and delete_post_meta
+
+== 5.3.2 - 14/10/2023 ==
+Added: XML tag ScontoMaggiorazione for discount
+Fixed: choiceType method, icon for receipt (credit note)
+Fixed: invoiceCsvMaker Type order column
+
+== 5.3.1 - 09/10/2023 ==
+Added: option for show Product Title and Description on Invoices
+Added: option for show metadata with product description on invoices
+Fixed: get_billing_country for refund in TaxFields class
+Fixed: progressiveFileNumber if not increment number (used FIC addon)
+Update: translation string
+
+== 5.3.0 - 04/10/2023 ==
+Fixed: getOptionJsonCollections merge options for collections
+
+== 5.2.9 - 02/10/2023 ==
+Fixed: check license, add cookie for check curl error
+Fixed: edit invoice link for data and number
+
+== 5.2.8 - 27/09/2023 ==
+Added: import/export options field
+Added: support for external attachments (used for FIC pdf)
+Added: filter hook "wc_el_inv-attachments_invoice_pdf_output"
+Added: filter hook "wc_el_inv-use_external_attachments"
+Fixed: get tax rate in items_fee
+
+== 5.2.7 - 11/09/2023 ==
+Added: Tax code, VAT number and E-mail (PEC) or the unique code on CSV "ordini"
+Fixed: checkout validation (conditions)
+Fixed: checkout process (conditions)
+
+== 5.2.6 - 06/09/2023 ==
+Fixed: toggleFieldsDisplay reset taxCode.value on change
+Fixed: vies check, when create xml
+
+== 5.2.5 - 02/09/2023 ==
+Fixed: moved to plugin FIC addon - checking for attached for email customer_invoice
+
+== 5.2.4 - 24/08/2023 ==
+Fixed: getN4RefNormative - Undefined array key 999 in src/Functions/Utils.php
+
+== 5.2.3 - 19/08/2023 ==
+Added: support for WooCommerce 8.x.x
+Fixed: check numeration options for FIC addon
+
+== 5.2.2 - 27/07/2023 ==
+Fixed: Management of fees for fees
+Added: filter for workaround in case of absent tax_class in fees
+Added: "type" data in the summeryData object to be used as a discriminant to assign the nature
+
+== 5.2.1 - 26/07/2023 ==
+Fixed: line items fee for XML and PDF
+Fixed: line items fee increment line number
+
+== 5.2.0 - 22/07/2023 ==
+Added: support for WooCommerce 7.9.x
+Fixed: getNature and getRefN order property
+Fixed: check download zip file in /tempZip/ dir
+Fixed: shippingRate() Trying to access array offset on value of type bool
+Fixed: numberFormat() Uncaught TypeError: abs(): Argument #1 ($num) must be of type int|float, string given
+Fixed: style
+
+== 5.1.9 - 14/07/2023 ==
+Fixed: disabled the PDF invoice attached to the completed order email if the FIC addon is activated
+Added: PDF invoice attached to the "customer invoice" email if the FIC addon is activated
+Added: filter "wc_el_inv-allowed_email_id_for_attachment" for email id allowed for invoice attachment
+
+== 5.1.8 - 05/07/2023 ==
+Fixed: unset billing_invoice_type on process
+
+== 5.1.7 - 30/06/2023 ==
+Fixed: checkout invoice type empty check
+
+== 5.1.6 - 17/06/2023 ==
+Fixed: tax code billing field validation for association
+
+== 5.1.5 - 12/06/2023 ==
+Fixed: billing fields HTML Injection
+
+== 5.1.4 - 07/06/2023 ==
+Fixed: CreatePdf > viesValidTaxRate vies check condition
+
+== 5.1.3 - 06/06/2023 ==
+Fixed: invalid child element DatiBollo in xml
+
+== 5.1.2 - 01/06/2023 ==
+Fixed: set default transmitter data for Aruba addon
+Fixed: buildPdf condition for create PDF
+
+== 5.1.1 - 29/05/2023 ==
+Added: Reverse Charge guide link
+Fixed: RiferimentoNormativo duplicate
+Improve: Reverse Charge selection
+
+== 5.1.0 - 19/05/2023 ==
+Added: session data "wc_session_order_vies_check" for store vies check order meta data
+Added: options for set Reverse Charge active globally
+Added: initRetroCompatibility for old data Reverse Charge data
+Added: support for WordPress 6.2.x
+Added: support for WooCommerce 7.7.x
+Fixed: admin style
+Update: language files
+Improve: Reverse Charge options
+Improve: License control
+
+== 5.0.4 - 28/04/2023 ==
+Added: support for WordPress 6.2.x
+Added: invoice fields position option (top-bottom)
+Fixed: actionsFront download PDF by _billing_choice_type
+Fixed: addEndPoint add condition for flush_rewrite_rules
+Update: translation string
+
+== 5.0.3 - 05/04/2023 ==
+Fixed: Check order_id and parent_id to define ref order
+
+== 5.0.2 - 31/03/2023 ==
+Fixed: calcUnitPrice for refund
+
+== 5.0.1 - 30/03/2023 ==
+Added: support payment method stripe_cc
+
+== 5.0.0 - 28/03/2023 ==
+Added: gift product setting for nature management N2.2
+Added: Used "woocommerce_price_num_decimals" option to manage the decimals in the PDF proforma
+
+== 4.9.9 - 21/03/2023 ==
+Fixed: add disableInvoiceOnOrderTotalZero control in attachmentsPdfToEmail
+Fixed: add disableInvoiceOnOrderTotalZero control for ReceiptPdfCompletedOrder, InvoiceXmlCompletedOrder, InvoicePdfCompletedOrder
+
+== 4.9.8 - 17/03/2023 ==
+Fixed: Error Edit WC emails template whit elementor (load and save)
+Fixed: save transmitter data
+
+== 4.9.7 - 06/03/2023 ==
+Fixed: XML RiferimentoNormativo
+
+== 4.9.6 - 04/03/2023 ==
+Fixed: disabled not allowed regime option
+Fixed: XmlOrderListTable counter orders when filter by param
+
+== 4.9.5 - 24/02/2023 ==
+Fixed: XmlOrderListTable orderTotal for refunded
+Fixed: RF11 AliquotaIVA and Natura (support for products with non-zero VAT)
+
+== 4.9.4 - 22/02/2023 ==
+Fixed: style/js/php code optimizations
+Fixed: XmlOrderListTable getOrders WC_Order_Query args
+Fixed: admin.js filter by date function and extend filter by type and state
+Remove: remove customer_id param from endpoint and filter query
+Remove: JsonOrderListTable and JsonOrderList class
+Remove: XmlOrderListTable getOrders init filter date args
+Remove: admin.js filterCustomer filterType function
+Improve: refactor admin invoice table filter and actions
+
+== 4.9.3 - 17/02/2023 ==
+Added: functions getXmlFromOrder and isXml for get XML from order and check if the xml is valid
+Added: CreateXML filter 'wc_el_inv-create-xml-global-header' if return false it does not add Content type headers
+Fixed: UE and Extra UE remove tax code required for receipt
+Fixed: invalid tax code message
+
+== 4.9.2 - 08/02/2023 ==
+Added: filter hook 'wc_el_inv-list-table-invoice-number', 'wc_el_inv-create-xml-invoice-number', 'wc_el_inv-create-pdf-invoice-number'
+Fixed: css admin style
+
+== 4.9.1 - 02/02/2023 ==
+Fixed: update order meta nature_rc and ref_norm_rc
+Fixed: hidden input doc-type-input receipt for shop_order_refund
+Fixed: xml current total refunded
+
+== 4.9.0 - 31/01/2023 ==
+Added: function remove removeEmoji from string
+Fixed: remove hidden meta, check meta hidden prefix "_"
+Fixed: css style
+
+== 4.8.9 - 25/01/2023 ==
+Added: option fields table add class
+Added: support for custom type in billing_invoice_type (works like private client)
+Added: action hook "wc_el_inv-process_custom_type" and "wc_el_inv-validation_custom_type"
+Fixed: switchType, undefined sdiLabel when sdi is disabled.
+
+== 4.8.8 - 21/01/2023 ==
+Fixed: remove hidden meta data from PDF and XML
+
+== 4.8.7 - 19/01/2023 ==
+Added: Check updates plugin link
+Fixed: clear transient for update plugin
+
+== 4.8.6 - 18/01/2023 ==
+Fixed: VIES check - removed the country code if it was entered together with the VAT number
+Fixed: allowed update nature_rc and ref_norm_rc meta_data when order edit
+
+== 4.8.5 - 14/01/2023 ==
+Added: suffix year format option
+Fixed: remove "pa_" from meta data key
+Fixed: clear all transient update version
+
+== 4.8.4 - 13/01/2023 ==
+Fixed: productDescription on PDF details
+Fixed: clear woopop transient on plugin deactivate
+
+== 4.8.3 - 12/01/2023 ==
+Fixed: support for updates addon plugins
+Fixed: resetNumerationsOnYearChange (completed order)
+
+== 4.8.2 - 11/01/2023 ==
+Fixed: remove utility options and optimization code
+Fixed: productDescription (product title) for XML and PDF
+Added: support for updates plugins
+Added: support for RF11 (nature N5)
+
+== 4.8.1 - 05/01/2023 ==
+Fixed: various style
+Added: bulk edit and save "active_reverse_charge"
+Improve: wc integration options (add section navigation)
+
+== 4.8.0 - 02/01/2023 ==
+Fixed: various style
+Improve: moved general invoice and reverse charge options
+Added: sanitizeWCIntegrationOptions for store general invoice and reverse charge options
+
+== 4.7.4 - 29/12/2022 ==
+Fixed: filter by date date IN / OUT
+Fixed: taxRate > "get_rates_for_tax_class" (Empty taxRate, State, Country)
+Fixed: transmitter options only for Aruba addon
+Update: fatturaPA .xsl v1.2.2 stylesheet
+
+== 4.7.3 - 22/12/2022 ==
+Fixed: store credit note numeration
+Improve: admin pages style
+Added: numeration for credit note (from receipt)
+
+== 4.7.2 - 20/12/2022 ==
+Fixed: receipt doc type title
+Added: get tax from order by tax_class else tax by product
+
+== 4.7.1 - 16/12/2022 ==
+Added: N4 vat type getN4RefNormative WooPOP option
+Added: add filter "wc_el_inv-address_file_pdf_billing_title", "wc_el_inv-address_file_pdf_shipping_title" and "wc_el_inv-address_file_pdf_payment_title" title address PDF
+Fixed: plugin saved options bug
+
+== 4.7.0 - 14/12/2022 ==
+Fixed: refund imposta di bollo data and fee refund type qty
+Fixed: credit note watermark pdf
+Fixed: xml summaryData "Natura"
+
+== 4.6.6 - 11/12/2022 ==
+Added: numeration and prefix for receipt and credit note
+Added: admin menu for addon and numeration
+Added: resetNumerationsOnYearChange
+Fixed: renumber utility options (invoice, receipt and credit note)
+
+== 4.6.5 - 10/12/2022 ==
+Fixed: addStampDutyFee condition
+
+== 4.6.4 - 07/12/2022 ==
+Added: support for ppcp-card-button-gateway validation
+Fixed: receipt check for validation checkout data
+
+== 4.6.3 - 06/12/2022 ==
+Fixed: WC paypal payments receipt validation
+
+== 4.6.2 - 05/12/2022 ==
+Fixed: stamp duty option
+Fixed: checkout user validation issue
+
+== 4.6.1 - 05/12/2022 ==
+Fixed: $prefix option
+Remove: filter 'wc_el_inv-vat_checkout_check'
+
+== 4.6.0 - 30/11/2022 ==
+Added: validation checkout post data only payment_method (ppec_paypal, ppcp-gateway)
+Fixed: toggle fields display if receipt
+Fixed: $sdiRequired checkout process
+
+== 4.5.4 - 23/11/2022 ==
+Added: Stamp duty charged to the customer (option)
+Added: Filter by dates option (completed date only)
+Fixed: stamp duty conditions
+
+== 4.5.3 - 10/11/2022 ==
+Fixed: Set type for "getReverseChargeNature" in removeTaxFromOrder
+
+== 4.5.2 - 10/11/2022 ==
+Fixed: license update url and translation
+Fixed: checkout process No UE check
+
+== 4.5.1 - 26/10/2022 ==
+Improved: add filter "wc_el_inv-shipping_description_for_invoice"
+Added: support for WooCommerce 7.x.x
+Added: support for WordPress 6.1.x
+Fixed: add shipping description set
+Fixed: not use stripTags for billing email
+Fixed: invoice PDF, removed product description if use filter "wc_el_inv-product_title_description_pdf_invoice"
+
+== 4.5.0 - 20/10/2022 ==
+Improved: code optimizations (Endpoints)
+Fixed: Rewrite Rule for products
+Fixed: remove support for products json data.
+Fixed: wcOrderClassName class name check
+Fixed: invoice number prefix support underscore
+
+== 4.4.1 - 17/10/2022 ==
+Fixed: if the nature is not set, the VAT will always be paid
+Fixed: addRewriteRule regex
+
+== 4.4.0 - 10/10/2022 ==
+Improved: Added filter hook invoice Field args "billing_invoice_field_args"
+Fixed: Receipt, set billing_invoice_type = private
+Fixed: Update vendor codice-fiscale-js and remove .var from name
+
+== 4.3.9 - 21/09/2022 ==
+Added: license message
+
+== 4.3.8 - 14/09/2022 ==
+Added: support for WooCommerce 6.9.x
+
+== 4.3.7 - 02/08/2022 ==
+Fixed: Js error (outerHTML) in switchTypeNoIT
+
+== 4.3.6 - 02/08/2022 ==
+Fixed: Reverse Charge flow if not set customer type
+
+== 4.3.5 - 31/08/2022 ==
+Added: support payment method 18app
+Fixed: payment_method nexi xpay for xml and pdf
+
+== 4.3.4 - 24/08/2022 ==
+Improved: filter hook 'wc_el_inv-order-fee' for filter fee tax class
+Added: stripTags in customerName, customerLastName, customerState and customerCity
+Added: support for Added Custom Fee to WooCommerce plugin
+Fixed: logic for displaying the fields if set to "receipt" at the change of state.
+Fixed: Fee rate
+
+== 4.3.3 - 11/08/2022 ==
+Added: support for WooCommerce 6.8.x
+Fixed: Get tax rate from taxes by country and city in products, shipping and fee (xml and pdf)
+
+== 4.3.2 - 02/08/2022 ==
+Added: paymentMethod support woocommerce_payments
+
+== 4.3.1 - 21/07/2022 ==
+Fixed: outside EU the Reverse Charge flow if hide fields
+
+== 4.3.0 - 18/07/2022 ==
+Added: support for WooCommerce 6.7.x
+Added: Added-on section and tab
+Fixed: Change plugin capability from "manage_options" to  "manage_woocommerce"
+
+== 4.2.3 - 05/07/2022 ==
+Fixed: update Dompdf vendor to v.2.0.0
+Fixed: Dompdf compatibility whit WooCommerce PDF Invoices & Packing Slips
+
+== 4.2.2 - 04/07/2022 ==
+Fixed: getNature and getRefN from Fic addon
+
+== 4.2.1 - 01/07/2022 ==
+Fixed: create PDF in attachmentsPdfToEmail remove set order_number_invoice
+
+== 4.2.0 - 30/06/2022 ==
+Fixed: create PDF Receipt in attachmentsPdfToEmail
+
+== 4.1.9 - 29/06/2022 ==
+Fixed: reverse charge, saved data for "RF19" regime, if fields is hidden for extra ue customer
+
+== 4.1.8 - 28/06/2022 ==
+Added: filter hook for reverse charge nature and ref "wc_el_inv-nature_rc", "wc_el_inv-ref_norm_rc"
+Fixed: reverse charge for "RF19" regime
+
+== 4.1.7 - 21/06/2022 ==
+Fixed: Virtual duty option
+
+== 4.1.6 - 08/06/2022 ==
+Added: support for WordPress 6.0.x
+Fixed: various style Fixed
+
+== 4.1.5 - 30/05/2022 ==
+Improved: Added filter "wc_el_inv-xml_order" to CreateXml
+Added: support payment_method soisy
+Added: payment method info in the invoice table
+Added: information and controls for the main options to configure
+Fixed: filter_input, filter_var FILTER_SANITIZE_STRING filter support for PHP >= 8.1
+Fixed: list order XmlOrderListTable (unset order) if Invoice order not sent and order total is equal total refunded or order total is zero
+
+== 4.1.4 - 21/05/2022 ==
+Added: support payment_method nexi xpay
+Fixed: Verify Tax Code message
+Fixed: Pdf watermark
+
+== 4.1.3 - 13/05/2022 ==
+Fixed: Virtual duty error
+
+== 4.1.2 - 12/05/2022 ==
+Added: Verify Tax Code (client side) for IT country
+Added: Virtual duty option
+Added: support for WooCommerce 6.5.x
+Fixed: WooCommerce Payment Plans not increment next invoice number
+
+== 4.1.1 - 06/05/2022 ==
+Improved: Added to filter "wc_el_inv-data_line_invoice_csv" param order id
+Improved: Added filter "wc_el_inv-receipt_pdf_email_recipient", "wc_el_inv-invoice_xml_email_recipient" and "wc_el_inv-invoice_pdf_email_recipient" for override recipient whit customer email
+Fixed: Dompdf error - Not send/create attachments for the bulk action
+
+== 4.1.0 - 03/05/2022 ==
+Added: Added new system for updates info
+
+== 4.0.9 - 28/04/2022 ==
+Fixed: Undefined array key billing_vat_number InvoiceFields (1340)
+Fixed: Uncaught ArgumentCountError Too few arguments to function setInvoiceNumberOnOrderAutoCompleted
+Fixed: Undefined array key on OptionPage
+
+== 4.0.8 - 27/04/2022 ==
+Fixed: Fatal error, caused by an incorrect discount calculation when generating the PDF
+
+== 4.0.7 - 26/04/2022 ==
+Added: CedentePrestatore > Contatti to XML
+Fixed: No pdf if order is 0 zero
+Fixed: checkout fields label selector (selection error for wrapped field)
+Fixed: auto completed and processing - Added payment complete hook
+
+== 4.0.6 - 15/04/2022 ==
+Fixed: plugins_loaded hook priority - WooPOP emails were not added if the woocommerce payments plugin was activated
+Fixed: Postal code for non-Italian countries.
+
+== 4.0.5 - 14/04/2022 ==
+Added: support for WooCommerce 6.4.x
+Fixed: minor Fixed
+
+== 4.0.4 - 11/04/2022 ==
+Fixed: XML invoice generation activated even if the customer chooses the receipt.
+Fixed: payment method FE code conversion
+Fixed: Viewing the XML file even after marking the invoice as sent
+Fixed: change schema url https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.2.1/Schema_del_file_xml_FatturaPA_versione_1.2.xsd
+
+== 4.0.3 - 25/03/2022 ==
+Improved: Added filter "wc_el_inv-orders_days_range" to change the range of days in the order query
+Fixed: Disabled the filter for memory problems caused in case of high number of users
+
+== 4.0.2 - 11/03/2022 ==
+Fixed: PDF number format for unit price
+Fixed: calcUnitPrice, removed numberFormat() after calc unitTaxedPrice in Create classes XML and PDF
+
+== 4.0.1 - 11/03/2022 ==
+Added: changelog page
+Added: support for WooCommerce 6.3.x
+Fixed: JS Check on the presence of fields in the checkout
+Fixed: undefined tax_class on get_rates_for_tax_class
+Fixed: codeOrPec default return 0000000
+
+== 4.0.0 - 01/02/2022 ==
+Improved: admin style
+Improved: added autoload psr-4
+Added: support for WordPress 5.9.x
+Added: support for WooCommerce 6.1.x
+Added: "billing_invoice_fields_priority" filter
+
+== 3.4.0 - 17/01/2022 ==
+Added: support for WooCommerce 6.0.x
+Added: Transmitter data for xml invoice
+
+== 3.3.6 - 28/12/2021 ==
+Added: support for WooCommerce 6.0.x
+Fixed: calcUnitPrice remove vat only woocommerce_calc_taxes is active
+
+== 3.3.5 - 26/11/2021 ==
+Added: support for WooCommerce 5.9.x
+Fixed: minor
+
+== 3.3.4 - 28/08/2021 ==
+Added: support for WooCommerce 5.6.x
+
+== 3.3.3 - 22/07/2021 ==
+Fixed: required label "abbr"
+Added: support for WooCommerce 5.5.x
+Added: support for WordPress 5.8.x
+
+== 3.3.2 - 28/06/2021 ==
+Improved: function disableInvoiceOnOrderTotalZero disable invoice number increment if order is zero.
+
+== 3.3.1 - 10/06/2021 ==
+Fixed: error set invoice number in "attachmentsPdfToEmail"
+Added: support for WooCommerce 5.4.x
+Added: support for WordPress 5.7.x
+
+== 3.3.0 - 05/05/2021 ==
+Added: product meta data to invoice and refund (pdf and xml)
+Added: Ability to change the date of the document (invoice)
+Added: meta data to product description, activated by filter PDF: "wc_el_inv-product_meta_description_pdf_invoice" XML: wc_el_inv-product_meta_description_xml_invoice
+Added: support for WooCommerce 5.2.x
+
+== 3.2.9 - 08/04/2021 ==
+Fixed: billing_choice_type field required only IT
+
+== 3.2.8 - 02/04/2021 ==
+Improved: option for the invoice prefix.
+Fixed: Compatibility with "Checkout Field Editor for WooCommerce"
+Fixed: invoice number on pdf completed order
+
+== 3.2.7 - 18/03/2021 ==
+Fixed: vies control VAT number, only if the reverse charge and vies option are activated
+
+== 3.2.6 - 12/03/2021 ==
+Added: support for WooCommerce 5.1.x
+Added: filter "wc_el_inv-product_description_xml_invoice" and "wc_el_inv-product_description_pdf_invoice"
+Fixed: license_check transient
+
+== 3.2.5 - 16/02/2021 ==
+Added: filter "wc_el_inv-prefix_invoice" and "wc_el_inv-suffix_invoice"
+Fixed: create pdf and get output for email on CreatePdf->buildAttachment
+
+== 3.2.4 - 10/02/2021 ==
+Improved: remove nav items for json order and json product
+Added: support for WooCommerce 5.0.x
+Added: filter "wc_el_inv-active-json-menu" for active json menu
+Fixed: minor Fixed
+
+== 3.2.3 - 05/01/2021 ==
+Added: action hook "wc_el_inv-after_refund_order_item_td"
+Added: suffix invoice year option
+Fixed: $order get id in invoiceNumber() and various minor Fixed
+Fixed: update invoice nature list
+
+== 3.2.2 - 23/12/2020 ==
+Fixed: sanitize array function
+Fixed: remove custom attr "siteRef" to xml file. "Used to identify the origin of the data in case of multi-site support in the management system."
+Added: support for WooCommerce 4.8.x
+Added: support for WordPress 5.6.x
+
+== 3.2.1 - 04/12/2020 ==
+Fixed: equal vat number check for company only
+Added: filter "wc_el_inv-vat_checkout_check" activate or not vat check
+Added: filter "wc_el_inv-xml_file" before xml output
+Added: support for WooCommerce 4.7.x
+Added: support for WordPress 5.5.x
+
+== 3.2.0 - 30/10/2020 ==
+Improved: code optimizations and various improvements
+Improved: remove duplicate code from BuildJson and BuildXml
+Added: Helpers class
+Added: support for WooCommerce 4.6.x
+
+== 3.1.6 - 20/09/2020 ==
+Fixed: Check for the presence of the SoapClient class in the viesCheck method
+Fixed: Receipt ? reset sdi, vat and tax code fake data
+Added: added filter for currency and symbol CHANGE
+Added: FPR12 xml version default
+
+== 3.1.5 - 05/09/2020 ==
+Fixed: invoice refund dates in pdf and xml
+Fixed: credit not and invoice pdf title
+Added: support for WordPress 5.5.x
+
+== 3.1.4 - 27/08/2020 ==
+Fixed: stripTags, sanitize &.
+Fixed: Added description to refund no items in order
+Fixed: Pdf title for private customer
+Added: support for WooCommerce 4.4.x
+
+== 3.1.3 - 11/06/2020 ==
+Fixed: Added stripTags for sanitize getGeneralInvoiceOptionCompanyName data
+Fixed: stripTags replace "&" whit xml entity '&#38;'
+Added: query param for download xml zip even when not logged in.
+Added: support for WooCommerce 4.2.0
+
+== 3.1.2 - 26/05/2020 ==
+Fixed: download filtered xml and stored temp xml data.
+Fixed: calculation unit price in case of discount.
+Fixed: remove created invoice xml and zip archive.
+
+== 3.1.1 - 15/05/2020 ==
+Fixed: calculation of totals and unit price.
+Fixed: support for tax regime RF19.
+
+== 3.1.0 - 10/05/2020 ==
+Fixed: rounding of totals and unit price.
+Fixed: item product tax by customer country.
+Fixed: tax rate for shipping and fee
+Fixed: remove deprecated attribute on pdf table
+Added: support for WooCommerce 4.1.0
+Added: search number order
+Added: Reverse charge options
+Added: TaxFields class for reverse charge data
+Added: xml invoice tag <Arrotondamento/> to the <DatiRiepilogo/>
+
+== 3.0.0 - 23/04/2020 ==
+Fixed: province not valued if country other than IT.
+Fixed: Normalize string on stripTags function.
+Fixed: base url for endpoint json/xml/pdf.
+Fixed: conditions for xml invoice (vat,tax code) for UE and Extra UE customer
+Added: notice info for update plugin.
+Added: notice warning for remember the license expires in a month.
+Added: Dompdf for create pdf file and remove Mpdf library.
+Added: custom email order completed for send invoice PDF
+Added: custom email order completed for send receipt PDF
+Added: custom email order completed for send invoice XML
+Added: custom template for invoice/receipt email
+Added: start development of api rest "WooPopApi"
+
+== 2.2.2 - 15/04/2020 ==
+Fixed: undefined index in invoice tab
+Fixed: Added remove action after init invoice number
+Fixed: check shipping total for shipping line.
+Added: filter in productDescription XML and PDF
+Added: initial order id param for renumber invoice whit renumberInvoice fallback function.
+Added: filter product description for xml and pdf invoice.
+Added: renumber utility options
+Added: title for billing, shipping and payment to PDF.
+Added: get woocommerce_price_thousand_sep and woocommerce_price_decimal_sep for define sep to CreatePdf->numberFormat method.
+Added: added receipt pdf link in my account
+
+== 2.2.1 - 05/04/2020 ==
+Fixed: filter by date
+Fixed: remove product content on XML and PDF product description
+Fixed: delete invoice data on load js event
+Fixed: error for display tax code and vat number in table invoice list
+Added: REA information options for invoice XML and PDF
+
+== 2.2 - 30/03/2020 ==
+Fixed: support for WooCommerce 4.0.0
+Fixed: WC get_european_union_countries for EU vat
+Fixed: Recalculate unit price and view price with 4 decimal places after the comma
+Fixed: field value check on checkout process
+Fixed: filter by date bug
+Added: sub menu tab link
+
+== 2.1 - 13/12/2019 ==
+Added: support for WC 3.8.x
+Added: items fee on json data
+Added: support for WooCommerce Extra Charges To Payment Gateway (Standard) plugin
+Added: maker csv data orders
+Added: filter for change receipt and invoice watermark
+
+== 2.0.4 - 02/10/2019 ==
+Fixed: Added option for download filtered invoice
+
+== 2.0.3 - 25/07/2019 ==
+Added: json node added to identify if the checkbox was checked for the shipping address at checkout
+Added: prevent load plugin in ajax request
+Fixed: discount xml tag
+
+== 2.0.2 - 29/05/2019 ==
+Added: filter dates in json orders
+Fixed: modified range dates (14 days) in the order query in xml invoices and json orders
+
+== 2.0.1 - 15/05/2019 ==
+Fixed: undefined index in getOption method
+Fixed: update language
+Tweak: optimizations and various improvements
+
+== 2.0.0 - 26/04/2019 ==
+Added: system to set how invoices are sent
+Added: new options to disable the fields for the unique code and the tax code from the checkout
+Added: possibility to choose between receipt or invoice
+Added: introduced two pdf templates for invoice and receipt
+Added: possibility to overwrite PDF templates from the theme by inserting the template file on woocommerce/pdf/
+Added: update mpdf version
+Fixed: filter by date
+Fixed: improved to the generation of credit notes
+
+== 1.1.3 - 13/02/2019 ==
+Added: field for tax code
+Added: new item in invoice type select (Added freelance)
+Fixed: hide input sdi and var number if invoice type is private
+
+== 1.1.2 - 13/02/2019 ==
+Fixed: progressive number file
+Fixed: xml for private user
+
+== 1.1.1 - 12/01/2019 ==
+Added: Order total column sortable in invoice table list
+Added: filter form manage table list columns xml and json
+Fixed: shipping rate
+Fixed: get product variation in order
+Fixed: Receipt pdf
+Fixed: illegal charset in xml
+Fixed: calculation of total taxes
+Fixed: check email (pec) in checkout and create xml
+
+== 1.1.0 - 11/01/2019 ==
+Added: filter xml and json by date
+Added: bulk actions for zip and download xml zip
+Added: date_in and date_out in query var
+Added: Suffix in invoice number
+Added: method for create zip file with invoice xml file
+Fixed: build query check and return if post is null and 1 < of posts
+Fixed: merge order refunds in build json and xml
+Fixed: set status completed and refunded in wc order query args
+Fixed: error get sku if product is bool
+Fixed: added discount line in case of a coupon or discount on the price of the product
+Fixed: function stripTags convert symbol € to EURO
+
+== 1.0.0 - 29/12/2018 ==
 Initial release

@@ -3,12 +3,12 @@
  * Text.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Admin\Settings\Fields
+ * @package    WcElectronInvoice\Admin\Settings\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,14 +25,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin\Settings\Fields;
+namespace WcElectronInvoice\Admin\Settings\Fields;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionFields;
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
+use WcElectronInvoice\Admin\Settings\OptionFields;
+use WcElectronInvoice\Admin\Settings\OptionPage;
 
 /**
  * Class Text
@@ -81,11 +81,12 @@ class Text
     /**
      * Text constructor.
      *
-     * @since 1.0.0
-     *
      * @param              $args
      * @param OptionFields $fields
      * @param OptionPage   $page
+     *
+     * @since 1.0.0
+     *
      */
     public function __construct($args, OptionFields $fields, OptionPage $page)
     {
@@ -94,9 +95,11 @@ class Text
             'name'           => 'wc_el_inv-text_field',
             'id'             => 'wc_el_inv-text_field',
             'class'          => '',
+            'title'          => '',
             'label'          => '',
             'description'    => '',
             'placeholder'    => '',
+            'value'          => '',
             'filter'         => FILTER_UNSAFE_RAW,
             'filter_options' => array(
                 'flags' => FILTER_FLAG_NO_ENCODE_QUOTES | FILTER_FLAG_ENCODE_AMP,
@@ -108,6 +111,10 @@ class Text
             'label' => array(
                 'for' => true,
             ),
+            'span'  => array(
+                'class' => true,
+            ),
+            'code'  => true,
             'input' => array(
                 'class'       => true,
                 'placeholder' => true,
@@ -117,6 +124,7 @@ class Text
                 'value'       => true,
                 'disabled'    => true,
                 'required'    => true,
+                'readonly'    => true,
                 // For Input Number.
                 'min'         => true,
                 'max'         => true,
@@ -136,13 +144,19 @@ class Text
     /**
      * Escape
      *
-     * @since  1.0.0
+     * @param $defaultValue
      *
      * @return string The escaped value of this type
+     * @since  1.0.0
      */
-    public function escape()
+    public function escape($defaultValue = '')
     {
         $value = isset($this->fields->options[$this->args['name']]) ? $this->fields->options[$this->args['name']] : '';
+
+        // Init value default
+        if ((! $value || '' === $value) && '' !== $defaultValue) {
+            $value = $defaultValue;
+        }
 
         return esc_html($value);
     }
@@ -150,11 +164,11 @@ class Text
     /**
      * Get Attrs
      *
-     * @since  1.0.0
-     *
      * @param $attrs array The attributes Key|Value
      *
      * @return string
+     * @since  1.0.0
+     *
      */
     public function getAttr($attrs)
     {
@@ -181,15 +195,18 @@ class Text
         $description = '';
 
         if (isset($this->args['label'])) {
-            $labelBefore = sprintf('<label for="%s">%s', esc_attr($this->args['id']),
-                esc_html__($this->args['label'], WC_EL_INV_FREE_TEXTDOMAIN));
+            $labelBefore = sprintf('<label for="%s"><span class="label-text">%s</span>', esc_attr($this->args['id']),
+                esc_html__($this->args['label'], WC_EL_INV_TEXTDOMAIN));
             $labelAfter  = '</label>';
         }
 
         if (isset($this->args['description'])) {
-            $description = sprintf('<br><small>%s</small>',
-                esc_html__($this->args['description'], WC_EL_INV_FREE_TEXTDOMAIN));
+            $description = sprintf('<small>%s</small>',
+                esc_html__($this->args['description'], WC_EL_INV_TEXTDOMAIN));
         }
+
+        // Default
+        $defaultValue = isset($this->args['value']) ? $this->args['value'] : '';
 
         $output .= sprintf(
             '%1$s<input class="%2$s" placeholder="%3$s" type="%4$s" name="%5$s[%6$s]" id="%7$s" value="%8$s" %9$s/>%10$s %11$s',
@@ -200,7 +217,7 @@ class Text
             $this->page->optionsName,
             esc_attr($this->args['name']),
             esc_attr($this->args['id']),
-            $this->escape(),
+            $this->escape($defaultValue),
             $this->getAttr($this->args['attrs']),
             $labelAfter,
             $description
@@ -209,10 +226,11 @@ class Text
         /**
          * Output Filter
          *
-         * @since 1.0.0
-         *
          * @param string $output The output of the input type.
          * @param Text The instance class
+         *
+         * @since 1.0.0
+         *
          */
         $output = apply_filters('wc_el_inv-input_text_output', $output, $this);
 

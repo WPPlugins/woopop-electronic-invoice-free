@@ -4,10 +4,10 @@
  *
  * @since      1.0.0
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2020, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2020 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -24,10 +24,11 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Utils;
+namespace WcElectronInvoice\Utils;
 
-use WcElectronInvoiceFree\Cache\CacheTransient;
-use WcElectronInvoiceFree\Functions as F;
+use WcElectronInvoice\Cache\CacheTransient;
+use WcElectronInvoice\Functions as F;
+use WcElectronInvoice\Providers\OrderQuery;
 
 /**
  * Class Helpers
@@ -49,7 +50,18 @@ class Helpers
      */
     public static function setQueryData($args, $wpQuery, $buildClass)
     {
+        /**
+         * wp-admin endpoint
+         */
+        if (isset($args['admin_endpoint']) && true === $args['admin_endpoint']) {
+            $args['key']    = $args['getKey'];
+            $args['format'] = $args['getFormat'];
+        }
+
         if ('prod' === WC_EL_INV_ENV) {
+            if ('' === $args['key'] || $args['key'] !== $args['getKey'] && 'pdf' !== $args['format']) {
+                return null;
+            }
             if ('' === $args['format'] || $args['format'] !== $args['getFormat']) {
                 return null;
             }
@@ -59,13 +71,24 @@ class Helpers
         $tag   = '';
         $idTag = '';
 
+        /**
+         * wp-admin endpoint
+         */
+        if (isset($args['admin_endpoint']) && true === $args['admin_endpoint']) {
+            $wpQuery->set('wc-elc-inv', 'yes');
+            $wpQuery->set('post_type', 'shop_order');
+            $buildClass->postType = 'shop_order';
+            $tag                  = 'shop_order';
+            $idTag                = 'shop_order_id';
+        }
+
         // Anomaly - 404 set fallback params
         if (isset($wpQuery->query['error']) && 404 === (int)$wpQuery->query['error']) {
             $wpQuery->set('wc-elc-inv', 'yes');
             $wpQuery->set('post_type', 'shop_order');
             $buildClass->postType = 'shop_order';
-            $tag = 'shop_order';
-            $idTag = 'shop_order_id';
+            $tag                  = 'shop_order';
+            $idTag                = 'shop_order_id';
         }
 
         // Return, if wc-elc-inv is don't in query
@@ -103,19 +126,27 @@ class Helpers
                 }
             }
         } else {
-            if('' === $tag) {
+            if ('' === $tag) {
                 // Post type tag
                 $tag = $wpQuery->get($buildClass->postType);
             }
-            if('' === $idTag) {
+            if ('' === $idTag) {
                 // Post ID tag
                 $idTag = $wpQuery->get($buildClass->postType . '_id');
             }
         }
 
         // Esc if not $tag
-        if (! $tag || $tag === '' || $buildClass->postType === null) {
+        if (! $tag || $buildClass->postType === null) {
             return null;
+        }
+
+        /**
+         * wp-admin endpoint
+         */
+        if (isset($args['admin_endpoint']) && true === $args['admin_endpoint']) {
+            $idTag = F\filterInput($_GET, 'shop_order', FILTER_UNSAFE_RAW);
+            $tag   = "{$tag}/{$idTag}";
         }
 
         // Explode $tag or empty array
@@ -126,7 +157,11 @@ class Helpers
         $idTag = ! empty($arrayTag) && '' === $idTag ? end($arrayTag) : $idTag;
 
         // Set current post type
-        if (! empty($buildClass->postType) && ! empty($arrayTag) && in_array(reset($arrayTag), $buildClass->postType)) {
+        if (is_array($buildClass->postType) &&
+            ! empty($buildClass->postType) &&
+            ! empty($arrayTag) &&
+            in_array(reset($arrayTag), $buildClass->postType)
+        ) {
             // Set post type
             $wpQuery->set('post_type', $postType);
             $wpQuery->query['post_type'] = $postType;
@@ -134,17 +169,13 @@ class Helpers
 
         // Anomaly - 404 set fallback params
         if (isset($wpQuery->query['error']) && 404 === (int)$wpQuery->query['error']) {
-            $uri = ! empty($_SERVER['REQUEST_URI']) ? $_SERVER['REQUEST_URI'] : null;
-            if ($uri) {
-                $uriParse    = parse_url($uri);
-                $path        = $uriParse['path'];
-                $pathArray   = explode('/', $path);
-                $pathArray   = array_filter($pathArray);
-                $shopOrderID = end($pathArray);
-                $idTag       = $shopOrderID;
-            } else {
-                $idTag = null;
-            }
+            $uri         = $_SERVER['REQUEST_URI'];
+            $uriParse    = parse_url($uri);
+            $path        = $uriParse['path'];
+            $pathArray   = explode('/', $path);
+            $pathArray   = array_filter($pathArray);
+            $shopOrderID = end($pathArray);
+            $idTag       = $shopOrderID;
         }
 
         return (object)array(
@@ -156,11 +187,10 @@ class Helpers
     /**
      * Set Query
      *
-     * @param $tag  string The post type
-     * @param $args array The arguments
+     * @param $tag
+     * @param $args
      *
-     * @return bool|false|\WC_Order|\WC_Order_Query|\WC_Order_Refund|\WC_Product|\WC_Product_Query|null
-     * @since  3.2.0
+     * @return \WcElectronInvoice\Providers\OrderAbstract|\WcElectronInvoice\Providers\OrderAbstract[]|null
      */
     public static function setQuery($tag, $args)
     {
@@ -169,12 +199,14 @@ class Helpers
         // switch lang.
         F\switchLang();
 
+        $orderQuery = OrderQuery::instance();
+
         switch ($tag) {
             case 'shop_order':
                 if (! isset($args['order_id'])) {
-                    $query = new \WC_Order_Query($args);
+                    $query = $orderQuery->getOrders($args);
                 } else {
-                    $query = wc_get_order(intval($args['order_id']));
+                    $query = $orderQuery->getOrder($args['order_id'], $args['provider']);
                 }
                 break;
             default:
@@ -217,7 +249,7 @@ class Helpers
             $singleDataCache = $cache->get($tag . '-' . $idTag);
         }
 
-        if (isset($tag) && '' === $idTag && $allDataCache) {
+        if (isset($tag) && '' === $idTag) {
             $object = maybe_unserialize($allDataCache);
         }
 
@@ -243,8 +275,8 @@ class Helpers
     public static function setCacheQuery($query, $args)
     {
         $cache              = new CacheTransient();
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($query, '\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($query, '\WC_Order_Refund');
+        $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($query, '\WC_Order');
+        $wcOrderRefundClass = \WcElectronInvoice\Functions\wcOrderClassName($query, '\WC_Order_Refund');
 
         switch ($query) {
             case $query instanceof \WC_Order_Query :
@@ -260,6 +292,31 @@ class Helpers
                 break;
             default:
                 break;
+        }
+    }
+
+    /**
+     * initRetroCompatibility
+     *
+     * @return void
+     *
+     * @todo remove at version 6.0.0
+     */
+    public static function initRetroCompatibility()
+    {
+        /**
+         * Support for old value vies check
+         */
+        $invoiceViesCheck = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('invoice_vies_check');
+        $globalDisable    = \WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeDisable();
+        if ('on' === $invoiceViesCheck) {
+            update_option('wc_el_inv-invoice_vies_check', 'yes');
+            // Reset old option value
+            \WcElectronInvoice\Admin\Settings\OptionPage::init()->setOption('invoice_vies_check', null);
+        }
+
+        if ('yes' === $globalDisable) {
+            update_option('wc_el_inv-global_active_reverse_charge', '');
         }
     }
 }

@@ -3,12 +3,12 @@
  * Radio.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Admin\Settings\Fields
+ * @package    WcElectronInvoice\Admin\Settings\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,14 +25,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin\Settings\Fields;
+namespace WcElectronInvoice\Admin\Settings\Fields;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionFields;
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
+use WcElectronInvoice\Admin\Settings\OptionFields;
+use WcElectronInvoice\Admin\Settings\OptionPage;
 
 /**
  * Class Radio
@@ -54,11 +54,12 @@ class Radio extends Text
     /**
      * Radio constructor.
      *
-     * @since 1.0.0
-     *
      * @param              $args
      * @param OptionFields $fields
      * @param OptionPage   $page
+     *
+     * @since 1.0.0
+     *
      */
     public function __construct($args, OptionFields $fields, OptionPage $page)
     {
@@ -71,8 +72,21 @@ class Radio extends Text
             'label' => array(
                 'for' => true,
             ),
+            'span'  => array(
+                'class' => true,
+            ),
+            'img'   => array(
+                'src'    => true,
+                'id'     => true,
+                'title'  => true,
+                'alt'    => true,
+                'width'  => true,
+                'height' => true,
+            ),
+            'code'  => true,
             'input' => array(
                 'class'    => true,
+                'title'    => true,
                 'type'     => true,
                 'id'       => true,
                 'name'     => true,
@@ -94,11 +108,11 @@ class Radio extends Text
     /**
      * Escape
      *
-     * @since  1.0.0
-     *
      * @param null $value
      *
      * @return string string The escaped value of this type
+     * @since  1.0.0
+     *
      */
     public function escape($value = null)
     {
@@ -110,9 +124,9 @@ class Radio extends Text
     /**
      * Get Saved Value
      *
+     * @return string
      * @since  1.0.0
      *
-     * @return string
      */
     private function getValue()
     {
@@ -132,6 +146,7 @@ class Radio extends Text
         $labelBefore = '';
         $labelAfter  = '';
         $description = '';
+        $output      = '';
 
         if (empty($this->args['options'])) {
             return '';
@@ -141,28 +156,36 @@ class Radio extends Text
         $c      = 1;
 
         if (isset($this->args['description'])) {
-            $description = sprintf('<p><small>%s</small></p>',
-                esc_html__($this->args['description'], WC_EL_INV_FREE_TEXTDOMAIN));
+            $description = sprintf('<small>%s</small>',
+                __($this->args['description'], WC_EL_INV_TEXTDOMAIN));
         }
 
         foreach ($this->args['options'] as $value => $label) {
-            $labelString = esc_html__($label, WC_EL_INV_FREE_TEXTDOMAIN);
+            $labelString = __($label, WC_EL_INV_TEXTDOMAIN);
             if (isset($this->args['label'])) {
                 $labelBefore = sprintf('<label for="%s">', esc_attr($this->args['id'] . '-' . $c));
-                $labelAfter  = sprintf('%s</label>', $labelString);
+                $labelAfter  = sprintf('<span class="label-radio">%s</span></label>', $labelString);
             }
 
-            array_push($radios, sprintf(
-                '<li>%1$s <input type="%2$s" name="%3$s[%4$s]" id="%5$s" value="%6$s" %7$s/>%8$s</li>',
+            // Set default value
+            if (! $this->getValue() && $this->args['default'] === $value) {
+                $currentValue = $this->args['default'];
+            } else {
+                $currentValue = $this->escape();
+            }
+
+            $radios[] = sprintf(
+                '<li>%1$s <input type="%2$s" name="%3$s[%4$s]" id="%5$s" value="%6$s" %7$s class="%8$s"/>%9$s</li>',
                 $labelBefore,
                 sanitize_key($this->args['type']),
                 $this->page->optionsName,
                 esc_attr($this->args['name']),
                 esc_attr($this->args['id'] . '-' . $c),
                 $this->escape($value),
-                checked($this->escape(), $this->escape($value), false),
+                checked($currentValue, $this->escape($value), false),
+                esc_attr($this->args['class']),
                 $labelAfter
-            ));
+            );
 
             ++$c;
 
@@ -172,10 +195,11 @@ class Radio extends Text
         /**
          * Output Filter
          *
-         * @since 1.0.0
-         *
          * @param string $output The output of the input type.
          * @param Radio The instance class
+         *
+         * @since 1.0.0
+         *
          */
         $output = apply_filters('wc_el_inv-input_radio_output', $output, $this);
 

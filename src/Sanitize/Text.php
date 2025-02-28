@@ -4,7 +4,6 @@
  *
  * @since      1.0.0
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2017, alfiopiccione
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2017 alfiopiccione <alfio.piccione@gmail.com>
@@ -24,7 +23,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Sanitize;
+namespace WcElectronInvoice\Sanitize;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -43,16 +42,17 @@ final class Text implements Sanitize
      *
      * @since 1.0.0
      *
-     * @var mixed The input tu sanitized
+     * @var string|mixed The input tu sanitized
      */
     private $input;
 
     /**
      * Sanitize constructor.
      *
+     * @param string|mixed $input
+     *
      * @since 1.0.0
      *
-     * @param $input
      */
     public function __construct($input)
     {
@@ -60,12 +60,26 @@ final class Text implements Sanitize
     }
 
     /**
-     * Sanitize
+     * getValue
      *
-     * @since 1.0.0
+     * @return string|void
+     */
+    public function getValue()
+    {
+        try {
+            return self::sanitize($this->input);
+        } catch (\Exception $e) {
+            echo esc_html__('Input is not a string: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage()) . "\n";
+        };
+    }
+
+    /**
+     * Sanitize
      *
      * @return string The string sanitized
      * @throws \Exception
+     * @since 1.0.0
+     *
      */
     public static function sanitize($input)
     {
@@ -76,7 +90,7 @@ final class Text implements Sanitize
         try {
             $input = sanitize_text_field($input);
         } catch (\Exception $e) {
-            echo 'Input is not a string: ', $e->getMessage(), "\n";
+            echo esc_html__('Input is not a string: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage()) . "\n";
         };
 
         return $input;

@@ -3,12 +3,12 @@
  * Checkbox.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Admin\Settings\Fields
+ * @package    WcElectronInvoice\Admin\Settings\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,14 +25,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin\Settings\Fields;
+namespace WcElectronInvoice\Admin\Settings\Fields;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionFields;
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
+use WcElectronInvoice\Admin\Settings\OptionFields;
+use WcElectronInvoice\Admin\Settings\OptionPage;
 
 /**
  * Class Checkbox
@@ -54,11 +54,12 @@ class Checkbox extends Text
     /**
      * Checkbox constructor.
      *
-     * @since 1.0.0
-     *
      * @param              $args
      * @param OptionFields $fields
      * @param OptionPage   $page
+     *
+     * @since 1.0.0
+     *
      */
     public function __construct($args, OptionFields $fields, OptionPage $page)
     {
@@ -71,8 +72,10 @@ class Checkbox extends Text
             'label' => array(
                 'for' => true,
             ),
+            'span'  => true,
             'input' => array(
                 'class'    => true,
+                'title'    => true,
                 'type'     => true,
                 'id'       => true,
                 'name'     => true,
@@ -80,6 +83,7 @@ class Checkbox extends Text
                 'checked'  => true,
                 'disabled' => true,
                 'required' => true,
+                'readonly' => true,
             ),
             'p'     => true,
             'br'    => true,
@@ -104,16 +108,16 @@ class Checkbox extends Text
 
         if (isset($this->args['label'])) {
             $labelBefore = sprintf('<label for="%s">', esc_attr($this->args['id']));
-            $labelAfter  = sprintf('%s</label>', esc_html__($this->args['label'], WC_EL_INV_FREE_TEXTDOMAIN));
+            $labelAfter  = sprintf('<span>%s</span></label>', esc_html__($this->args['label'], WC_EL_INV_TEXTDOMAIN));
         }
 
         if (isset($this->args['description'])) {
-            $description = sprintf('<br><small>%s</small>',
-                esc_html__($this->args['description'], WC_EL_INV_FREE_TEXTDOMAIN));
+            $description = sprintf('<small>%s</small>',
+                esc_html__($this->args['description'], WC_EL_INV_TEXTDOMAIN));
         }
 
         $output = sprintf(
-            '%1$s <input class="%2$s" type="%3$s" name="%4$s[%5$s]" id="%6$s" value="%7$s" %8$s/>%9$s %10$s',
+            '%1$s <input class="%2$s" type="%3$s" name="%4$s[%5$s]" id="%6$s" value="%7$s" %8$s %9$s/>%10$s %11$s',
             $labelBefore,
             esc_attr($this->args['class']),
             sanitize_key($this->args['type']),
@@ -122,6 +126,7 @@ class Checkbox extends Text
             esc_attr($this->args['id']),
             $this->args['value'],
             checked($this->escape(), 'on', false),
+            $this->getAttr($this->args['attrs']),
             $labelAfter,
             $description
         );
@@ -129,10 +134,11 @@ class Checkbox extends Text
         /**
          * Output Filter
          *
-         * @since 1.0.0
-         *
          * @param string $output The output of the input type.
          * @param Checkbox The instance class
+         *
+         * @since 1.0.0
+         *
          */
         $output = apply_filters('wc_el_inv-input_checkbox_output', $output, $this);
 

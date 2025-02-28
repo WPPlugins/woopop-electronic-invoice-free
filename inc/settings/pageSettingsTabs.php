@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -28,43 +28,107 @@
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
+
 $tabs = array(
     // General tab.
     'general'     => array(
         'header'     => array(
             '<i class="dashicons dashicons-admin-settings"></i>',
-            esc_html__('General', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('General', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_general',
         'submit'     => false,
     ),
-    // WooCommerce Integration.
-    'wc-integration' => array(
+    // Provider Integration.
+    'provider-integration' => array(
         'header'     => array(
             '<i class="dashicons dashicons-admin-plugins"></i>',
-            esc_html__('WooCommerce Integration', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Provider Integration', WC_EL_INV_TEXTDOMAIN),
         ),
-        'section_id' => 'setting_section_wc-integration',
+        'section_id' => 'setting_section_provider-integration',
         'submit'     => true,
     ),
-    // Invoice.
+    // Numeration.
+    'numeration'     => array(
+        'header'     => array(
+            '<i class="dashicons dashicons-editor-ol-rtl"></i>',
+            esc_html__('Numeration', WC_EL_INV_TEXTDOMAIN),
+        ),
+        'section_id' => 'setting_section_numeration',
+        'submit'     => true,
+    ),
+    // Invoice / Documents
     'invoice'     => array(
         'header'     => array(
             '<i class="dashicons dashicons-media-text"></i>',
-            esc_html__('Invoice options', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Documents', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_invoice',
+        'submit'     => true,
+    ),
+    // Advanced
+    'advanced'     => array(
+        'header'     => array(
+            '<i class="dashicons dashicons-admin-generic"></i>',
+            esc_html__('Advanced', WC_EL_INV_TEXTDOMAIN),
+        ),
+        'section_id' => 'setting_section_advanced',
         'submit'     => true,
     ),
     // Xml tab.
     'xml'         => array(
         'header'     => array(
             '<i class="dashicons dashicons-media-code"></i>',
-            esc_html__('Invoices', WC_EL_INV_FREE_TEXTDOMAIN),
+            esc_html__('Invoices', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_xml',
         'submit'     => false,
     ),
 );
 
+$tabs['integration'] = array(
+    'header'     => array(
+        '<i class="dashicons dashicons-store"></i>',
+        esc_html__('Integrations', WC_EL_INV_TEXTDOMAIN),
+    ),
+    'section_id' => 'setting_section_integration',
+    'submit'     => false,
+);
+
+// Addon.
+$sdiPecActive = boolval(get_option('wc_el_inv-addon-sdi-pec'));
+$arubaActive  = boolval(get_option('wc_el_inv-addon-aruba'));
+$ficActive    = boolval(get_option('wc_el_inv-addon-fattureincloud'));
+
+$addonTitle = null;
+if ($sdiPecActive) {
+    $addonTitle = 'SDI PEC';
+} elseif ($arubaActive) {
+    $addonTitle = 'Fatture Aruba';
+} elseif ($ficActive) {
+    $addonTitle = 'Fatture in Cloud';
+}
+if($addonTitle) {
+    $tabs['addon'] = array(
+        'header'     => array(
+            '<i class="dashicons dashicons-admin-settings"></i>',
+            esc_html__($addonTitle, WC_EL_INV_TEXTDOMAIN),
+        ),
+        'section_id' => 'setting_section_addon',
+        'submit'     => true,
+    );
+}
+
+$uidOption = (int)get_option('pop_account_user_id', false);
+if (! $uidOption) {
+    // Wizard tab.
+    $tabs['wizard'] = array(
+        'header'     => array(
+            '<i class="dashicons dashicons-admin-settings"></i>',
+            esc_html__('Wizard setup', WC_EL_INV_TEXTDOMAIN),
+        ),
+        'section_id' => 'setting_section_wizard',
+        'submit'     => false,
+    );
+}
 return apply_filters('wc_el_inv-page_settings_tab', $tabs);

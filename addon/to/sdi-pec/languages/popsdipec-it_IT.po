@@ -1,0 +1,361 @@
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: POP to SdI\n"
+"POT-Creation-Date: 2024-11-29 14:39+0100\n"
+"PO-Revision-Date: 2024-11-29 14:44+0100\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: it\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.5\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-KeywordsList: __;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;"
+"_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;"
+"esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
+"X-Poedit-SearchPathExcluded-3: assets\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+"X-Poedit-SearchPath-0: .\n"
+"X-Poedit-SearchPathExcluded-0: node_modules\n"
+"X-Poedit-SearchPathExcluded-1: assets\n"
+
+#: inc/filters.php:140
+msgid " Slack integration is active!"
+msgstr " L'integrazione con Slack è attiva!"
+
+#: inc/filtersAdmin.php:117
+msgid "Warning: Your password will expire on"
+msgstr "Attenzione: la tua password scadrà il"
+
+#: inc/filtersAdmin.php:119
+msgid "Please consider updating it soon."
+msgstr "Si prega di prendere in considerazione l’aggiornamento al più presto."
+
+#: inc/filtersAdmin.php:123
+msgid "Your password expired on"
+msgstr "La tua password è scaduta il"
+
+#: inc/filtersAdmin.php:125
+msgid "Please update it immediately."
+msgstr "Si prega di aggiornarlo immediatamente."
+
+#: inc/filtersAdmin.php:162
+msgid "SdI does not manage receipts, unable to send the xml"
+msgstr "SdI non gestisce le ricevute, impossibilità di inviare l'xml"
+
+#: inc/filtersAdmin.php:165 src/Filters.php:215 src/Filters.php:265
+msgid "Fatture SdI PEC actions"
+msgstr "Azioni Fatture SdI PEC"
+
+#: inc/localizeScripts.php:40 src/Functions/Api.php:299
+#: src/Functions/Api.php:401 src/Functions/Api.php:437
+msgid "Message:"
+msgstr "Messaggio:"
+
+#: inc/localizeScripts.php:41
+msgid "Data: "
+msgstr "Dati:"
+
+#: inc/localizeScripts.php:42
+msgid "Response of the request :"
+msgstr "Risposta della richiesta :"
+
+#: src/Filters.php:75
+msgid "Utente indirizzo PEC del mittente"
+msgstr ""
+
+#: src/Filters.php:76
+msgid "Password indirizzo PEC del mittente"
+msgstr ""
+
+#: src/Filters.php:77
+msgid "Server host SMTP"
+msgstr ""
+
+#: src/Filters.php:78
+msgid "Tipo di autenticazione e numero della porta"
+msgstr ""
+
+#: src/Filters.php:80
+msgid "Save"
+msgstr "Salva"
+
+#: src/Filters.php:82
+msgid "SMTP Credentials:"
+msgstr "Credenziali SMTP:"
+
+#: src/Filters.php:100
+msgid "2FA Password Expiration:"
+msgstr "Scadenza password 2FA:"
+
+#: src/Filters.php:103
+msgid ""
+"Set the expiration date for the password used for authentication. This field "
+"is optional. Make sure to create an Application Password required for two-"
+"factor authentication."
+msgstr ""
+"Imposta la data di scadenza per la password utilizzata per l’autenticazione. "
+"Questo campo è facoltativo. Assicurati di creare una password "
+"dell’applicazione richiesta per l’autenticazione a due fattori."
+
+#: src/Filters.php:105
+msgid "Check the guide to create an Application Password."
+msgstr "Consulta la guida per creare una password per l’applicazione."
+
+#: src/Filters.php:118
+msgid "Connessione Attiva!"
+msgstr ""
+
+#: src/Filters.php:151
+msgid "Send"
+msgstr "Invia"
+
+#: src/Filters.php:153
+msgid "Sent"
+msgstr "Inviata"
+
+#: src/Functions/Api.php:101
+msgid "Smtp Save request error: Invalid params"
+msgstr "Errore richiesta salvataggio SMTP: parametri non validi"
+
+#: src/Functions/Api.php:161
+msgid "Saved. Connection OK!"
+msgstr "Salvato. Connessione OK!"
+
+#: src/Functions/Api.php:168
+msgid "Saved. Invalid credentials though, or wrong configuration."
+msgstr "Salvato. Credenziali non valide o configurazione errata."
+
+#: src/Functions/Api.php:225
+msgid "Payment method excluded for sending."
+msgstr "Metodo di pagamento escluso per l'invio."
+
+#: src/Functions/Api.php:228
+msgid "The payment method of the order has been excluded from sending to SDI"
+msgstr "La modalità di pagamento dell'ordine è stata esclusa dall'invio a SDI"
+
+#: src/Functions/Api.php:238
+msgid "Payment method excluded for sending"
+msgstr "Metodo di pagamento escluso per l'invio"
+
+#: src/Functions/Api.php:287 src/Functions/Api.php:295
+#: src/Functions/Api.php:335 src/Functions/Api.php:397
+#: src/Functions/Api.php:426 src/Functions/Api.php:433
+msgid "Oops, something is wrong!"
+msgstr "Ops, qualcosa non va!"
+
+#: src/Functions/Api.php:290
+msgid "Request error: xml not valid"
+msgstr "Errore di richiesta: xml non valido"
+
+#: src/Functions/Api.php:296 src/Functions/Api.php:336
+#: src/Functions/Api.php:398 src/Functions/Api.php:434
+msgid "Order: "
+msgstr "Ordine: "
+
+#: src/Functions/Api.php:297 src/Functions/Api.php:399
+msgid ""
+"The invoice could not be created, we recommend that you check your order "
+"data and try again"
+msgstr ""
+"Impossibile creare la fattura, ti consigliamo di controllare i dati "
+"dell’ordine e riprovare"
+
+#: src/Functions/Api.php:300 src/Functions/Api.php:438
+msgid "Errors:"
+msgstr "Errori:"
+
+#: src/Functions/Api.php:325
+msgid "Sender or recipient not valid!"
+msgstr "Mittente o destinatario non validi!"
+
+#: src/Functions/Api.php:331
+msgid ""
+"You are in development mode set the constant WP_FATT_SDI_DEV_PEC_TO for "
+"testing"
+msgstr ""
+"Sei in modalità di sviluppo, impostare la costante WP_FATT_SDI_DEV_PEC_TO "
+"per i test"
+
+#: src/Functions/Api.php:337
+#, php-format
+msgid ""
+"The invoice could not be send because sender or receiver is not a valid "
+"email addresses: %s -> %s"
+msgstr ""
+"Non è stato possibile inviare la fattura perché il mittente o il "
+"destinatario non sono indirizzi email validi: %s -> %s"
+
+#: src/Functions/Api.php:378
+#, php-format
+msgid "Sending Invoice n.%s"
+msgstr "Invio Fattura n.%s"
+
+#: src/Functions/Api.php:379
+#, php-format
+msgid "Invoice %s"
+msgstr "Fattura %s"
+
+#: src/Functions/Api.php:391
+msgid "Invoice send error!"
+msgstr "Errore nell’invio della fattura!"
+
+#: src/Functions/Api.php:417
+msgid "Invoice"
+msgstr "Fattura"
+
+#: src/Functions/Api.php:419
+msgid "Invoice sent successfully!"
+msgstr "Fattura inviata con successo!"
+
+#: src/Functions/Api.php:428
+msgid "Request error: invoice could not be sent"
+msgstr "Errore nella richiesta: impossibile inviare la fattura"
+
+#: src/Functions/Api.php:435
+msgid "The invoice could not be sent because PhpMailer throws an exception"
+msgstr ""
+"Non è stato possibile inviare la fattura perché PhpMailer genera un’eccezione"
+
+#: src/Functions/Api.php:487
+msgid "uploadInvoice request error"
+msgstr "Errore richiesta Upload"
+
+#: src/Functions/Utils.php:359
+msgid "WooPOP Addon: You do not have the permissions to manage the add-on"
+msgstr ""
+"WooPOP Addon: Non si dispone dei permessi per gestire il componente "
+"aggiuntivo"
+
+#: src/Functions/Utils.php:368
+msgid "WooPOP Addon: Fatture SdI PEC"
+msgstr "WooPOP Addon: Fatture SdI PEC"
+
+#: src/Functions/Utils.php:376
+msgid "Automations:"
+msgstr "Automazioni:"
+
+#: src/Functions/Utils.php:392
+msgid "Enable automatic sending (completed order only)"
+msgstr "Abilita l’invio automatico (solo per gli ordini completati)"
+
+#: src/Functions/Utils.php:397
+msgid ""
+"Enable automatic sending of invoices for completed orders not sent in the "
+"last 7 days. (work 2 times a day)"
+msgstr ""
+"Abilita l'invio automatico delle fatture per gli ordini completati e non "
+"inviati negli ultimi 7 giorni. (funziona 2 volte al giorno)"
+
+#: src/Functions/Utils.php:403
+msgid "Time in hours for automatic sending of the invoice"
+msgstr "Tempo in ore per l’invio automatico della fattura"
+
+#: src/Functions/Utils.php:408
+msgid "SdI configuration:"
+msgstr "Configurazione SdI:"
+
+#: src/Functions/Utils.php:410
+msgid ""
+"Se hai ricevuto un indirizzo email destintario differente, puoi sostituirlo "
+"qui"
+msgstr ""
+
+#: src/Functions/Utils.php:416
+msgid "Destinatario PEC Sistema di Interscambio\t"
+msgstr ""
+
+#: src/Functions/Utils.php:424
+msgid "Email:"
+msgstr "Email:"
+
+#: src/Functions/Utils.php:429
+msgid "Send an email to the WordPress installation administrator"
+msgstr "Invia un’e-mail all’amministratore dell’installazione di WordPress"
+
+#: src/Functions/Utils.php:431
+msgid "to report the failure sending the document to the SdI via PEC"
+msgstr "segnalare il mancato invio del documento al SdI tramite PEC"
+
+#: src/Functions/Utils.php:439 src/Functions/Utils.php:451
+msgid "Event log "
+msgstr "Registro degli eventi"
+
+#: src/Functions/Utils.php:440
+msgid "Activated"
+msgstr "Attivato"
+
+#: src/Functions/Utils.php:446
+msgid "View the event log "
+msgstr "Visualizzare il registro degli eventi"
+
+#: src/Functions/Utils.php:454
+msgid "Enter this code in wp-config.php to activate the event log."
+msgstr ""
+"Inserisci questo codice nel wp-config.php per attivare il registro degli "
+"eventi."
+
+#: src/Functions/Utils.php:464
+msgid "Slack configuration:"
+msgstr "Configurazione Slack:"
+
+#: src/Functions/Utils.php:466
+msgid "Create Slack APP and set OAuth & Permissions Scopes"
+msgstr "Crea APP Slack e imposta Ambiti OAuth e autorizzazioni"
+
+#: src/Functions/Utils.php:467
+msgid "Required scopes: chat:write - chat:write.customize - incoming-webhook"
+msgstr "Ambiti richiesti: chat:write - chat:write.customize - incoming-webhook"
+
+#: src/Functions/Utils.php:473
+msgid "Enable slack integration notify"
+msgstr "Abilita notifiche Slack"
+
+#: src/Functions/Utils.php:477
+msgid "Slack API Token"
+msgstr "Token API Slack"
+
+#: src/Functions/Utils.php:481
+msgid "Slack Channel"
+msgstr "Canale Slack"
+
+#: src/Functions/Utils.php:594
+#, php-format
+msgid "Error creating invoice for order: #%s"
+msgstr "Errore durante la creazione della fattura per l’ordine: #%s"
+
+#: src/Functions/Utils.php:700
+msgid "Reminder: Your password is about to expire"
+msgstr ""
+
+#: src/Functions/Utils.php:705
+msgid "Dear user,"
+msgstr "Gentile utente,"
+
+#: src/Functions/Utils.php:707
+#, php-format
+msgid ""
+"This is a reminder that your password will expire on %s. Please update it to "
+"avoid interruptions in the PEC invoice sending system."
+msgstr ""
+"Questo è un promemoria che la tua password scadrà il %s. Aggiornala per "
+"evitare interruzioni nel sistema di invio delle fatture PEC."
+
+#: src/Functions/Utils.php:711
+msgid ""
+"If your password expires, the system for sending invoices via PEC will stop "
+"functioning."
+msgstr ""
+"Se la tua password scade, il sistema di invio delle fatture tramite PEC "
+"smetterà di funzionare."
+
+#: src/Functions/Utils.php:713
+msgid "Thank you, Your POP Team"
+msgstr "Grazie, il team di POP"
+
+#: src/Init.php:88 src/Init.php:100 src/Loader.php:132 src/Loader.php:144
+msgid "Cheatin&#8217; huh?"
+msgstr "Vuoi imbrogliare eh?"

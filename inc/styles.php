@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -38,9 +38,9 @@ if (! is_admin()) {
     $styles = array_merge($styles, array(
         array(
             'handle' => 'wc_el_inv-front_style',
-            'file'   => \WcElectronInvoiceFree\Plugin::getPluginDirUrl('assets/css/wc-inv-front.css'),
+            'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/wc-inv-front.css'),
             'deps'   => array(),
-            'ver'    => $dev ? time() : WC_EL_INV_FREE_VERSION,
+            'ver'    => $dev ? time() : WC_EL_INV_VERSION,
             'media'  => 'all',
         ),
     ));
@@ -50,14 +50,14 @@ if (! is_admin()) {
             'handle' => 'jquery-ui',
             'file'   => '//code.jquery.com/ui/1.12.1/themes/smoothness/jquery-ui.css',
             'deps'   => array(),
-            'ver'    => $dev ? time() : WC_EL_INV_FREE_VERSION,
+            'ver'    => $dev ? time() : WC_EL_INV_VERSION,
             'media'  => 'all',
         ),
         array(
             'handle' => 'wc_el_inv-admin_style',
-            'file'   => \WcElectronInvoiceFree\Plugin::getPluginDirUrl('assets/css/wc-inv-admin.css'),
+            'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/wc-inv-admin.css'),
             'deps'   => array(),
-            'ver'    => $dev ? time() : WC_EL_INV_FREE_VERSION,
+            'ver'    => $dev ? time() : WC_EL_INV_VERSION,
             'media'  => 'all',
         ),
     ));

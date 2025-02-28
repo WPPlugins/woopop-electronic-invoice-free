@@ -3,12 +3,12 @@
  * BuildQuery.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Xml
+ * @package    WcElectronInvoice\Xml
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,15 +25,15 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Xml;
+namespace WcElectronInvoice\Xml;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\EndPoint\Endpoints;
-use WcElectronInvoiceFree\Functions as F;
-use WcElectronInvoiceFree\Utils\Helpers;
+use WcElectronInvoice\EndPoint\Endpoints;
+use WcElectronInvoice\Functions as F;
+use WcElectronInvoice\Utils\Helpers;
 
 /**
  * Class BuildQuery
@@ -46,7 +46,7 @@ class BuildQuery extends Endpoints
     /**
      * Xml Query
      *
-     * @return bool|false|\WC_Order|\WC_Order_Query|\WC_Order_Refund|\WC_Product|\WC_Product_Query|null
+     * @return @return bool|\WC_Order|\WC_Order_Query|\WC_Order_Refund|null
      * @since  1.0.0
      */
     public function xmlQuery()
@@ -55,12 +55,20 @@ class BuildQuery extends Endpoints
         $query   = null;
 
         // @codingStandardsIgnoreLine
+        $getKey    = F\filterInput($_GET, 'key', FILTER_UNSAFE_RAW);
+        $key       = get_query_var('key');
         $getFormat = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
         $format    = get_query_var('format');
+        // Get order completed data.
+        $dateOrderCompleted = get_query_var('date_completed');
         // Date ID
         $dateIN = get_query_var('date_in');
         // Date ID
         $dateOUT = get_query_var('date_out');
+        // get orders provider
+        $getProvider    = F\filterInput($_GET, 'provider', FILTER_UNSAFE_RAW);
+        $ordersProvider = get_query_var('provider');
+        $provider       = $ordersProvider ?: $getProvider;
 
         if ('json' === $format) {
             return null;
@@ -68,8 +76,12 @@ class BuildQuery extends Endpoints
 
         // Setup data for query
         $data = Helpers::setQueryData(array(
-            'getFormat' => $getFormat,
-            'format'    => $format,
+            'getKey'         => $getKey,
+            'key'            => $key,
+            'getFormat'      => $getFormat,
+            'format'         => $format,
+            'provider'       => $provider,
+            'admin_endpoint' => is_admin(),
         ), $wpQuery, $this);
 
         if (is_object($data)) {
@@ -77,10 +89,11 @@ class BuildQuery extends Endpoints
             switch ($data->postType) {
                 case 'shop_order':
                     $args = array(
-                        'status'  => array('processing', 'completed', 'refunded'),
-                        'limit'   => 1,
-                        'orderby' => 'date',
-                        'order'   => 'ASC',
+                        'status'   => array('processing', 'completed', 'refunded'),
+                        'limit'    => -1,
+                        'orderby'  => 'date',
+                        'order'    => 'ASC',
+                        'provider' => $provider,
                     );
 
                     // Filter Order by date completed
@@ -101,10 +114,6 @@ class BuildQuery extends Endpoints
                     ) {
                         $date                  = date('Y-m-d', intval($dateIN));
                         $args['date_modified'] = "{$date}";
-                    }
-
-                    if (isset($billingEmail) && '' !== $billingEmail) {
-                        $args['billing_email'] = $billingEmail;
                     }
 
                     if (isset($data->idTag) && '' !== $data->idTag) {

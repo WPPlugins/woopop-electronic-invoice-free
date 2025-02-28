@@ -3,12 +3,12 @@
  * BuildXml.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Xml
+ * @package    WcElectronInvoice\Xml
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,15 +25,19 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Xml;
+namespace WcElectronInvoice\Xml;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Cache\CacheTransient;
-use WcElectronInvoiceFree\Plugin;
-use WcElectronInvoiceFree\Utils\TimeZone;
+use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\Cache\CacheTransient;
+use WcElectronInvoice\Plugin;
+use WcElectronInvoice\Providers\OrderAbstract;
+use WcElectronInvoice\Providers\OrderQuery;
+use WcElectronInvoice\Providers\ProductsQuery;
+use WcElectronInvoice\Utils\TimeZone;
 
 /**
  * Class BuildXml
@@ -53,16 +57,6 @@ class BuildXml extends BuildQuery
     public $xmlData = array();
 
     /**
-     * @var int
-     */
-    public static $limit = 5;
-
-    /**
-     * @var int
-     */
-    public static $argsLimit = 6;
-
-    /**
      * Send Xml
      *
      * @return bool
@@ -71,38 +65,54 @@ class BuildXml extends BuildQuery
      */
     public function send()
     {
-        $format = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        // Initialized var for check xml type: loop xml, single xml or bulk actions save
+        $format     = \WcElectronInvoice\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $saveBulk   = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
+        // Used for maker invoices csv
+        $saveBulkType = \WcElectronInvoice\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
 
-        // Get query
-        $query = $this->xmlQuery();
+        // If stored data use this.
+        // Store filtered order in table list
+        $storedTempData = get_option('temp_order_filtered');
+        if (! empty($storedTempData) && 'xml' === $format && 'true' === $saveBulk) {
+            $xmlData = $storedTempData;
+        } else {
+            // Get query
+            $query = $this->xmlQuery();
 
-        // Return if instance of the query don't in condition.
-        if (! $this->typeXmlCondition($query)) {
-            return false;
+            // Return if instance of the query don't in condition.
+            if (! $this->typeXmlCondition($query)) {
+                return false;
+            }
+
+            switch ($query) {
+                // All orders
+                case $query instanceof OrderQuery:
+                    try {
+                        $this->ordersLoop($query);
+                    } catch (\Exception $e) {
+                        return false;
+                    };
+                    break;
+                // Single order
+                case is_subclass_of($query, '\WcElectronInvoice\Providers\Order'):
+                    $this->singleOrder($query, '\WcElectronInvoice\Providers\Order');
+                    break;
+                // Single order refund
+                case is_subclass_of($query, '\WcElectronInvoice\Providers\OrderRefund'):
+                    $this->singleOrderRefund($query, '\WcElectronInvoice\Providers\OrderRefund');
+                    break;
+                default:
+                    // No Xml
+                    break;
+            }
+
+            // Get json data.
+            $xmlData = $this->getXmlData();
         }
-
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($query, '\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($query, '\WC_Order_Refund');
-
-        switch ($query) {
-            // Single order
-            case $query instanceof $wcOrderClass:
-                $this->singleOrder($query, $wcOrderClass);
-                break;
-            // Single order refund
-            case $query instanceof $wcOrderRefundClass:
-                $this->singleOrderRefund($query, $wcOrderRefundClass);
-                break;
-            default:
-                // No Xml
-                break;
-        }
-
-        // Get json data.
-        $xmlData = $this->getXmlData();
 
         /**
-         * Filter json data
+         * Filter xml data
          *
          * @since 1.0.0
          */
@@ -112,83 +122,18 @@ class BuildXml extends BuildQuery
         $elements = count($xmlData);
 
         // Zip invoices xml archive
-        if (! empty($xmlData) && 1 === $elements) {
+        if (! empty($xmlData) && 1 <= $elements && 'true' === $saveBulk) {
+
+            // Maker invoices csv
+            if ('csv' === $saveBulkType) {
+                $this->invoiceCsvMaker($xmlData);
+                die();
+            }
+
+            // Maker invoice xml archive
+            $this->invoiceZipArchive($xmlData);
             // Single invoice xml
-            $this->invoiceXml($xmlData);
-        } elseif (empty($xmlData)) {
-            wp_safe_redirect(wp_get_referer() . "&found_order=no");
-        }
-    }
-
-    /**
-     * Create invoice XML
-     *
-     * @param $xmlData
-     *
-     * @since 1.1.0
-     *
-     */
-    private function invoiceXml($xmlData)
-    {
-        $getFormat = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
-        $getItem   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'item', FILTER_UNSAFE_RAW) ?: null;
-        $getNonce  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'nonce', FILTER_UNSAFE_RAW);
-
-        if (! is_user_logged_in() &&
-            ! current_user_can('manage_options') &&
-            ! current_user_can('manage_network')
-        ) {
-            return;
-        }
-
-        if ('xml' === $getFormat &&
-            false === wp_verify_nonce($getNonce, 'wc_el_inv_invoice_xml')
-        ) {
-            wp_send_json(esc_html__('Validation ERROR', WC_EL_INV_FREE_TEXTDOMAIN), 400);
-            die();
-        }
-
-        try {
-            $timeZone     = new TimeZone();
-            $timeZone     = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $itemDateTime = new \DateTime($xmlData[0]->date_created);
-            $itemDateTime->setTimezone($timeZone);
-        } catch (\Exception $e) {
-            $itemDateTime = null;
-        }
-
-        // Get 6 order IDs after date
-        $ordersIds = wc_get_orders(array(
-            'status'       => array('processing', 'completed', 'refunded'),
-            'limit'        => self::$argsLimit,
-            'orderby'      => 'date',
-            'order'        => 'ASC',
-            'date_created' => '>' . strtotime($xmlData[0]->date_created),
-            'return'       => 'ids',
-        ));
-
-        // Item number
-        $item  = base64_decode($getItem);
-        $itemN = explode('__', $item);
-        $itemN = isset($itemN[1]) ? (int)$itemN[1] : 999;
-
-        // Date condition
-        $dateCondition = ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') !== date('Ym', time()));
-
-        if ('xml' === $getFormat && ! $itemN || $itemN > self::$limit || count($ordersIds) >= self::$limit || ($dateCondition)) {
-            print_r(
-                esc_html__(
-                    'You cannot generate this invoice, you have exceeded the limit of your plan', WC_EL_INV_FREE_TEXTDOMAIN)
-            );
-            die();
-        }
-
-        try {
-            // Initialized
-            $xmlLoop = array();
-            // Set xml index
-            $xmlLoop[] = $xmlData[0];
-
+        } elseif (! empty($xmlData)) {
             $data = new CreateXml(new \SimpleXMLElement(
                     '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
                     LIBXML_NOERROR,
@@ -196,12 +141,746 @@ class BuildXml extends BuildQuery
                     'p',
                     true)
             );
-            $data->create($xmlLoop);
-            exit();
+            $data->create($xmlData);
+            die();
+        } else {
+            wp_safe_redirect(wp_get_referer() . "&found_order=no");
+        }
+    }
+
+    /**
+     * invoiceCsvMaker
+     * Maker invoices CSV
+     *
+     * @param      $xmlData
+     * @param bool $download
+     *
+     * @return string|void
+     * @since 2.0.0
+     */
+    public function invoiceCsvMaker($xmlData, bool $download = true)
+    {
+        if ($download) {
+            // @codingStandardsIgnoreLine
+            $saveBulk     = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
+            $saveBulkType = \WcElectronInvoice\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
+
+            if (! isset($saveBulk) && 'true' !== $saveBulk && ! isset($saveBulkType) && 'csv' !== $saveBulkType) {
+                return;
+            }
+        }
+
+        if (! is_user_logged_in() &&
+            // min role shop_manager
+            ! current_user_can(OptionPage::init()->getPluginCapability())
+        ) {
+            return;
+        }
+
+        /**
+         * Begin Maker
+         */
+        try {
+            $csvLoop = array();
+            // Csv header
+            $csvHeader = array(
+                esc_html__('Order', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Type', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Tax code', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('VAT number', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('E-mail (PEC) or the unique code', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Customer', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Customer type', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Company', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Address', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('City', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('State', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Country', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('PostCode', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Email', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Phone', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Invoice Number', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Invoice Date', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Total Taxable', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('Total', WC_EL_INV_TEXTDOMAIN),
+            );
+
+            /**
+             * Filter csv header
+             */
+            $csvHeader = apply_filters('wc_el_inv-header_invoice_csv', $csvHeader);
+
+            $i = 1;
+            /**
+             * Set tax rate lists
+             */
+            $taxLists = array();
+            foreach ($xmlData as $xml) {
+
+                $order = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+
+                \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
+
+                if (! empty($xml->items) && 'shop_order' === $xml->order_type) {
+                    foreach ($xml->items as $item) {
+                        $itemTaxes = $order->get_tax_provider()->get_rates($item['tax_class']);
+                        if (! empty($itemTaxes)) {
+                            $taxRate                    = reset($itemTaxes);
+                            $taxLists[$taxRate['rate']] = $taxRate['rate'];
+                        }
+                    }
+                }
+                if (! empty($xml->refunded) && 'shop_order_refund' === $xml->order_type) {
+                    if (property_exists($xml, 'current_refund_items') && ! empty($xml->current_refund_items)) {
+                        foreach ($xml->current_refund_items as $refundItem) {
+                            $productID = isset($refundItem['product_id']) ? $refundItem['product_id'] : null;
+                            $id        = isset($refundItem['variation_id']) && '0' !== $refundItem['variation_id'] ? $refundItem['variation_id'] : $productID;
+                            $product   = ProductsQuery::instance()->getProduct($id, $xml->provider);
+                            // Set product summary
+                            if (isset($refundItem['product_id'])) {
+                                $itemTaxes = $order->get_tax_provider()->get_rates($product->get_tax_class());
+                                if (! empty($itemTaxes)) {
+                                    $taxRate                    = reset($itemTaxes);
+                                    $taxLists[$taxRate['rate']] = $taxRate['rate'];
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            /**
+             * Add csv line data
+             */
+            foreach ($xmlData as $xml) {
+                /**
+                 * Set total taxable
+                 */
+                $totalTaxable = abs($xml->total - $xml->total_tax);
+                $totalTaxable = number_format($totalTaxable, 2, '.', '');
+                $total        = number_format(abs($xml->total), 2, '.', '');
+
+                $order = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
+
+                /**
+                 * Set invoice date
+                 */
+                $date     = isset($xml->date_created) && '' !== $xml->date_created ? $xml->date_created : $xml->date_completed;
+                $timeZone = new TimeZone();
+                $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+                $date     = new \DateTime($date);
+                $date->setTimezone($timeZone);
+                $dateTime = $date->format('Y-m-d H:i');
+
+                /**
+                 * Set Invoice number
+                 */
+                $options       = OptionPage::init();
+                $order         = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                $number        = $order->get_order_number_invoice();
+                $reverseCharge = $order->get_nature_rc();
+
+                // Numeration type
+                $numerationType = $order->get_billing_choice_type() ?: 'invoice';
+                if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+                    $number = $order->get_meta("refund_number_invoice-{$order->get_id()}");
+                    if ('receipt' === $numerationType) {
+                        $numerationType = 'credit_note_receipt';
+                    } else {
+                        $numerationType = 'credit_note';
+                    }
+                }
+
+                $invNumber = $order->get_meta("{$order->get_type()}_formatted_number_{$order->get_id()}") ?? null;
+                $invNumber = apply_filters('wc_el_inv-normalize_formatted_number', $invNumber, $order);
+                if (! $invNumber) {
+                    // Number of digits
+                    $digits = $options->getOptions('number_digits_in_invoice');
+                    $digits = isset($digits) && '' !== $digits ? $digits : 2;
+                    // Prefix
+                    $prefix = $options->getOptions("prefix_{$numerationType}_number");
+                    // Suffix
+                    $suffix           = $options->getOptions('suffix_invoice_number');
+                    $suffixYear       = $options->getOptions('suffix_year_invoice_number');
+                    $suffixYearFormat = $options->getOptions('suffix_year_format_invoice_number') ?: 'Y';
+                    if ('on' === $suffixYear) {
+                        if ('shop_order' === $order->get_type()) {
+                            $created = $order->has_status('completed') ? $order->get_date_completed() : $order->get_date_created();
+                        } else {
+                            $created = $order->get_date_created();
+                        }
+                        $suffix = "/" . $created->format($suffixYearFormat);
+                    } else {
+                        $suffix = isset($suffix) && '' !== $suffix ? $suffix : '';
+                    }
+                    // Invoice number
+                    $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
+                    $invNumber = isset($number) && 0 !== $number && '' !== $number ? "{$prefix}{$invNumber}{$suffix}" : $order->get_id();
+                }
+
+                /**
+                 * Set invoice summary
+                 */
+                $summaryRate = array();
+                // Order
+                if (! empty($xml->items) && 'shop_order' === $xml->order_type) {
+                    foreach ($xml->items as $item) {
+                        /**
+                         * Add item summary date
+                         */
+                        $itemTaxes = $order->get_tax_provider()->get_rates($item['tax_class']);
+                        if (! empty($itemTaxes)) {
+                            $taxRate = reset($itemTaxes);
+
+                            // Zero rate if total tax is zero
+                            if ($reverseCharge && 0.00 === floatval($item['total_tax'])) {
+                                $rate = 0;
+                            } else {
+                                $rate = $taxRate['rate'];
+                            }
+
+                            $summaryRate[$rate][]       = array(
+                                'total'     => number_format(abs($item['total']), 2, '.', ''),
+                                'total_tax' => number_format(abs($item['total_tax']), 2, '.', ''),
+                            );
+                            $taxLists[$taxRate['rate']] = $taxRate['rate'];
+                        }
+                    }
+                }
+
+                /**
+                 * Shipping
+                 */
+                if (! empty($xml->items_shipping) && 'shop_order' === $xml->order_type) {
+
+                    $orderForShipping = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                    $totalShipping    = floatval($orderForShipping->get_shipping_total());
+                    $totalShippingTax = floatval($orderForShipping->get_shipping_tax());
+                    $taxRate          = null;
+                    foreach ($orderForShipping->get_items('shipping') as $itemID => $item) {
+                        $taxRates = $orderForShipping->get_tax_provider()->get_rates($item->get_tax_class());
+                        if (empty($taxRates)) {
+                            $taxRates = $orderForShipping->get_tax_provider()->get_base_tax_rates();
+                        }
+                        if (empty($taxRates)) {
+                            $taxRates = array(0);
+                        }
+
+                        if (! empty($taxRates)) {
+                            $taxRate                    = reset($taxRates);
+                            $taxLists[$taxRate['rate']] = $taxRate['rate'];
+                        }
+                    }
+
+                    if (isset($xml->items_shipping[1]) && is_array($xml->items_shipping[1])) {
+                        $dataShippingPartialRefund = $xml->items_shipping[1]['refund_shipping'];
+                        $totalShipping             = number_format($totalShipping - $dataShippingPartialRefund['total'],
+                            2, '.', '');
+                        $totalShippingTax          = number_format($totalShippingTax - $dataShippingPartialRefund['total_tax'],
+                            2, '.', '');
+                    }
+
+                    // Zero rate if total tax is zero
+                    if ($reverseCharge && 0.00 === floatval($totalShippingTax)) {
+                        $rate = 0;
+                    } else {
+                        $rate = $taxRate['rate'];
+                    }
+
+                    $summaryRate[$rate][] = array(
+                        'total'     => number_format(abs($totalShipping), 2, ',', ''),
+                        'total_tax' => number_format($totalShippingTax, 2, '.', ''),
+                    );
+                }
+
+                /**
+                 * Fee
+                 */
+                if (! empty($xml->items_fee) && 'shop_order' === $xml->order_type) {
+                    $itemFeeTotal = $itemFeeTotalTax = $refundFee = $rate = null;
+                    $itemsFees    = $xml->items_fee;
+                    foreach ($itemsFees as $key => $itemFees) {
+                        if (! isset($itemFees['refund_fee'])) {
+                            $taxRates = $order->get_tax_provider()->get_rates($itemFees['tax_class']);
+                            if (empty($taxRates)) {
+                                $taxRates = $order->get_tax_provider()->get_base_tax_rates();
+                            }
+                            if (empty($taxRates)) {
+                                $taxRates = array(0);
+                            }
+
+                            if (! empty($taxRates)) {
+                                $taxRate         = reset($taxRates);
+                                $rate            = $taxRate['rate'];
+                                $taxLists[$rate] = $rate;
+                            }
+
+                            $itemFeeTotal    = isset($itemsFees[$key]['total']) ? $itemsFees[$key]['total'] : null;
+                            $itemFeeTotalTax = isset($itemsFees[$key]['total_tax']) ? $itemsFees[$key]['total_tax'] : null;
+                        }
+                        $refundFee = isset($itemFees['refund_fee']) ? $itemFees['refund_fee'] : null;
+                    }
+
+                    // Refund fee - recalculate fee total and total tax
+                    if (! empty($refundFee)) {
+                        $itemFeeTotal    = abs($itemFeeTotal) - abs($refundFee['total']);
+                        $itemFeeTotalTax = abs($itemFeeTotalTax) - abs($refundFee['total_tax']);
+                        $total           = number_format(abs($total) - abs(($refundFee['total'] + abs($refundFee['total_tax']))),
+                            2, '.', '');
+                        $totalTaxable    = number_format(abs($totalTaxable) - abs($refundFee['total']), 2, '.', '');
+                    }
+
+                    // Zero rate if total tax is zero
+                    if ($reverseCharge && 0.00 === floatval($itemFeeTotalTax)) {
+                        $rate = 0;
+                    }
+
+                    $summaryRate[$rate][] = array(
+                        'total'     => number_format(abs($itemFeeTotal), 2, '.', ''),
+                        'total_tax' => number_format(abs($itemFeeTotalTax), 2, '.', ''),
+                    );
+                }
+
+                /**
+                 * Refund
+                 */
+                if (! empty($xml->refunded) && 'shop_order_refund' === $xml->order_type) {
+                    if (property_exists($xml, 'current_refund_items') && ! empty($xml->current_refund_items)) {
+                        foreach ($xml->current_refund_items as $refundItem) {
+                            $productID = isset($refundItem['product_id']) ? $refundItem['product_id'] : null;
+                            $id        = isset($refundItem['variation_id']) && '0' !== $refundItem['variation_id'] ? $refundItem['variation_id'] : $productID;
+                            $product   = wc_get_product($id);
+
+                            $refundItemTotal    = isset($refundItem['total']) ? $refundItem['total'] : 0;
+                            $refundItemTotalTax = isset($refundItem['total_tax']) ? $refundItem['total_tax'] : 0;
+
+                            // Set product summary
+                            if (isset($refundItem['product_id'])) {
+                                $itemTaxes = $order->get_tax_provider()->get_rates($product->get_tax_class());
+                                if (! empty($itemTaxes)) {
+                                    $taxRate = reset($itemTaxes);
+
+                                    // Zero rate if total tax is zero
+                                    if ($reverseCharge && 0.00 === floatval($refundItemTotalTax)) {
+                                        $rate = 0;
+                                    } else {
+                                        $rate = $taxRate['rate'];
+                                    }
+
+                                    $summaryRate[$rate][]       = array(
+                                        'total'     => number_format(abs($refundItem['total']), 2, '.', ''),
+                                        'total_tax' => number_format(abs($refundItem['total_tax']), 2, '.', ''),
+                                    );
+                                    $taxLists[$taxRate['rate']] = $taxRate['rate'];
+                                }
+                            }
+
+                            // Shipping
+                            // Recalculate totals
+                            if (isset($xml->items_shipping[1]) && is_array($xml->items_shipping[1])) {
+                                $refundShipping     = $xml->items_shipping[1];
+                                $refundItemTotal    = $refundShipping['refund_shipping']['total'];
+                                $refundItemTotalTax = $refundShipping['refund_shipping']['total_tax'];
+                                if (0 === abs($refundItemTotalTax)) {
+                                    $refundItemTotalTax = $refundItem['total_tax'] - $refundShipping['refund_shipping']['total_tax'];
+                                }
+                            }
+
+                            // Shipping
+                            if (isset($refundItem['method_id']) && '' !== $refundItem['method_id']) {
+                                $taxRate  = array();
+                                $taxRates = $order->get_tax_provider()->get_shipping_tax_rates();
+                                if (empty($taxRates)) {
+                                    $taxRates = $order->get_tax_provider()->get_base_tax_rates();
+                                }
+                                if (! empty($taxRates)) {
+                                    $taxRate                    = reset($taxRates);
+                                    $taxLists[$taxRate['rate']] = $taxRate['rate'];
+                                }
+
+                                // Zero rate if total tax is zero
+                                if ($reverseCharge && 0.00 === floatval($refundItemTotalTax)) {
+                                    $rate = 0;
+                                } else {
+                                    $rate = $taxRate['rate'];
+                                }
+
+                                $summaryRate[$rate][] = array(
+                                    'total'     => abs($refundItemTotal),
+                                    'total_tax' => abs($refundItemTotalTax),
+                                );
+                            }
+
+                            // Fee
+                            if (isset($refundItem['refund_type']) && 'fee' === $refundItem['refund_type']) {
+                                $taxLists[$refundItem['tax_rate']] = $refundItem['tax_rate'];
+
+                                // Zero rate if total tax is zero
+                                if ($reverseCharge && 0.00 === floatval($refundItem['total_tax'])) {
+                                    $rate = 0;
+                                } else {
+                                    $rate = $refundItem['tax_rate'];
+                                }
+
+                                $summaryRate[$rate][] = array(
+                                    'total'     => abs($refundItem['total']),
+                                    'total_tax' => abs($refundItem['total_tax']),
+                                );
+                            }
+                        }
+                    }
+                }
+
+                /**
+                 * Set order type value
+                 */
+                switch ($xml->order_type) {
+                    case 'shop_order':
+                        if ('receipt' === $xml->choice_type) {
+                            $orderType = esc_html__('Receipt', WC_EL_INV_TEXTDOMAIN);
+                        } else {
+                            $orderType = esc_html__('Invoice', WC_EL_INV_TEXTDOMAIN);
+                        }
+                        break;
+                    case 'shop_order_refund':
+                        $orderType = esc_html__('Credit note', WC_EL_INV_TEXTDOMAIN);
+                        break;
+                    default:
+                        $orderType = '';
+                        break;
+                }
+
+                /**
+                 * Set csv line data
+                 */
+                $fieldsInvoiceTypeDefault = array(
+                    'private'   => esc_html__('Private', WC_EL_INV_TEXTDOMAIN),
+                    'company'   => esc_html__('Company', WC_EL_INV_TEXTDOMAIN),
+                    'freelance' => esc_html__('Freelance', WC_EL_INV_TEXTDOMAIN),
+                );
+                // Set customer type
+                $customerType = $fieldsInvoiceTypeDefault[$xml->invoice_type] ?: '';
+                // Set vat number
+                $vat_number = 'company' === $xml->invoice_type || 'freelance' === $xml->invoice_type ? $xml->vat_number : '';
+                // Set SDI value
+                $sdi = "" !== $xml->sdi_type ? $xml->sdi_type : '0000000';
+                // Set float number
+                $totalTaxable = floatval($totalTaxable);
+                $total        = floatval($total);
+
+                $dataCsv = array(
+                    "{$xml->id}",
+                    "{$orderType}",
+                    "{$xml->tax_code}",
+                    "{$vat_number}",
+                    "{$sdi}",
+                    "{$xml->billing['first_name']} {$xml->billing['last_name']}",
+                    "{$customerType}",
+                    "{$xml->billing['company']}",
+                    "{$xml->billing['address_1']}",
+                    "{$xml->billing['city']}",
+                    "{$xml->billing['state']}",
+                    "{$xml->billing['country']}",
+                    "{$xml->billing['postcode']}",
+                    "{$xml->billing['email']}",
+                    "{$xml->billing['phone']}",
+                    "{$invNumber}",
+                    "{$dateTime}",
+                    "{$totalTaxable}",
+                    "{$total}",
+                );
+
+                /**
+                 * Filter csv data
+                 *
+                 * @param     $dataCsv array The dataCsv
+                 * @param int $order   ->get_id() The order id
+                 */
+                $dataCsv = apply_filters('wc_el_inv-data_line_invoice_csv', $dataCsv, $order->get_id());
+
+                /**
+                 * Extend CSV data
+                 * Add summary data by tax rate
+                 */
+                if (! empty($taxLists)) {
+                    ksort($taxLists);
+                    $taxLists = array_reverse($taxLists, true);
+                    foreach ($taxLists as $taxRate) {
+                        if (isset($summaryRate[$taxRate])) {
+                            $tax = $total = 0;
+                            foreach ($summaryRate[$taxRate] as $item) {
+                                $tax   += abs((float)$item['total_tax']);
+                                $total += abs((float)$item['total']);
+                            }
+                        } else {
+                            $tax   = abs(0);
+                            $total = abs(0);
+                        }
+
+                        // Set float number
+                        $total = floatval($total);
+                        $tax   = floatval($tax);
+
+                        $dataCsv[] = "{$total}";
+                        $dataCsv[] = "{$tax}";
+                    }
+                }
+
+                /**
+                 * Set line CSV
+                 */
+                $csvLoop[$i] = implode('|', $dataCsv);
+                $i++;
+            }
+
+            /**
+             * Extend CSV Header
+             * Add summary header by tax rate
+             */
+            ksort($taxLists);
+            $taxLists = array_reverse($taxLists, true);
+            if (! empty($taxLists)) {
+                foreach ($taxLists as $taxRate) {
+                    $csvHeader[] = sprintf('%1$s %2$s%3$s',
+                        esc_html__('Total', WC_EL_INV_TEXTDOMAIN),
+                        $taxRate,
+                        "%"
+                    );
+                    $csvHeader[] = sprintf('%1$s %2$s%3$s',
+                        esc_html__('Tax', WC_EL_INV_TEXTDOMAIN),
+                        $taxRate,
+                        "%"
+                    );
+                }
+            }
+
+            $csvLoop[0] = implode('|', $csvHeader);
+            ksort($csvLoop);
+
+            /**
+             * Maker csv
+             */
+            $csvFileName      = apply_filters('wc_el_inv-orders_csv_filename', "orders");
+            $uploadDir        = wp_upload_dir();
+            $uploadsCsvPopDir = apply_filters('wc_el_inv-uploads_csv_directory', trailingslashit($uploadDir['basedir']) . 'pop-csv', $uploadDir, $download);
+            if (! current_user_can('manage_options')) {
+                if($download) {
+                    wp_die(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN), 'error');
+                } else {
+                    error_log(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN));
+                }
+            }
+            if (! file_exists($uploadsCsvPopDir)) {
+                if (! wp_mkdir_p($uploadsCsvPopDir)) {
+                    if($download) {
+                        wp_die(esc_html__('Unable to create the directory to save the CSV file.', WC_EL_INV_TEXTDOMAIN),
+                            'error');
+                    } else {
+                        error_log(esc_html__('Unable to create the directory to save the CSV file.', WC_EL_INV_TEXTDOMAIN));
+                    }
+                }
+            }
+            if (! is_writable($uploadsCsvPopDir)) {
+                if (! @chmod($uploadsCsvPopDir, 0755)) {
+                    if($download) {
+                        wp_die(esc_html__('The directory is not writable, and permissions could not be modified. Please check manually.',
+                            WC_EL_INV_TEXTDOMAIN), 'error');
+                    } else {
+                        error_log(esc_html__('The directory is not writable, and permissions could not be modified. Please check manually.',
+                            WC_EL_INV_TEXTDOMAIN));
+                    }
+                }
+                if (! is_writable($uploadsCsvPopDir)) {
+                    if($download) {
+                        wp_die(esc_html__('The directory is still not writable after attempting to change permissions.',
+                            WC_EL_INV_TEXTDOMAIN), 'error');
+                    } else {
+                        error_log(esc_html__('The directory is still not writable after attempting to change permissions.',
+                            WC_EL_INV_TEXTDOMAIN));
+                    }
+                }
+            }
+
+            $todayDate = date('Ymd');
+            $filePath  = apply_filters('wc_el_inv-uploads_csv_file_path',
+                trailingslashit($uploadsCsvPopDir) . $csvFileName . '_' . $todayDate . '.csv',
+                $uploadsCsvPopDir, $csvFileName
+            );
+            $fileMode  = file_exists($filePath) ? 'a' : 'w';
+            $fileMode  = apply_filters('wc_el_inv-uploads_csv_file_mode', $fileMode, $filePath);
+
+            if ($fileMode === 'a') {
+                function normalizeCsvString($data)
+                {
+                    $normalized = preg_replace('/\r\n|\r/', "\n", trim($data));
+                    $normalized = preg_replace('/"([^"]+)"/', '$1', $normalized);
+
+                    return preg_replace('/\s+/', ' ', $normalized);
+                }
+
+                // Calculate hash of the new data
+                $newDataString = '';
+                foreach ($csvLoop as $line) {
+                    $newDataString .= implode(',', explode('|', $line)) . "\n";
+                }
+                $normalizedNewData = normalizeCsvString($newDataString);
+                $newDataHash       = md5($normalizedNewData);
+
+                // Calculate hash of the existing data
+                $existingHash = '';
+                if (file_exists($filePath)) {
+                    $existingContent           = file_get_contents($filePath);
+                    $normalizedExistingContent = normalizeCsvString($existingContent);
+                    $existingHash              = md5($normalizedExistingContent);
+                }
+
+                // Skip writing if data is identical
+                if ($newDataHash === $existingHash) {
+                    $fileUrl = str_replace($uploadDir['basedir'], $uploadDir['baseurl'], $filePath);
+                    $message = sprintf('%s <a href="%s" target="_blank">%s</a>',
+                        esc_html__('No new data to append. File is up-to-date. You can download the existing file',
+                            WC_EL_INV_TEXTDOMAIN),
+                        esc_url($fileUrl),
+                        esc_html__('here', WC_EL_INV_TEXTDOMAIN),
+                    );
+                    if($download) {
+                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                        wp_die($message, 'error');
+                    } else {
+                        $message = sprintf(
+                            esc_html__('No new data to append. File is up-to-date. You can download the existing file %s.', WC_EL_INV_TEXTDOMAIN),
+                            esc_url($fileUrl)
+                        );
+                        error_log($message);
+                    }
+                }
+            }
+
+            $fp = fopen($filePath, $fileMode);
+            if (! $fp) {
+                if($download) {
+                    wp_die(esc_html__('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN), 'error');
+                } else {
+                    error_log(esc_html__('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN));
+                }
+            }
+
+            foreach ($csvLoop as $line) {
+                $val = explode('|', $line);
+                fputcsv($fp, $val);
+            }
+            fclose($fp);
+
+            if (! file_exists($filePath)) {
+                if($download) {
+                    wp_die(esc_html__('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN), 'error');
+                } else {
+                    error_log(esc_html__('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN));
+                }
+            }
+
+            if ($download) {
+                header('Content-Type: application/excel');
+                header('Content-Disposition: attachment; filename="' . basename($filePath) . '"');
+                header('Pragma: no-cache');
+                header('Expires: 0');
+                readfile($filePath);
+            }
+
+            return $filePath;
+        } catch (\Exception $e) {
+            print_r(
+                esc_html__('Error while creating CSV: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage())
+            );
+            die();
+        }
+    }
+
+    /**
+     * Create invoice ZIP
+     *
+     * @param $xmlData
+     *
+     * @since 1.1.0
+     *
+     */
+    private function invoiceZipArchive($xmlData)
+    {
+        // @codingStandardsIgnoreLine
+        $saveBulk       = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
+        $storeForLogged = \WcElectronInvoice\Functions\filterInput($_GET, 'noLogged', FILTER_VALIDATE_BOOLEAN);
+        if (! isset($saveBulk) && 'true' !== $saveBulk) {
+            return;
+        }
+
+        if (empty($storeForLogged)) {
+            if (! is_user_logged_in() &&
+                ! current_user_can('manage_options') &&
+                ! current_user_can('manage_network')
+            ) {
+                return;
+            }
+        }
+
+        try {
+            // Initialized
+            $xmlLoop  = array();
+            $elements = count($xmlData);
+            $files    = array();
+
+            foreach ($xmlData as $xml) {
+                // Set xml index
+                $xmlLoop[] = $xml;
+
+                $data    = new CreateXml(new \SimpleXMLElement(
+                        '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
+                        LIBXML_NOERROR,
+                        false,
+                        'p',
+                        true)
+                );
+                $file    = $data->create($xmlLoop);
+                $files[] = $file;
+
+                // reset xml index
+                $xmlLoop = array();
+                $elements--;
+
+                if (0 === $elements) {
+                    $pathInfo    = pathinfo(reset($files));
+                    $zipFileName = 'invoice_zip';
+                    if (! empty($pathInfo)) {
+                        $zipFileName = $pathInfo['filename'];
+                    }
+
+                    $tempZipDir = Plugin::getPluginDirPath('/') . "/tempZip/";
+                    if (! is_dir($tempZipDir)) {
+                        wp_mkdir_p(trailingslashit($tempZipDir));
+                        if (!is_writable($tempZipDir)) {
+                            @chmod($tempZipDir, 0755);
+                            if (!is_writable($tempZipDir)) {
+                                wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.', WC_EL_INV_TEXTDOMAIN));
+                            }
+                        }
+                    }
+
+                    $zipCreated = CreateXml::createZip($files,
+                        Plugin::getPluginDirPath('/') . "/tempZip/{$zipFileName}.zip");
+                    if ($zipCreated && ($storeForLogged || strpos(wp_get_referer(),
+                                'admin.php?page=wc_el_inv-options-page'))) {
+                        wp_redirect(Plugin::getPluginDirUrl('/') . "/tempZip/{$zipFileName}.zip");
+                    } else {
+                        wp_safe_redirect(wp_get_referer() . "&created_zip=error");
+                    }
+
+                    return;
+                }
+            }
         } catch (\Exception $e) {
             print_r(
                 esc_html__(
-                    'Error no create invoice XML: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage()
+                    'Error while creating ZipArchive: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage())
             );
             die();
         }
@@ -228,7 +907,7 @@ class BuildXml extends BuildQuery
      * @since 1.0.0
      *
      */
-    public function setXmlData(\stdClass $data, $type = '')
+    public function setXmlData(\stdClass $data, string $type = '')
     {
         if (! $data instanceof \stdClass) {
             $this->xmlData = array();
@@ -239,31 +918,31 @@ class BuildXml extends BuildQuery
         }
 
         if ('' !== $type) {
-            $cacher      = new CacheTransient();
-            $currentData = $cacher->get($type);
+            $cache       = new CacheTransient();
+            $currentData = $cache->get($type);
             $data        = is_array($currentData) ? array_merge($this->xmlData, $currentData) : $this->xmlData;
             $json        = maybe_serialize($data);
-            $cacher->set($json, $type);
+            $cache->set($json, $type);
         }
     }
 
     /**
      * Orders Loop
      *
-     * @param \WC_Order_Query $query
+     * @param OrderQuery $query
      *
-     * @return array
+     * @return void
      * @throws \Exception
      * @since 1.0.0
      *
      */
-    private function ordersLoop(\WC_Order_Query $query)
+    private function ordersLoop(OrderQuery $query)
     {
-        if (! $query instanceof \WC_Order_Query) {
-            return array();
+        if (! $query instanceof OrderQuery) {
+            return;
         }
 
-        $orders = $query->get_orders();
+        $orders = $query->getOrders();
         foreach ($orders as $order) {
             if (method_exists($order, 'get_refunds')) {
                 $refunded = $order->get_refunds();
@@ -275,15 +954,13 @@ class BuildXml extends BuildQuery
 
         if (! empty($orders)) {
             foreach ($orders as $order) {
-                $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
-                $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
                 switch ($order) {
                     // Shop Order
-                    case $order instanceof $wcOrderClass:
+                    case is_subclass_of($order, '\WcElectronInvoice\Providers\Order'):
                         $this->getDataOrder($order);
                         break;
                     // Order Refunded
-                    case $order instanceof $wcOrderRefundClass:
+                    case is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund'):
                         $this->getDataRefundOrder($order);
                         break;
                     default:
@@ -296,7 +973,7 @@ class BuildXml extends BuildQuery
     /**
      * Data Order
      *
-     * @param $order
+     * @param OrderAbstract $order
      *
      * @return array
      * @since 1.0.0
@@ -306,17 +983,17 @@ class BuildXml extends BuildQuery
     {
         // Customer ID
         $customerID = $order->get_user_id();
-        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
+        \WcElectronInvoice\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $order->get_type();
         $orderData   = $order->get_data();
         $invoiceMeta = array(
-            'vat_number'   => $order->get_meta('_billing_vat_number'),
-            'tax_code'     => $order->get_meta('_billing_tax_code'),
-            'invoice_type' => $order->get_meta('_billing_invoice_type'),
-            'sdi_type'     => $order->get_meta('_billing_sdi_type'),
-            'choice_type'  => $order->get_meta('_billing_choice_type'),
+            'vat_number'   => $order->get_vat_number(),
+            'tax_code'     => $order->get_billing_tax_code(),
+            'invoice_type' => $order->get_invoice_type(),
+            'sdi_type'     => $order->get_sdi_type(),
+            'choice_type'  => $order->get_billing_choice_type(),
         );
 
         $refundedData = array(
@@ -324,7 +1001,7 @@ class BuildXml extends BuildQuery
             'remaining_items'         => $order->get_remaining_refund_items(),
             'total_qty_refunded'      => abs($order->get_total_qty_refunded()),
             'total_refunded'          => $order->get_total_refunded(),
-            'refunded_payment_method' => $order->get_meta('refund_payment_method'),
+            'refunded_payment_method' => $order->get_refund_payment_method(),
         );
 
         // Initialize Order Items
@@ -340,14 +1017,11 @@ class BuildXml extends BuildQuery
 
         if (! empty($orderItems)) {
             foreach ($orderItems as $item) {
-                if ($item instanceof \WC_Order_Item_Product) {
-                    $varID   = $item->get_variation_id();
-                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                    $product = wc_get_product($id);
-                    $sku     = null;
-                    if ($product instanceof \WC_Product) {
-                        $sku = $product->get_sku();
-                    }
+                if (is_subclass_of($item, '\WcElectronInvoice\Providers\OrderItemAbstract')) {
+                    $varID       = $item->get_variation_id();
+                    $id          = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product     = $item->get_product();
+                    $sku         = $product->get_sku();
                     $itemsData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
@@ -381,9 +1055,9 @@ class BuildXml extends BuildQuery
                 $refundShip = $refundShipTax = 0;
                 foreach ($dataShip as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        $taxRates = $order->get_tax_provider()->get_rates($itemShip->get_tax_class());
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $order->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -415,9 +1089,9 @@ class BuildXml extends BuildQuery
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        $taxRates = $order->get_tax_provider()->get_rates($itemFee->get_tax_class());
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -451,7 +1125,7 @@ class BuildXml extends BuildQuery
     /**
      * Data Refund Order
      *
-     * @param $order
+     * @param OrderAbstract $order
      *
      * @return array
      * @since 1.0.0
@@ -464,17 +1138,17 @@ class BuildXml extends BuildQuery
 
         // Customer ID
         $customerID = $order->get_user_id();
-        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
+        \WcElectronInvoice\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $order->get_type();
         $orderData   = $order->get_data();
         $invoiceMeta = array(
-            'vat_number'   => $parentOrder->get_meta('_billing_vat_number'),
-            'tax_code'     => $parentOrder->get_meta('_billing_tax_code'),
-            'invoice_type' => $parentOrder->get_meta('_billing_invoice_type'),
-            'sdi_type'     => $parentOrder->get_meta('_billing_sdi_type'),
-            'choice_type'  => $parentOrder->get_meta('_billing_choice_type'),
+            'vat_number'   => $order->get_vat_number(),
+            'tax_code'     => $order->get_billing_tax_code(),
+            'invoice_type' => $order->get_invoice_type(),
+            'sdi_type'     => $order->get_sdi_type(),
+            'choice_type'  => $order->get_billing_choice_type(),
         );
         // Parent billing data.
         $billingParentData = array(
@@ -496,7 +1170,7 @@ class BuildXml extends BuildQuery
             'remaining_items'         => $parentOrder->get_remaining_refund_items(),
             'total_qty_refunded'      => $parentOrder->get_total_qty_refunded(),
             'total_refunded'          => $parentOrder->get_total_refunded(),
-            'refunded_payment_method' => $parentOrder->get_meta('refund_payment_method'),
+            'refunded_payment_method' => $parentOrder->get_refund_payment_method(),
         );
 
         // Initialize Order Items
@@ -512,7 +1186,7 @@ class BuildXml extends BuildQuery
 
         // Current order refund item data
         // Product line
-        $refundOrder      = wc_get_order($order->get_id());
+        $refundOrder      = OrderQuery::instance()->getOrder($order->get_id(), $order->get_provider());
         $refundOrderItems = $refundOrder->get_items();
         // Items refunded
         $refundItemsShipping = $refundOrder->get_items('shipping');
@@ -560,9 +1234,9 @@ class BuildXml extends BuildQuery
                 $refundFee = $refundFeeTax = $rate = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        $taxRates = $order->get_tax_provider()->get_rates($dataFee['tax_class']);
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -592,14 +1266,11 @@ class BuildXml extends BuildQuery
         // Orders
         if (! empty($orderItems)) {
             foreach ($orderItems as $item) {
-                if ($item instanceof \WC_Order_Item_Product) {
-                    $varID   = $item->get_variation_id();
-                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                    $product = wc_get_product($id);
-                    $sku     = null;
-                    if ($product instanceof \WC_Product) {
-                        $sku = $product->get_sku();
-                    }
+                if (is_subclass_of($item, 'WcElectronInvoice\Providers\OrderItemAbstract')) {
+                    $varID               = $item->get_variation_id();
+                    $id                  = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product             = $item->get_product();
+                    $sku                 = $product->get_sku();
                     $itemsRefundedData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
@@ -633,9 +1304,9 @@ class BuildXml extends BuildQuery
                 $refundShip = $refundShipTax = 0;
                 foreach ($dataShip as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        $taxRates = $parentOrder->get_tax_provider()->get_rates($itemShip->get_tax_class());
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $parentOrder->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -666,9 +1337,9 @@ class BuildXml extends BuildQuery
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        $taxRates = $parentOrder->get_tax_provider()->get_rates($dataFee['tax_class']);
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $parentOrder->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -684,6 +1355,7 @@ class BuildXml extends BuildQuery
                 $itemsRefundedDataFee[] = $dataFee;
                 if (0 !== $refundFee || 0 !== $refundFeeTax) {
                     $itemsRefundedDataFee[]['refund_fee'] = array(
+                        'name'      => $dataFee['name'],
                         'total'     => $refundFee,
                         'total_tax' => $refundFeeTax,
                     );
@@ -702,32 +1374,35 @@ class BuildXml extends BuildQuery
     /**
      * Single Order
      *
-     * @param $query
-     * @param $wcOrderClass
+     * @param OrderAbstract $query
+     * @param               $orderProvider
      *
      * @return array
      * @since 1.0.0
      *
      */
-    private function singleOrder($query, $wcOrderClass)
+    private function singleOrder($query, $orderProvider)
     {
-        if (! $query instanceof $wcOrderClass) {
+        if (! is_subclass_of($query, $orderProvider)) {
             return array();
         }
 
+        // Set order var
+        $order = $query;
+
         // Customer ID
         $customerID = $query->get_user_id();
-        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
+        \WcElectronInvoice\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $query->get_type();
         $orderData   = $query->get_data();
         $invoiceMeta = array(
-            'vat_number'   => $query->get_meta('_billing_vat_number'),
-            'tax_code'     => $query->get_meta('_billing_tax_code'),
-            'invoice_type' => $query->get_meta('_billing_invoice_type'),
-            'sdi_type'     => $query->get_meta('_billing_sdi_type'),
-            'choice_type'  => $query->get_meta('_billing_choice_type'),
+            'vat_number'   => $query->get_vat_number(),
+            'tax_code'     => $query->get_billing_tax_code(),
+            'invoice_type' => $query->get_invoice_type(),
+            'sdi_type'     => $query->get_sdi_type(),
+            'choice_type'  => $query->get_billing_choice_type(),
         );
 
         $refundedData = array(
@@ -735,7 +1410,7 @@ class BuildXml extends BuildQuery
             'remaining_items'         => $query->get_remaining_refund_items(),
             'total_qty_refunded'      => $query->get_total_qty_refunded(),
             'total_refunded'          => $query->get_total_refunded(),
-            'refunded_payment_method' => $query->get_meta('refund_payment_method'),
+            'refunded_payment_method' => $query->get_refund_payment_method(),
         );
 
         // Initialize Order Items
@@ -751,14 +1426,13 @@ class BuildXml extends BuildQuery
 
         if (! empty($orderItems)) {
             foreach ($orderItems as $item) {
-                if ($item instanceof \WC_Order_Item_Product) {
+                if (is_subclass_of($item, '\WcElectronInvoice\Providers\OrderItemAbstract')) {
+
                     $varID   = $item->get_variation_id();
                     $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                    $product = wc_get_product($id);
-                    $sku     = null;
-                    if ($product instanceof \WC_Product) {
-                        $sku = $product->get_sku();
-                    }
+                    $product = $item->get_product();
+                    $sku     = $product->get_sku();
+
                     $itemsData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
@@ -792,9 +1466,9 @@ class BuildXml extends BuildQuery
                 $refundShip = $refundShipTax = 0;
                 foreach ($dataShip as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        $taxRates = $query->get_tax_provider()->get_rates($itemShip->get_tax_class());
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $query->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -826,9 +1500,20 @@ class BuildXml extends BuildQuery
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        // support for Add Custom Fee to WooCommerce
+                        // @see https://it.wordpress.org/plugins/woo-add-custom-fee/
+                        $wacfTaxClass = get_option('wacf_tax_class');
+                        if (! $dataFee['tax_class'] && $wacfTaxClass && '' !== $wacfTaxClass) {
+                            $dataFee['tax_class'] = sanitize_title_for_query(get_option('wacf_tax_class'));
+                        }
+                        /**
+                         * Filter fee tax class
+                         */
+                        $feeTaxClass = apply_filters('wc_el_inv-tax-class-order-fee', $dataFee['tax_class'], $dataFee);
+
+                        $taxRates = $query->get_tax_provider()->get_rates($feeTaxClass);
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $query->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -860,37 +1545,50 @@ class BuildXml extends BuildQuery
     }
 
     /**
+     * singleOrderXmlData
+     *
+     * @param $query
+     * @param $orderProvider
+     *
+     * @return array
+     */
+    public function singleOrderXmlData($query, $orderProvider)
+    {
+        return $this->singleOrder($query, $orderProvider);
+    }
+
+    /**
      * Single Order
      *
      * @param $query
-     * @param $wcOrderRefundClass
+     * @param $orderRefundProvider
      *
      * @return array
      * @since 1.0.0
      *
      */
-    private function singleOrderRefund($query, $wcOrderRefundClass)
+    private function singleOrderRefund($query, $orderRefundProvider)
     {
-        if (! $query instanceof $wcOrderRefundClass) {
+        if (! is_subclass_of($query, $orderRefundProvider)) {
             return array();
         }
 
-        $parentOrder = wc_get_order($query->get_parent_id());
+        $parentOrder = OrderQuery::instance()->getOrder($query->get_parent_id(), $query->get_provider());
         $parentOrder->get_user_id();
 
         // Customer ID
         $customerID = $query->get_user_id();
-        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
+        \WcElectronInvoice\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
         $orderType   = $query->get_type();
         $orderData   = $query->get_data();
         $invoiceMeta = array(
-            'vat_number'   => $parentOrder->get_meta('_billing_vat_number'),
-            'tax_code'     => $parentOrder->get_meta('_billing_tax_code'),
-            'invoice_type' => $parentOrder->get_meta('_billing_invoice_type'),
-            'sdi_type'     => $parentOrder->get_meta('_billing_sdi_type'),
-            'choice_type'  => $parentOrder->get_meta('_billing_choice_type'),
+            'vat_number'   => $parentOrder->get_vat_number(),
+            'tax_code'     => $parentOrder->get_billing_tax_code(),
+            'invoice_type' => $parentOrder->get_invoice_type(),
+            'sdi_type'     => $parentOrder->get_sdi_type(),
+            'choice_type'  => $parentOrder->get_billing_choice_type(),
         );
         // Parent billing data.
         $billingParentData = array(
@@ -912,7 +1610,7 @@ class BuildXml extends BuildQuery
             'remaining_items'         => $parentOrder->get_remaining_refund_items(),
             'total_qty_refunded'      => abs($parentOrder->get_total_qty_refunded()),
             'total_refunded'          => $parentOrder->get_total_refunded(),
-            'refunded_payment_method' => $parentOrder->get_meta('refund_payment_method'),
+            'refunded_payment_method' => $parentOrder->get_refund_payment_method(),
         );
 
         // Initialize Order Items
@@ -928,7 +1626,7 @@ class BuildXml extends BuildQuery
 
         // Current order refund item data
         // Product line
-        $refundOrder      = wc_get_order($query->get_id());
+        $refundOrder      = OrderQuery::instance()->getOrder($query->get_id(), $query->get_provider());
         $refundOrderItems = $refundOrder->get_items();
         // Items refunded
         $refundItemsShipping = $refundOrder->get_items('shipping');
@@ -975,23 +1673,43 @@ class BuildXml extends BuildQuery
                 $refundFee = $refundFeeTax = $rate = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
-                        if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                        // support for Add Custom Fee to WooCommerce
+                        // @see https://it.wordpress.org/plugins/woo-add-custom-fee/
+                        $wacfTaxClass = get_option('wacf_tax_class');
+                        if (! $dataFee['tax_class'] && $wacfTaxClass && '' !== $wacfTaxClass) {
+                            $dataFee['tax_class'] = sanitize_title_for_query(get_option('wacf_tax_class'));
                         }
+
+                        /**
+                         * Filter fee tax class
+                         */
+                        $feeTaxClass = apply_filters('wc_el_inv-tax-class-order-fee', $dataFee['tax_class'], $dataFee);
+
+                        $taxRates = $parentOrder->get_tax_provider()->get_rates($feeTaxClass);
+                        $taxRates = \WC_Tax::get_rates($feeTaxClass);
+                        if (empty($taxRates)) {
+                            $taxRates = $refundOrder->get_tax_provider()->get_rates_for_tax_class($feeTaxClass);
+                            $taxRates = reset($taxRates);
+
+                            if (empty($taxRates) && ! is_object($taxRates)) {
+                                $taxRates = $refundOrder->get_tax_provider()->get_base_tax_rates();
+                            }
+                        }
+
                         if (empty($taxRates)) {
                             $taxRates = array(0);
                         }
 
                         if (! empty($taxRates)) {
-                            $taxRate      = reset($taxRates);
-                            $rate         = $taxRate['rate'];
-                            $id           = array_keys($taxRates);
+                            $taxRate      = is_array($taxRates) ? reset($taxRates) : $taxRates;
+                            $rate         = is_array($taxRates) ? $taxRate['rate'] : $taxRates->tax_rate;
+                            $id           = is_array($taxRates) ? array_keys($taxRates) : $taxRates->tax_rate_id;
                             $refundFee    = $parentOrder->get_total_refunded_for_item($data, 'fee');
                             $refundFeeTax = $parentOrder->get_tax_refunded_for_item($data, $id[0], 'fee');
                         }
                     }
                 }
+
                 $currentRefund[] = array(
                     'order_id'    => $query->get_parent_id(),
                     'refund_id'   => $query->get_id(),
@@ -1006,14 +1724,12 @@ class BuildXml extends BuildQuery
 
         if (! empty($orderItems)) {
             foreach ($orderItems as $item) {
-                if ($item instanceof \WC_Order_Item_Product) {
+                if (is_subclass_of($item, '\WcElectronInvoice\Providers\OrderItemAbstract')) {
                     $varID   = $item->get_variation_id();
                     $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                    $product = wc_get_product($id);
-                    $sku     = null;
-                    if ($product instanceof \WC_Product) {
-                        $sku = $product->get_sku();
-                    }
+                    $product = $item->get_product();
+                    $sku     = $product->get_sku();
+
                     $itemsRefundedData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
@@ -1047,9 +1763,9 @@ class BuildXml extends BuildQuery
                 $refundShip = $refundShipTax = 0;
                 foreach ($dataShip as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                        $taxRates = $parentOrder->get_tax_provider()->get_rates($itemShip->get_tax_class());
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $parentOrder->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -1080,9 +1796,21 @@ class BuildXml extends BuildQuery
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        // support for Add Custom Fee to WooCommerce
+                        // @see https://it.wordpress.org/plugins/woo-add-custom-fee/
+                        $wacfTaxClass = get_option('wacf_tax_class');
+                        if (! $dataFee['tax_class'] && $wacfTaxClass && '' !== $wacfTaxClass) {
+                            $dataFee['tax_class'] = sanitize_title_for_query(get_option('wacf_tax_class'));
+                        }
+
+                        /**
+                         * Filter fee tax class
+                         */
+                        $feeTaxClass = apply_filters('wc_el_inv-tax-class-order-fee', $dataFee['tax_class'], $dataFee);
+
+                        $taxRates = $parentOrder->get_tax_provider()->get_rates($feeTaxClass);
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $parentOrder->get_tax_provider()->get_base_tax_rates();
                         }
                         if (empty($taxRates)) {
                             $taxRates = array(0);
@@ -1098,6 +1826,7 @@ class BuildXml extends BuildQuery
                 $itemsRefundedDataFee[] = $dataFee;
                 if (0 !== $refundFee || 0 !== $refundFeeTax) {
                     $itemsRefundedDataFee[]['refund_fee'] = array(
+                        'name'      => $dataFee['name'],
                         'total'     => $refundFee,
                         'total_tax' => $refundFeeTax,
                     );
@@ -1124,11 +1853,7 @@ class BuildXml extends BuildQuery
      */
     private function typeXmlCondition($query)
     {
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($query, '\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($query, '\WC_Order_Refund');
-
-        return $query instanceof \WC_Order_Query ||
-               $query instanceof $wcOrderClass ||
-               $query instanceof $wcOrderRefundClass;
+        return is_subclass_of($query, '\WcElectronInvoice\Providers\Order') || is_subclass_of($query,
+                '\WcElectronInvoice\Providers\OrderRefund') || $query instanceof OrderQuery;
     }
 }

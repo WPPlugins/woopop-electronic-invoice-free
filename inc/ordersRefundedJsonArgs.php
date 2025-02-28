@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -41,47 +41,66 @@ if (! isset($orderType) &&
 }
 
 // Set meta data
-if (! empty($itemsRefundedData)) {
-    foreach ($itemsRefundedData as $index => $data) {
-        if (! empty($data['meta_data'])) {
-            $itemsRefundedData[$index]['meta_data'] = array();
-            foreach ($data['meta_data'] as $meta) {
-                if ($meta instanceof WC_Meta_Data) {
-                    $itemsRefundedData[$index]['meta_data'][] = $meta->get_data();
-                }
-            }
+if ( ! empty( $itemsRefundedData ) ) {
+	foreach ( $itemsRefundedData as $index => $data ) {
+        $itemsData[$index]['provider'] = $orderData['provider'];
+        if('woocommerce' === $orderData['provider']) {
+            $productID    = isset($data['variation_id']) && 0 !== intval($data['variation_id']) ? intval($data['variation_id']) : intval($data['product_id']);
+            $product = wc_get_product($productID);
+            $itemsData[$index]['is_virtual'] = ($product && $product->is_virtual()) ? 'true' : 'false';
+        } else {
+            // @todo membership virtual default
+            // membership
+            $itemsData[$index]['is_virtual'] = 'true';
         }
-    }
+		if ( ! empty( $data['meta_data'] ) ) {
+			$itemsRefundedData[ $index ]['meta_data'] = array();
+			foreach ( $data['meta_data'] as $meta ) {
+				if ( $meta instanceof WC_Meta_Data ) {
+					$itemsRefundedData[ $index ]['meta_data'][] = $meta->get_data();
+				}
+			}
+		}
+	}
 }
 
 // Initialized data array
 $data = array(
-    'order_type'       => $orderType,
-    'id'               => $orderData['id'],
-    'parent_id'        => $orderData['parent_id'],
-    'status'           => $orderData['status'],
-    'currency'         => $orderData['currency'],
-    'date_created'     => $orderData['date_created'],
-    'date_modified'    => $orderData['date_modified'],
-    'discount_total'   => $orderData['discount_total'],
-    'discount_tax'     => $orderData['discount_tax'],
-    'customer_id'      => $customerID,
-    'billing'          => $billingParentData,
-    'tax_code'         => $invoiceMeta['tax_code'],
-    'vat_number'       => $invoiceMeta['vat_number'],
-    'invoice_type'     => $invoiceMeta['invoice_type'],
-    'sdi_type'         => $invoiceMeta['sdi_type'],
-    'choice_type'      => $invoiceMeta['choice_type'],
-    'shipping_total'   => $orderData['shipping_total'],
-    'shipping_tax'     => $orderData['shipping_tax'],
-    'cart_tax'         => $orderData['cart_tax'],
-    'total'            => $orderData['total'],
-    'total_tax'        => $orderData['total_tax'],
-    'amount'           => $orderData['amount'],
-    'reason'           => $orderData['reason'],
-    'refunded_by'      => $orderData['refunded_by'],
-    'refunded_payment' => $orderData['refunded_payment'],
-    'items'            => $itemsRefundedData,
+	'order_type'       => $orderType,
+	'id'               => $orderData['id'],
+	'parent_id'        => $orderData['parent_id'],
+	'status'           => $orderData['status'],
+	'currency'         => $orderData['currency'],
+	'currency_symbol'   => $orderData['currency_symbol'],
+	'date_created'     => $orderData['date_created'],
+	'date_modified'    => $orderData['date_modified'],
+	'discount_total'   => $orderData['discount_total'],
+	'discount_tax'     => $orderData['discount_tax'],
+	'customer_id'      => $customerID,
+    'billing' => array_combine(array_keys($billingParentData), array_map(function ($value, $key) {
+        if ($key === 'state') {
+            return $value;
+        }
+
+        return \WcElectronInvoice\Functions\stripTags($value);
+    }, $billingParentData, array_keys($billingParentData))),
+	'tax_code'         => $invoiceMeta['tax_code'],
+	'vat_number'       => $invoiceMeta['vat_number'],
+	'invoice_type'     => $invoiceMeta['invoice_type'],
+	'sdi_type'         => $invoiceMeta['sdi_type'],
+	'choice_type'      => $invoiceMeta['choice_type'],
+	'shipping_total'   => $orderData['shipping_total'],
+	'shipping_tax'     => $orderData['shipping_tax'],
+	'cart_tax'         => $orderData['cart_tax'],
+	'total'            => $orderData['total'],
+	'total_tax'        => $orderData['total_tax'],
+	'amount'           => $orderData['amount'],
+	'reason'           => $orderData['reason'],
+	'refunded_by'      => $orderData['refunded_by'],
+	'refunded_payment' => $orderData['refunded_payment'],
+	'items'            => $itemsRefundedData,
+	'provider'         => $orderData['provider'],
+	'provider_label'   => $orderData['provider_label'],
 );
 
 if (! empty($itemsRefundedDataTax)) {
@@ -118,46 +137,49 @@ if (! empty($currentRefund)) {
 
 // Sanitize
 $args = array(
-    'order_type'       => FILTER_UNSAFE_RAW,
-    'id'               => FILTER_VALIDATE_INT,
-    'parent_id'        => FILTER_VALIDATE_INT,
-    'status'           => FILTER_UNSAFE_RAW,
-    'currency'         => FILTER_UNSAFE_RAW,
-    'date_created'     => array(
-        'data'          => FILTER_UNSAFE_RAW,
-        'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_UNSAFE_RAW,
-    ),
-    'date_modified'    => array(
-        'data'          => FILTER_UNSAFE_RAW,
-        'timezone_type' => FILTER_VALIDATE_INT,
-        'timezone'      => FILTER_UNSAFE_RAW,
-    ),
-    'discount_total'   => FILTER_UNSAFE_RAW,
-    'discount_tax'     => FILTER_UNSAFE_RAW,
-    'customer_id'      => FILTER_VALIDATE_INT,
-    'billing'          => array(
-        'filter' => array(FILTER_UNSAFE_RAW),
-        'flags'  => FILTER_FORCE_ARRAY,
-    ),
-    'tax_code'         => FILTER_UNSAFE_RAW,
-    'vat_number'       => FILTER_UNSAFE_RAW,
-    'invoice_type'     => FILTER_UNSAFE_RAW,
-    'sdi_type'         => FILTER_UNSAFE_RAW,
-    'choice_type'      => FILTER_UNSAFE_RAW,
-    'shipping_total'   => FILTER_UNSAFE_RAW,
-    'shipping_tax'     => FILTER_UNSAFE_RAW,
-    'cart_tax'         => FILTER_UNSAFE_RAW,
-    'total'            => FILTER_UNSAFE_RAW,
-    'total_tax'        => FILTER_UNSAFE_RAW,
-    'amount'           => FILTER_UNSAFE_RAW,
-    'reason'           => FILTER_UNSAFE_RAW,
-    'refunded_by'      => FILTER_UNSAFE_RAW,
-    'refunded_payment' => FILTER_UNSAFE_RAW,
-    'items'            => array(
-        'filter' => array(FILTER_UNSAFE_RAW),
-        'flags'  => FILTER_FORCE_ARRAY,
-    ),
+	'order_type'       => FILTER_UNSAFE_RAW,
+	'id'               => FILTER_VALIDATE_INT,
+	'parent_id'        => FILTER_VALIDATE_INT,
+	'status'           => FILTER_UNSAFE_RAW,
+	'date_created'     => array(
+		'date'          => FILTER_UNSAFE_RAW,
+		'timezone_type' => FILTER_VALIDATE_INT,
+		'timezone'      => FILTER_UNSAFE_RAW,
+	),
+	'date_modified'    => array(
+		'date'          => FILTER_UNSAFE_RAW,
+		'timezone_type' => FILTER_VALIDATE_INT,
+		'timezone'      => FILTER_UNSAFE_RAW,
+	),
+	'discount_total'   => FILTER_UNSAFE_RAW,
+	'discount_tax'     => FILTER_UNSAFE_RAW,
+	'customer_id'      => FILTER_VALIDATE_INT,
+	'billing'          => array(
+		'filter' => array( FILTER_UNSAFE_RAW ),
+		'flags'  => FILTER_FORCE_ARRAY,
+	),
+	'tax_code'         => FILTER_UNSAFE_RAW,
+	'vat_number'       => FILTER_UNSAFE_RAW,
+	'invoice_type'     => FILTER_UNSAFE_RAW,
+	'sdi_type'         => FILTER_UNSAFE_RAW,
+	'choice_type'      => FILTER_UNSAFE_RAW,
+	'shipping_total'   => FILTER_UNSAFE_RAW,
+	'shipping_tax'     => FILTER_UNSAFE_RAW,
+	'cart_tax'         => FILTER_UNSAFE_RAW,
+	'total'            => FILTER_UNSAFE_RAW,
+	'total_tax'        => FILTER_UNSAFE_RAW,
+	'amount'           => FILTER_UNSAFE_RAW,
+	'reason'           => FILTER_UNSAFE_RAW,
+	'refunded_by'      => FILTER_UNSAFE_RAW,
+	'refunded_payment' => FILTER_UNSAFE_RAW,
+	'items'            => array(
+		'filter' => array( FILTER_UNSAFE_RAW ),
+		'flags'  => FILTER_FORCE_ARRAY,
+	),
+	'provider'         => FILTER_UNSAFE_RAW,
+	'provider_label'   => FILTER_UNSAFE_RAW,
+	'currency'         => FILTER_UNSAFE_RAW,
+	'currency_symbol'  => FILTER_UNSAFE_RAW,
 );
 
 if (! empty($itemsRefundedDataTax)) {

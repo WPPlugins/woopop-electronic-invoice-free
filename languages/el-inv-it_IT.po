@@ -1,9 +1,9 @@
 msgid ""
 msgstr ""
-"Project-Id-Version: POP Electronic Invoicing\n"
-"POT-Creation-Date: 2024-10-18 14:23+0200\n"
-"PO-Revision-Date: 2024-10-25 15:46+0200\n"
-"Last-Translator: Mirco Babini <info@wp-pop.com>\n"
+"Project-Id-Version: POP Electronic Invoice\n"
+"POT-Creation-Date: 2025-02-12 08:52+0100\n"
+"PO-Revision-Date: 2025-02-26 10:17+0100\n"
+"Last-Translator: Alfio <alfio.piccione@gmail.com>\n"
 "Language-Team: \n"
 "Language: it_IT\n"
 "MIME-Version: 1.0\n"
@@ -12,1226 +12,3380 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 "X-Generator: Poedit 3.5\n"
 "X-Poedit-Basepath: ..\n"
-"X-Poedit-KeywordsList: __;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;"
-"esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
-"X-Poedit-SearchPathExcluded-3: assets\n"
+"X-Poedit-KeywordsList: __;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;"
+"_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;"
+"esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SourceCharset: UTF-8\n"
 "X-Poedit-SearchPath-0: .\n"
 "X-Poedit-SearchPathExcluded-0: node_modules\n"
 "X-Poedit-SearchPathExcluded-1: assets\n"
+"X-Poedit-SearchPathExcluded-2: i18n\n"
+"X-Poedit-SearchPathExcluded-3: assets\n"
+"X-Poedit-SearchPathExcluded-4: addon\n"
+"X-Poedit-SearchPathExcluded-5: vendor\n"
 
-#: inc/localizeScripts.php:49 inc/localizeScripts.php:71 src/Admin/Settings/OptionFields.php:134
+#: inc/cozmoslabs-pms/pageSettingsTabs.php:8
+msgid "Cozmoslabs Paid Member Subscriptions Integration"
+msgstr "Integrazione Cozmoslabs Paid Member Subscriptions"
+
+#: inc/integrations.php:8
+msgctxt "integration"
+msgid "All integrations"
+msgstr "Tutte le integrazioni"
+
+#: inc/integrations.php:13
+msgctxt "integration"
+msgid ""
+"Here you will find all our pro extensions to easily integrate advanced "
+"solutions and automate your invoicing."
+msgstr ""
+"Qui troverai tutte le nostre estensioni pro per integrare facilmente "
+"soluzioni avanzate e automatizzare la tua fatturazione."
+
+#: inc/integrations.php:15
+msgctxt "integration"
+msgid ""
+"Do you have special needs or do you need to integrate other services? Write "
+"to us at"
+msgstr ""
+"Hai esigenze particolari o hai bisogno di integrare altri servizi? Scrivici a"
+
+#: inc/integrations.php:48
+msgid "Addon TO:"
+msgstr "Integrazioni a:"
+
+#: inc/integrations.php:52 inc/integrations.php:68 inc/integrations.php:84
+#: inc/integrations.php:103 inc/integrations.php:120 inc/integrations.php:144
+msgid "not available"
+msgstr "non disponibile"
+
+#: inc/integrations.php:53 inc/integrations.php:69 inc/integrations.php:85
+#: inc/integrations.php:104 inc/integrations.php:121 inc/integrations.php:145
+msgid "available"
+msgstr "disponibile"
+
+#: inc/integrations.php:54 inc/integrations.php:70 inc/integrations.php:86
+#: inc/integrations.php:105 inc/integrations.php:122 inc/integrations.php:146
+msgid "Activate"
+msgstr "Attiva"
+
+#: inc/integrations.php:55 inc/integrations.php:71 inc/integrations.php:87
+#: inc/integrations.php:106 inc/integrations.php:123 inc/integrations.php:147
+msgid "Deactivate"
+msgstr "Disattiva"
+
+#: inc/integrations.php:60 inc/integrations.php:76 inc/integrations.php:92
+#: inc/integrations.php:111 inc/integrations.php:128 inc/integrations.php:152
+#: inc/integrations.php:203
+msgid "active"
+msgstr "attivo"
+
+#: inc/integrations.php:140
+msgid "Addon FOR:"
+msgstr "Integrazioni per:"
+
+#: inc/integrations.php:205
+msgid "Error saving option."
+msgstr ""
+
+#: inc/localizeScripts.php:50 inc/localizeScripts.php:76
+#: src/Admin/Settings/OptionFields.php:130
 msgid "required"
 msgstr "richiesto"
 
-#: inc/localizeScripts.php:50 inc/localizeScripts.php:72 src/Admin/Settings/OptionFields.php:135
+#: inc/localizeScripts.php:51 inc/localizeScripts.php:77
 msgid "not required"
 msgstr "non richiesto"
 
-#: inc/localizeScripts.php:51
+#: inc/localizeScripts.php:52
 msgid "VAT valid for VIES"
-msgstr "P.IVA valida per il VIES"
+msgstr "P.iva valida per il VIES"
 
-#: inc/localizeScripts.php:59
-msgid "Invalid Tax Code"
-msgstr "Codice Fiscale non valido"
+#: inc/localizeScripts.php:53
+msgid "The VAT number entered is not valid for VIES"
+msgstr "Il numero di partita IVA inserito non è valido per il VIES"
 
-#: inc/localizeScripts.php:60 inc/wc/billingFields.php:170
+#: inc/localizeScripts.php:62
+msgid "Invalid Tax Code, check the name and surname entered."
+msgstr "Codice fiscale non valido, verificare il nome e il cognome inseriti."
+
+#: inc/localizeScripts.php:64 inc/wc/billingFields.php:226
 msgid "Certified e-mail (PEC) or the unique code"
-msgstr "PEC o Codice Destinatario"
+msgstr "E-mail PEC o Codice Destinatario"
 
-#: inc/localizeScripts.php:62 inc/wc/billingFields.php:171
+#: inc/localizeScripts.php:65 inc/wc/billingFields.php:229
+#: src/Xml/BuildXml.php:191
+msgid "E-mail (PEC) or the unique code"
+msgstr "E-mail PEC o Codice Destinatario"
+
+#: inc/localizeScripts.php:66 inc/wc/billingFields.php:227
 msgid "Please enter your certified e-mail (PEC) or the unique code"
 msgstr "Inserisci la tua PEC o il Codice Destinatario"
 
-#: inc/localizeScripts.php:73
+#: inc/localizeScripts.php:78
 msgid "Edit"
 msgstr "Modifica"
 
-#: inc/localizeScripts.php:74
+#: inc/localizeScripts.php:79
 msgid "Save"
 msgstr "Salva"
 
-#: inc/localizeScripts.php:75
+#: inc/localizeScripts.php:80
 msgid "Enter the order number to be searched"
 msgstr "Inserisci il numero dell'ordine da cercare"
 
-#: inc/localizeScripts.php:77
+#: inc/localizeScripts.php:82
 msgid "Select dates to filter"
 msgstr "Seleziona le date per filtrare"
 
-#: inc/localizeScripts.php:80
-msgid "WARNING: You are about to set the \"SENT to invoice\" status, do you want to confirm?"
-msgstr "ATTENZIONE: stai per impostare lo stato \"INVIATO alla fattura\", vuoi confermare?"
+#: inc/localizeScripts.php:83
+msgid "Set data for renumber"
+msgstr "Imposta i dati per rinumerare le fatture"
 
-#: inc/localizeScripts.php:84
-msgid "WARNING: You are about to set the \"NOT SENT to invoice\" status, do you want to confirm?"
-msgstr "ATTENZIONE: stai per impostare lo stato \"NON INVIATO per la fattura\", vuoi confermare?"
+#: inc/localizeScripts.php:85
+msgid ""
+"WARNING: You are about to set the \"SENT to invoice\" status, do you want to "
+"confirm?"
+msgstr ""
+"ATTENZIONE: stai per impostare lo stato \"INVIATO alla fattura\", vuoi "
+"confermare?"
 
-#: inc/localizeScripts.php:88
+#: inc/localizeScripts.php:89
+msgid ""
+"WARNING: You are about to set the \"NOT SENT to invoice\" status, do you "
+"want to confirm?"
+msgstr ""
+"ATTENZIONE: stai per impostare lo stato \"NON INVIATO per la fattura”, vuoi "
+"confermare?"
+
+#: inc/localizeScripts.php:93
 msgid "First you must select one or more checkbox"
 msgstr "Per prima cosa devi selezionare una o più caselle di controllo"
 
-#: inc/localizeScripts.php:92
+#: inc/localizeScripts.php:97
 msgid "Refund disabled: first you need to send the generated credit note"
 msgstr "Rimborso disabilitato: prima devi inviare la nota di credito generata"
 
-#: inc/localizeScripts.php:96
-msgid "Before sending the invoice you cannot make a refund, on the total but only on the lines of the order"
-msgstr "Prima di inviare la fattura non è possibile effettuare un rimborso sul totale, ma solo sulle righe dell'ordine"
-
-#: inc/settings/pageSettingsFields.php:36
-msgid "the SoapClient service is not active on your server. The VIES control will always be true"
-msgstr "Il servizio SoapClient non è attivo sul tuo server. Il controllo VIES sarà sempre positivo"
-
-#: inc/settings/pageSettingsFields.php:55
-msgid "General options"
-msgstr "Opzioni generali"
-
-#: inc/settings/pageSettingsFields.php:64 src/Admin/Settings/OptionFields.php:120
-msgid "Invoice settings"
-msgstr "Impostazioni fattura"
-
-#: inc/settings/pageSettingsFields.php:70
-msgid "Add virtual stamp duty on invoices"
-msgstr "Aggiungere l'imposta di bollo virtuale sulle fatture"
-
-#: inc/settings/pageSettingsFields.php:75
-msgid "Add virtual stamp"
-msgstr "Aggiungi bollo virtuale"
-
-#: inc/settings/pageSettingsFields.php:76
-msgid "The duty stamp must be applied when electronic invoices (and PDFs) are issued without VAT and if the amount exceeds €77.47."
+#: inc/localizeScripts.php:101
+msgid ""
+"Before sending the invoice you cannot make a refund, on the total but only "
+"on the lines of the order"
 msgstr ""
-"La marca da bollo deve essere applicata quando vengono emesse fatture elettroniche (e PDF) senza IVA e se l'importo supera "
-"€77,47."
+"Prima di inviare la fattura non è possibile effettuare un rimborso, sul "
+"totale ma solo sulle righe dell'ordine"
 
-#: inc/settings/pageSettingsFields.php:86
-msgid "Prefix invoice number"
-msgstr "Prefisso numero fattura"
+#: inc/settings/pageSettingsFields.php:64
+msgid "Plugin License Key"
+msgstr "Chiave licenza plugin"
 
-#: inc/settings/pageSettingsFields.php:99
-msgid "Number of digits (enter 4 to display 13 as 0013)"
-msgstr "Numero di cifre (inserisci 4 per visualizzare 13 come 0013)"
+#: inc/settings/pageSettingsFields.php:82
+msgid "License key confirmation"
+msgstr "Conferma chiave di licenza"
 
-#: inc/settings/pageSettingsFields.php:107
-msgid "Recommended 4 (you can leave it blank)"
-msgstr "Consigliato 4 (puoi lasciarlo vuoto)"
+#: inc/settings/pageSettingsFields.php:87
+msgid "NB: re-enter the license key for confirmation."
+msgstr "NB: reinserire la chiave di licenza per conferma."
 
-#: inc/settings/pageSettingsFields.php:121
-msgid "Number of the next invoice"
-msgstr "Numero della prossima fattura"
+#: inc/settings/pageSettingsFields.php:101
+msgid "API Key"
+msgstr "Chiave API"
 
-#: inc/settings/pageSettingsFields.php:128
-msgid "Enter a number from which to start generating the invoice numbering"
-msgstr "Inserisci un numero da cui partire per generare la numerazione delle fatture"
+#: inc/settings/pageSettingsFields.php:123
+msgid "Disconnect from POP"
+msgstr "Disconnetti da POP"
 
-#: inc/settings/pageSettingsFields.php:144
-msgid "Disable invoice if total zero"
-msgstr "Disabilita fattura se totale zero"
-
-#: inc/settings/pageSettingsFields.php:149
-msgid "Disable increment"
-msgstr "Disabilita incremento"
-
-#: inc/settings/pageSettingsFields.php:150
-msgid "Disable invoice number increment if order total is zero."
-msgstr "Disabilita l'incremento del numero di fattura se il totale dell'ordine è zero."
-
-#: inc/settings/pageSettingsFields.php:160
-msgid "Suffix invoice number"
-msgstr "Suffisso numero fattura"
-
-#: inc/settings/pageSettingsFields.php:173
-msgid "Suffix year"
-msgstr "Suffisso anno"
-
-#: inc/settings/pageSettingsFields.php:178
-msgid "Set the year as a suffix"
-msgstr "Imposta l'anno come suffisso"
-
-#: inc/settings/pageSettingsFields.php:179
-msgid "Selecting the option the year of order creation will be set as a suffix."
-msgstr "Selezionando l'opzione, l'anno di creazione dell'ordine verrà impostato come suffisso."
-
-#: inc/settings/pageSettingsFields.php:189
-msgid "Invoice or Receipt"
-msgstr "Fattura o Ricevuta"
-
-#: inc/settings/pageSettingsFields.php:194 inc/settings/pageSettingsFields.php:269 inc/settings/pageSettingsFields.php:285
-#: inc/settings/pageSettingsFields.php:301
-msgid "Check to activate"
-msgstr "Seleziona per attivare"
-
-#: inc/settings/pageSettingsFields.php:195
-msgid "Activate the selection to choose the type of document (invoice or receipt)"
-msgstr "Attiva la selezione per scegliere il tipo di documento (fattura o ricevuta)"
-
-#: inc/settings/pageSettingsFields.php:205
-msgid "Disable PEC/SDI"
-msgstr "Disabilita PEC/Codice Univoco"
-
-#: inc/settings/pageSettingsFields.php:210
-msgid "Disable PEC / Unique Code field in (checkout / my-account)"
-msgstr "Disattiva il campo PEC / Codice Univoco nel (checkout / mio-account)"
-
-#: inc/settings/pageSettingsFields.php:213
-msgid "Disable the PEC / Unique Code field in the checkout (the recipient code will be set to \"0000000\")"
-msgstr "Disabilitare il campo PEC / Codice Univoco nel checkout (il codice destinatario sarà impostato a \"0000000\")"
-
-#: inc/settings/pageSettingsFields.php:224
-msgid "Disable Fiscal Code"
-msgstr "Disabilita Codice Fiscale"
-
-#: inc/settings/pageSettingsFields.php:229
-msgid "Disable the tax code field in (checkout / my-account)"
-msgstr "Disattiva il campo del codice fiscale nel (checkout / mio-account)"
-
-#: inc/settings/pageSettingsFields.php:232
-msgid "Disable the tax code from the checkout and from my-account (only for companies and freelancers)"
-msgstr "Disabilitare il codice fiscale nel checkout e nel mio account (solo per aziende e liberi professionisti)"
-
-#: inc/settings/pageSettingsFields.php:243
-msgid "VIES Check"
-msgstr "Controllo VIES"
-
-#: inc/settings/pageSettingsFields.php:252
-msgid "Verify Tax Code"
-msgstr "Verifica Codice Fiscale"
-
-#: inc/settings/pageSettingsFields.php:264
-msgid "My Orders invoice"
-msgstr "Fattura nella lista ordini"
-
-#: inc/settings/pageSettingsFields.php:270
-msgid "Activate to view the link to download the PDF in the list of orders in my account"
-msgstr "Attiva per visualizzare il link per scaricare il PDF nella lista degli ordini in mio account"
-
-#: inc/settings/pageSettingsFields.php:280
-msgid "Email invoice"
-msgstr "Fattura via Email"
-
-#: inc/settings/pageSettingsFields.php:286
-msgid "Activate the sending of the invoice in PDF format via e-mail upon completion of the order"
-msgstr "Attiva l'invio della fattura in formato PDF via e-mail al completamento dell'ordine"
-
-#: inc/settings/pageSettingsFields.php:296
-msgid "Invoice HTML"
-msgstr "Fattura HTML"
-
-#: inc/settings/pageSettingsFields.php:302
-msgid "View the invoice (PDF) in HTML - (activate only if the PDF generation presents problems)"
-msgstr "Visualizza la fattura (PDF) in HTML - (attivare solo se la generazione del PDF presenta problemi)"
-
-#: inc/settings/pageSettingsFields.php:312
-msgid "Invoice PDF Logo"
-msgstr "Logo per fattura PDF"
-
-#: inc/settings/pageSettingsFields.php:318
-msgid "Enter the URL of the logo for the invoice (.jpg format)"
-msgstr "Inserisci l'URL del logo per la fattura (formato .jpg)"
-
-#: inc/settings/pageSettingsFields.php:328
-msgid "Invoice PDF footer text"
-msgstr "Testo per il footer della fattura PDF"
-
-#: inc/settings/pageSettingsFields.php:333
-msgid "Enter the text for the PDF invoice footer."
-msgstr "Immettere il testo per il footer della fattura PDF."
-
-#: inc/settings/pageSettingsFields.php:356 inc/wc/generalInvoiceFields.php:37
-msgid "General Options Invoice"
-msgstr "Opzioni Generali Fattura"
-
-#: inc/settings/pageSettingsFields.php:359 inc/wc/generalInvoiceFields.php:40
-msgid "This data will be used in the XML and PDF invoices"
-msgstr "Questi dati verranno usati nella fattura XML e PDF"
-
-#: inc/settings/pageSettingsFields.php:367 inc/wc/generalInvoiceFields.php:48 views/pdf/head.php:50
+#: inc/settings/pageSettingsFields.php:136
+#: inc/settings/pageSettingsFields.php:990 src/Xml/CreateXml.php:4050
 msgid "Name:"
 msgstr "Nome:"
 
-#: inc/settings/pageSettingsFields.php:369 inc/wc/generalInvoiceFields.php:50
-msgid "Your Name"
-msgstr "Il tuo Nome"
-
-#: inc/settings/pageSettingsFields.php:375 inc/wc/generalInvoiceFields.php:56 views/pdf/head.php:51
+#: inc/settings/pageSettingsFields.php:138
+#: inc/settings/pageSettingsFields.php:1003 src/Xml/CreateXml.php:4054
 msgid "Surname:"
 msgstr "Cognome:"
 
-#: inc/settings/pageSettingsFields.php:377 inc/wc/generalInvoiceFields.php:58
+#: inc/settings/pageSettingsFields.php:140
+msgid "Company Name:"
+msgstr "Nome dell’azienda:"
+
+#: inc/settings/pageSettingsFields.php:142
+msgid "VAT number:"
+msgstr "Il numero di P.IVA:"
+
+#: inc/settings/pageSettingsFields.php:144
+msgid "Tax Regime:"
+msgstr "Regime fiscale:"
+
+#: inc/settings/pageSettingsFields.php:154
+msgid "User level:"
+msgstr "Livello utente:"
+
+#: inc/settings/pageSettingsFields.php:170
+msgid "Connect the POP APIs now!"
+msgstr "Collega subito le API POP!"
+
+#: inc/settings/pageSettingsFields.php:171
+msgid ""
+"To start using POP, you need an account. Click the button to launch the "
+"setup wizard."
+msgstr ""
+"Per iniziare a usare POP è necessario un account. Clicca sul pulsante per "
+"avviare la procedura guidata."
+
+#: inc/settings/pageSettingsFields.php:174 src/Connection.php:111
+msgid "Configure Account"
+msgstr "Configura account"
+
+#: inc/settings/pageSettingsFields.php:195
+#: inc/settings/pageSettingsFields.php:586
+msgid "Global"
+msgstr "Globali"
+
+#: inc/settings/pageSettingsFields.php:203
+msgid "Number of digits (enter 4 to display 13 as 0013)"
+msgstr "Numero di zeri (inserisci 4 per visualizzare 13 come 0013)"
+
+#: inc/settings/pageSettingsFields.php:211
+msgid "Recommended 4 (you can leave it blank)"
+msgstr "Consigliato 4 (puoi lasciarlo vuoto)"
+
+#: inc/settings/pageSettingsFields.php:226
+msgid "Reset the numbers at each year change"
+msgstr "Azzerare i numeri ad ogni cambio anno"
+
+#: inc/settings/pageSettingsFields.php:231
+msgid "Reset the numbers"
+msgstr "Azzeramento dei numeri"
+
+#: inc/settings/pageSettingsFields.php:232
+msgid ""
+"The numbering of invoices, receipts and credit notes will be reset every "
+"year on January 1st"
+msgstr ""
+"La numerazione delle fatture, delle ricevute e delle note di credito sarà "
+"azzerata ogni anno il 1° gennaio"
+
+#: inc/settings/pageSettingsFields.php:243
+msgid "Suffix"
+msgstr "Suffisso"
+
+#: inc/settings/pageSettingsFields.php:248
+msgid ""
+"Enter a letter as a suffix (or select the option below \"year as suffix\")"
+msgstr ""
+"Inserisci una lettera come suffisso (o seleziona l'opzione sotto \"anno come "
+"suffisso\")"
+
+#: inc/settings/pageSettingsFields.php:259
+msgid "Suffix year"
+msgstr "Suffisso Anno"
+
+#: inc/settings/pageSettingsFields.php:264
+msgid "Set the year as a suffix"
+msgstr "Imposta l’anno come suffisso"
+
+#: inc/settings/pageSettingsFields.php:265
+msgid ""
+"Selecting the option, the year of order creation will be set as a suffix."
+msgstr ""
+"Selezionando l'opzione, l'anno di creazione dell'ordine verrà impostato come "
+"suffisso."
+
+#: inc/settings/pageSettingsFields.php:276
+msgid "Format date"
+msgstr "Formato data"
+
+#: inc/settings/pageSettingsFields.php:281
+msgid "Set the year format"
+msgstr "Imposta il formato"
+
+#: inc/settings/pageSettingsFields.php:310
+#: src/Admin/Settings/Fields/XmlOrdersList.php:125
+#: src/WooCommerce/Fields/InvoiceFields.php:413 src/Xml/BuildXml.php:543
+#: src/Xml/CreateXml.php:4015
+msgid "Invoice"
+msgstr "Fattura"
+
+#: inc/settings/pageSettingsFields.php:318
+msgid "Prefix invoice"
+msgstr "Prefisso fattura"
+
+#: inc/settings/pageSettingsFields.php:334
+msgid "Number of the next invoice"
+msgstr "Numero della prossima fattura"
+
+#: inc/settings/pageSettingsFields.php:343
+msgid "Enter a number from which to start generating the invoice numbering"
+msgstr ""
+"Inserisci un numero da cui partire per generare la numerazione delle fatture"
+
+#: inc/settings/pageSettingsFields.php:374
+#: src/WooCommerce/Fields/InvoiceFields.php:428 src/Xml/BuildXml.php:541
+#: src/Xml/CreateXml.php:4017
+msgid "Receipt"
+msgstr "Ricevuta / Scontrino"
+
+#: inc/settings/pageSettingsFields.php:382
+msgid "Prefix receipt"
+msgstr "Prefisso ricevuta"
+
+#: inc/settings/pageSettingsFields.php:398
+msgid "Number of the next receipt"
+msgstr "Numero della prossima ricevuta"
+
+#: inc/settings/pageSettingsFields.php:406
+msgid ""
+"Enter a number from which to start generating the receipt numbering (set "
+"zero to use invoice numbering)"
+msgstr ""
+"Inserire un numero da cui iniziare a generare la numerazione delle ricevute "
+"(imposta zero per usare la numerazione delle fatture)"
+
+#: inc/settings/pageSettingsFields.php:434
+#: inc/settings/pageSettingsFields.php:506
+#: src/Admin/Settings/Fields/XmlOrdersList.php:126 src/Xml/BuildXml.php:547
+#: src/Xml/CreateXml.php:4006 src/Xml/CreateXml.php:4021
+msgid "Credit note"
+msgstr "Nota di credito"
+
+#: inc/settings/pageSettingsFields.php:435
+msgid "(relating to invoices)"
+msgstr "(relativa alle fatture)"
+
+#: inc/settings/pageSettingsFields.php:444
+#: inc/settings/pageSettingsFields.php:516
+msgid "Prefix credit note"
+msgstr "Prefisso nota di credito"
+
+#: inc/settings/pageSettingsFields.php:460
+#: inc/settings/pageSettingsFields.php:532
+msgid "Separate numbering"
+msgstr "Separa le numerazioni"
+
+#: inc/settings/pageSettingsFields.php:465
+#: inc/settings/pageSettingsFields.php:537
+msgid "Use separate numbering"
+msgstr "Utilizzare una numerazione separata"
+
+#: inc/settings/pageSettingsFields.php:466
+#: inc/settings/pageSettingsFields.php:538
+msgid "Selecting the option you will be able to define separate numbering"
+msgstr ""
+"Selezionando l'opzione sarà possibile definire una numerazione separata"
+
+#: inc/settings/pageSettingsFields.php:477
+#: inc/settings/pageSettingsFields.php:549
+msgid "Number of the next credit note"
+msgstr "Numero della prossima nota di credito"
+
+#: inc/settings/pageSettingsFields.php:484
+msgid "Numerator for credit notes generated from an invoice"
+msgstr "Numeratore per le note di credito generate da una fattura"
+
+#: inc/settings/pageSettingsFields.php:487
+#: inc/settings/pageSettingsFields.php:559
+msgid ""
+"Enter a number from which to start generating the credit note numbering (set "
+"zero to use invoice numbering)"
+msgstr ""
+"Inserire un numero da cui iniziare a generare la numerazione delle note di "
+"credito (imposta zero per usare la numerazione delle fatture)"
+
+#: inc/settings/pageSettingsFields.php:507
+msgid "(relating to receipts)"
+msgstr "(relativa alle ricevute)"
+
+#: inc/settings/pageSettingsFields.php:556
+msgid "Numerator for credit notes generated from a receipt"
+msgstr "Numeratore per le note di credito generate da una ricevuta"
+
+#: inc/settings/pageSettingsFields.php:594
+msgid "Disable document if total zero"
+msgstr "Disattivare il documento se il totale è zero"
+
+#: inc/settings/pageSettingsFields.php:599
+msgid "Disable document"
+msgstr "Disattivare il documento"
+
+#: inc/settings/pageSettingsFields.php:600
+msgid ""
+"Disable document and disable the number increment if order total is zero."
+msgstr ""
+"Disattivare il documento e l'incremento del numero se il totale dell'ordine "
+"è zero."
+
+#: inc/settings/pageSettingsFields.php:611
+msgid "Remove products with a zero total the invoice"
+msgstr "Rimuovere i prodotti con totale zero dalla fattura"
+
+#: inc/settings/pageSettingsFields.php:616
+msgid "Remove products"
+msgstr "Rimuovere i prodotti"
+
+#: inc/settings/pageSettingsFields.php:617
+msgid "Remove products with a zero total from the invoice"
+msgstr "Rimuovere dalla fattura i prodotti con un totale pari a zero"
+
+#: inc/settings/pageSettingsFields.php:631
+msgid "Normative reference for exempt transactions (N4 nature)"
+msgstr "Riferimento normativo per le transazioni esenti (natura N4)"
+
+#: inc/settings/pageSettingsFields.php:637
+msgid "Please select the normative reference to use"
+msgstr "Selezionare il riferimento normativo da utilizzare"
+
+#: inc/settings/pageSettingsFields.php:640
+#: inc/wc/settings/pageSettingsFields.php:279
+msgid "Select"
+msgstr "Seleziona"
+
+#: inc/settings/pageSettingsFields.php:642 src/Functions/Utils.php:1047
+msgid "Exempt VAT pursuant to art.10 of D.P.R 633/1972"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:644 src/Functions/Utils.php:1048
+msgid "Exempt VAT pursuant to art. 10, paragraph 1, no. 18 of D.P.R. 633/1972"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:646 src/Functions/Utils.php:1050
+msgid "Exempt VAT pursuant to art. 10, paragraph 20 of D.P.R. 633/72"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:648 src/Functions/Utils.php:1051
+msgid "Exempt VAT pursuant to art.10 no.27 of D.P.R 633/1972"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:650 src/Functions/Utils.php:1052
+msgid "Exempt VAT pursuant to art. 10, paragraph 9 of D.P.R. 633/72"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:652 src/Functions/Utils.php:1053
+msgid "Non taxable pursuant to art. 9"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:655
+msgid ""
+"This regulatory reference will be displayed in the xml and pdf invoice when "
+"the transactions are N4 (Exempt) in nature"
+msgstr ""
+"Questo riferimento normativo verrà visualizzato nella fattura XML e PDF "
+"quando le transazioni sono di tipo N4 (esenti)"
+
+#: inc/settings/pageSettingsFields.php:670
+msgid "Normative reference for Exempt transactions (N5 nature)"
+msgstr "Riferimento normativo per le operazioni esenti (natura N5)"
+
+#: inc/settings/pageSettingsFields.php:676
+msgid "Please set the normative reference to use"
+msgstr "Impostare il riferimento normativo da utilizzare"
+
+#: inc/settings/pageSettingsFields.php:678
+msgid ""
+"This regulatory reference will be displayed in the xml and pdf invoice when "
+"the transactions are N5 (Exempt) in nature"
+msgstr ""
+"Questo riferimento normativo verrà visualizzato nella fattura XML e PDF "
+"quando le transazioni sono di tipo N5 (esenti)"
+
+#: inc/settings/pageSettingsFields.php:705
+msgid "XML Directory"
+msgstr ""
+
+#: inc/settings/pageSettingsFields.php:713
+msgid "Enable saving to directory"
+msgstr "Abilita il salvataggio nella directory"
+
+#: inc/settings/pageSettingsFields.php:718
+msgid "Enable saving"
+msgstr "Abilita il salvataggio"
+
+#: inc/settings/pageSettingsFields.php:721
+msgid ""
+"By activating this option you can save the xml file in a directory on your "
+"server"
+msgstr ""
+"Attivando questa opzione è possibile salvare il file xml in una cartella del "
+"server"
+
+#: inc/settings/pageSettingsFields.php:733
+msgid "XML saving directory"
+msgstr "Directory di salvataggio XML"
+
+#: inc/settings/pageSettingsFields.php:739
+msgid "Please set the directory"
+msgstr "Impostare la directory"
+
+#: inc/settings/pageSettingsFields.php:741
+msgid ""
+"Sets the directory for saving xml. the xml is saved when the order status "
+"changes to \"completed\". \n"
+"                        the default directory is \"wp-content/uploads/pop-"
+"invoice\" - NB: if you use a custom directory the folder must be present on "
+"the server"
+msgstr ""
+"Imposta la directory per il salvataggio dell'xml. L'xml viene salvato quando "
+"lo stato dell'ordine passa a \"completato\".\n"
+"                        la cartella predefinita è \"wp-content/uploads/pop-"
+"invoice\" - NB: se si utilizza una cartella personalizzata, questa deve "
+"essere presente sul server"
+
+#: inc/settings/pageSettingsFields.php:765
+msgid "PDF Documents"
+msgstr "Documenti PDF"
+
+#: inc/settings/pageSettingsFields.php:773
+msgid "My Orders documents"
+msgstr "Ordini > Documenti"
+
+#: inc/settings/pageSettingsFields.php:778
+msgid "Download PDF"
+msgstr "Download PDF"
+
+#: inc/settings/pageSettingsFields.php:779
+msgid ""
+"Activate to view the link to download the pdf in the list of orders in my "
+"account"
+msgstr ""
+"Attiva per visualizzare il link per scaricare il pdf nella lista degli "
+"ordini in my account"
+
+#: inc/settings/pageSettingsFields.php:790
+msgid "Email documents"
+msgstr "Documenti via e-mail"
+
+#: inc/settings/pageSettingsFields.php:795
+msgid "Proforma invoice via email"
+msgstr "Fattura proforma via e-mail"
+
+#: inc/settings/pageSettingsFields.php:796
+msgid ""
+"Active the sending of the invoice/receipt in PDF format via e-mail upon "
+"completion of the order"
+msgstr ""
+"Attiva l'invio della fattura/ricevuta in formato PDF via e-mail al "
+"completamento dell'ordine"
+
+#: inc/settings/pageSettingsFields.php:807
+msgid "HTML documents"
+msgstr "Documenti HTML"
+
+#: inc/settings/pageSettingsFields.php:812
+msgid "(*) Generate proforma in HTML"
+msgstr "(*) Generare la proforma in HTML"
+
+#: inc/settings/pageSettingsFields.php:814
+msgid ""
+"View the invoice (pdf) in HTML - (activate only if the PDF generation "
+"presents problems)"
+msgstr ""
+"Visualizza la fattura (pdf) in HTML - (attivare solo se la generazione del "
+"PDF presenta problemi)"
+
+#: inc/settings/pageSettingsFields.php:816
+msgid ""
+"NB: by activating this option the document will not be attached to the email"
+msgstr ""
+"NB: attivando questa opzione il documento non verrà allegato all'e-mail"
+
+#: inc/settings/pageSettingsFields.php:828
+msgid "PDF Logo"
+msgstr "Logo PDF"
+
+#: inc/settings/pageSettingsFields.php:835
+msgid "Enter the url of the logo for the invoice (.jpg format)"
+msgstr "Inserisci l'URL del logo per la fattura (formato .jpg)"
+
+#: inc/settings/pageSettingsFields.php:837
+msgid ""
+"(Leave the field blank if you want the company name to be inserted as text)"
+msgstr ""
+"(Lascia il campo vuoto se vuoi che il nome dell’azienda venga inserito come "
+"testo)"
+
+#: inc/settings/pageSettingsFields.php:849
+msgid "PDF footer text"
+msgstr "Testo footer PDF"
+
+#: inc/settings/pageSettingsFields.php:854
+msgid "Enter the text for the PDF invoice footer."
+msgstr "Immettere il testo per il footer della fattura PDF."
+
+#: inc/settings/pageSettingsFields.php:874
+msgid "Stamp duty"
+msgstr "Imposta di bollo"
+
+#: inc/settings/pageSettingsFields.php:882
+msgid "Add virtual stamp duty on invoices"
+msgstr "Aggiungere l'imposta di bollo virtuale sulle fatture"
+
+#: inc/settings/pageSettingsFields.php:887
+msgid "Add virtual stamp"
+msgstr "Aggiungi bollo virtuale"
+
+#: inc/settings/pageSettingsFields.php:888
+msgid ""
+"The duty stamp must be applied when electronic invoices (and pdfs) are "
+"issued without VAT and if the amount exceeds 77.47€."
+msgstr ""
+"La marca da bollo deve essere applicata quando vengono emesse fatture "
+"elettroniche (e pdf) senza IVA e se l'importo supera i 77,47€."
+
+#: inc/settings/pageSettingsFields.php:929
+#: inc/settings/pageSettingsFields.php:965 inc/settings/pageSettingsTabs.php:37
+#: src/Admin/Settings/OptionPage.php:213 src/Admin/Settings/OptionPage.php:214
+#: src/Admin/Settings/OptionPage.php:363
+msgid "General"
+msgstr "Generali"
+
+#: inc/settings/pageSettingsFields.php:934
+#: inc/settings/pageSettingsFields.php:1405
+msgid "Fields management"
+msgstr "Gestione campi"
+
+#: inc/settings/pageSettingsFields.php:957
+msgid ""
+"Your license and account have already been configured. If you need to modify "
+"this data, please go to the customer area and open a ticket."
+msgstr ""
+"La tua licenza e il tuo account sono già stati configurati. Se hai bisogno "
+"di modificare questi dati, vai all’area clienti e apri un ticket."
+
+#: inc/settings/pageSettingsFields.php:968
+msgid ""
+"This data will be used for the correct generation of XML and PDF documents"
+msgstr ""
+"Questi dati verranno utilizzati per la corretta generazione dei documenti "
+"XML e PDF"
+
+#: inc/settings/pageSettingsFields.php:976
+msgid "Company registration country:"
+msgstr "Paese di registrazione dell'azienda:"
+
+#: inc/settings/pageSettingsFields.php:979
+msgid "Your country"
+msgstr "Il tuo paese"
+
+#: inc/settings/pageSettingsFields.php:992
+msgid "Your Name"
+msgstr "Il tuo nome"
+
+#: inc/settings/pageSettingsFields.php:1005
 msgid "Your Surname"
-msgstr "Il tuo Cognome"
+msgstr "il tuo cognome:"
 
-#: inc/settings/pageSettingsFields.php:383 inc/wc/generalInvoiceFields.php:64
+#: inc/settings/pageSettingsFields.php:1016
 msgid "(*) Company Name:"
-msgstr "(*) Ragione Sociale:"
+msgstr "(*) Nome Azienda:"
 
-#: inc/settings/pageSettingsFields.php:384 inc/wc/generalInvoiceFields.php:65
-msgid "Please enter your company name"
-msgstr "Per favore inserisci la ragione sociale"
-
-#: inc/settings/pageSettingsFields.php:385 inc/wc/generalInvoiceFields.php:66
+#: inc/settings/pageSettingsFields.php:1019
 msgid "Your Company Name"
-msgstr "Ragione Sociale"
+msgstr "il nome azienda:"
 
-#: inc/settings/pageSettingsFields.php:394 inc/wc/generalInvoiceFields.php:75
+#: inc/settings/pageSettingsFields.php:1031
 msgid "(*) VAT number:"
 msgstr "(*) Numero P.IVA:"
 
-#: inc/settings/pageSettingsFields.php:395 inc/wc/generalInvoiceFields.php:76
-msgid "Please enter your VAT code (numbers only)"
-msgstr "Per favore inserisci la tua P.IVA (solo numeri)"
-
-#: inc/settings/pageSettingsFields.php:396 inc/wc/generalInvoiceFields.php:77
+#: inc/settings/pageSettingsFields.php:1034
 msgid "Your VAT number"
 msgstr "Il numero di P.IVA"
 
-#: inc/settings/pageSettingsFields.php:405 inc/wc/generalInvoiceFields.php:86
+#: inc/settings/pageSettingsFields.php:1046
 msgid "(*) Tax Regime:"
 msgstr "(*) Regime fiscale:"
 
-#: inc/settings/pageSettingsFields.php:406 inc/wc/generalInvoiceFields.php:87
-msgid "Please select your tax regime"
-msgstr "Si prega di selezionare il regime fiscale"
-
-#: inc/settings/pageSettingsFields.php:417 inc/wc/generalInvoiceFields.php:98 views/pdf/head.php:55
-msgid "Province business register office:"
+#: inc/settings/pageSettingsFields.php:1061
+msgid "Province of Register of Companies office:"
 msgstr "Provincia Ufficio Registro Imprese:"
 
-#: inc/settings/pageSettingsFields.php:418 inc/wc/generalInvoiceFields.php:99
-msgid "Abbreviation of the province of the Register of Companies with which the company is registered e.g.: [MI], [RM], ..."
-msgstr ""
-"Abbreviazione della provincia dell'Ufficio del Registro delle Imprese presso il quale è registrata la società es: [MI], [RM], ..."
+#: inc/settings/pageSettingsFields.php:1065
+msgid "Enter the province of the Business Registry office"
+msgstr "Inserisci la provincia dell’Ufficio del registro"
 
-#: inc/settings/pageSettingsFields.php:420 inc/wc/generalInvoiceFields.php:101
-msgid "Enter Province business register office"
-msgstr "Inserisci la provincia dell'Ufficio del Registro"
-
-#: inc/settings/pageSettingsFields.php:429 inc/wc/generalInvoiceFields.php:110 views/pdf/head.php:56
+#: inc/settings/pageSettingsFields.php:1077 src/Xml/CreateXml.php:4078
 msgid "REA number:"
 msgstr "Numero REA:"
 
-#: inc/settings/pageSettingsFields.php:430 inc/wc/generalInvoiceFields.php:111
-msgid "Company registration number"
-msgstr "Numero di iscrizione al Registro Imprese"
+#: inc/settings/pageSettingsFields.php:1080
+msgid "Enter company registration number"
+msgstr "Inserisci il numero di iscrizione al registro delle imprese"
 
-#: inc/settings/pageSettingsFields.php:431 inc/wc/generalInvoiceFields.php:112
-msgid "Enter Company registration number"
-msgstr "Inserisci il numero di iscrizione al Registro Imprese"
-
-#: inc/settings/pageSettingsFields.php:440 inc/wc/generalInvoiceFields.php:121 views/pdf/head.php:57
+#: inc/settings/pageSettingsFields.php:1092 src/Xml/CreateXml.php:4082
 msgid "Liquidation status:"
 msgstr "Stato di liquidazione:"
 
-#: inc/settings/pageSettingsFields.php:441 inc/wc/generalInvoiceFields.php:122
-msgid "Indicates whether the Company is in liquidation or not [LS] = in liquidation, [LN] = not in liquidation"
-msgstr "Indica se la Società si trova in stato di liquidazione oppure no [LS] = in liquidazione, [LN] = non in liquidazione"
-
-#: inc/settings/pageSettingsFields.php:443 inc/wc/generalInvoiceFields.php:124
+#: inc/settings/pageSettingsFields.php:1095
 msgid "Enter liquidation status"
 msgstr "Inserisci lo stato di liquidazione"
 
-#: inc/settings/pageSettingsFields.php:452 inc/wc/generalInvoiceFields.php:133 inc/wc/generalInvoiceFields.php:174
+#: inc/settings/pageSettingsFields.php:1106
 msgid "Phone number:"
 msgstr "Numero di telefono:"
 
-#: inc/settings/pageSettingsFields.php:454 inc/wc/generalInvoiceFields.php:135
+#: inc/settings/pageSettingsFields.php:1108
 msgid "Your phone number"
 msgstr "Il tuo numero di telefono"
 
-#: inc/settings/pageSettingsFields.php:460 inc/wc/generalInvoiceFields.php:141 inc/wc/generalInvoiceFields.php:182
+#: inc/settings/pageSettingsFields.php:1118
 msgid "Email address:"
 msgstr "Indirizzo email:"
 
-#: inc/settings/pageSettingsFields.php:462 inc/wc/generalInvoiceFields.php:143
+#: inc/settings/pageSettingsFields.php:1120
 msgid "Your email"
-msgstr "La tua email"
+msgstr "la tua email:"
 
-#: inc/settings/pageSettingsFields.php:479
-msgid "VAT number and tax code, always required"
-msgstr "P.IVA e Codice Fiscale, sempre richiesti"
+#: inc/settings/pageSettingsFields.php:1137
+msgid "Transmission Data:"
+msgstr "Dati Trasmissione:"
 
-#: inc/settings/pageSettingsFields.php:485
+#: inc/settings/pageSettingsFields.php:1140
 msgid ""
-"Choose if you want the VAT / Tax Code field is never optional.\n"
-"If it is NOT always required, follow these rules:"
+"The sender is the person who sends the XML file directly to the Exchange "
+"System and can be the company itself or an intermediary on its behalf. "
+"(optional fields)"
 msgstr ""
-"Scegli se vuoi che il campo P.IVA / Codice Fiscale non sia mai opzionale.\n"
-"Se NON è sempre richiesto, segui queste regole:"
+"Il trasmittente è colui che si occupa dell’invio del file XML direttamente "
+"al Sistema D’Interscambio e può essere la ditta stessa oppure un "
+"intermediario per suo conto. (campi opzionali)"
 
-#: inc/settings/pageSettingsFields.php:488
-msgid "Required"
-msgstr "Richiesto"
+#: inc/settings/pageSettingsFields.php:1152
+msgid "Transmitter ID:"
+msgstr "Identificativo trasmittente:"
 
-#: inc/settings/pageSettingsFields.php:489
-msgid "Not required (IT always required)"
-msgstr "Non richiesto (IT sempre richiesto)"
+#: inc/settings/pageSettingsFields.php:1157
+msgid "Transmitter ID"
+msgstr "Identificativo trasmittente"
 
-#: inc/settings/pageSettingsFields.php:506
-msgid "(1) Hide the VAT number and tax code field if the billing address is not in the European Union?"
-msgstr "(1) Nascondi il campo P.IVA e Codice Fiscale se l'indirizzo di fatturazione non è nell'Unione Europea?"
+#: inc/settings/pageSettingsFields.php:1169
+msgid "Transmitter Phone number:"
+msgstr "Numero di telefono del trasmittente:"
 
-#: inc/settings/pageSettingsFields.php:512
-msgid "Choose if you want to hide the VAT number or tax code field when the billing address is not in the European Union"
+#: inc/settings/pageSettingsFields.php:1171
+msgid "Transmitter phone number"
+msgstr "Numero di telefono del trasmittente"
+
+#: inc/settings/pageSettingsFields.php:1183
+msgid "Transmitter email address:"
+msgstr "E-mail del trasmittente:"
+
+#: inc/settings/pageSettingsFields.php:1185
+msgid "Transmitter email"
+msgstr "E-mail del trasmittente"
+
+#: inc/settings/pageSettingsFields.php:1203
+msgid "Info on European and non-EU billing"
+msgstr "Informazioni sulla fatturazione europea ed extra-comunitaria"
+
+#: inc/settings/pageSettingsFields.php:1249
+#: inc/wc/settings/pageSettingsFields.php:188
+#: inc/wc/settings/pageSettingsFields.php:236
+#: src/Admin/XmlOrderListTable.php:457
+#: src/WooCommerce/Fields/InvoiceFields.php:2116
+msgid "Reverse Charge"
+msgstr "Inversione Contabile"
+
+#: inc/settings/pageSettingsFields.php:1258
+msgid "Private EU:"
+msgstr "Privati UE:"
+
+#: inc/settings/pageSettingsFields.php:1259
+#: inc/settings/pageSettingsFields.php:1366
+#: inc/wc/settings/pageSettingsFields.php:291
+msgid "Nature code for EU private customers"
+msgstr "Codice Natura operazione per clienti privati UE"
+
+#: inc/settings/pageSettingsFields.php:1270
+#: inc/settings/pageSettingsFields.php:1273
+#: inc/settings/pageSettingsFields.php:1300
+#: inc/settings/pageSettingsFields.php:1302
+#: inc/settings/pageSettingsFields.php:1327
+#: inc/settings/pageSettingsFields.php:1329
+#: inc/settings/pageSettingsFields.php:1351
+#: inc/settings/pageSettingsFields.php:1354
+#: inc/settings/pageSettingsFields.php:1377
+#: inc/settings/pageSettingsFields.php:1380
+#: inc/wc/settings/pageSettingsFields.php:302
+#: inc/wc/settings/pageSettingsFields.php:305
+#: inc/wc/settings/pageSettingsFields.php:332
+#: inc/wc/settings/pageSettingsFields.php:334
+#: inc/wc/settings/pageSettingsFields.php:359
+#: inc/wc/settings/pageSettingsFields.php:361
+#: inc/wc/settings/pageSettingsFields.php:383
+#: inc/wc/settings/pageSettingsFields.php:386
+#: inc/wc/settings/pageSettingsFields.php:409
+#: inc/wc/settings/pageSettingsFields.php:412
+msgid "Normative reference:"
+msgstr "Riferimento normativo:"
+
+#: inc/settings/pageSettingsFields.php:1271
+msgid "Normative reference for UE private customers"
+msgstr "Riferimento normativo per clienti privati UE"
+
+#: inc/settings/pageSettingsFields.php:1284
+#: inc/settings/pageSettingsFields.php:1311
+#, php-format
+msgid "Company UE (%s):"
+msgstr "Azienda UE (%s):"
+
+#: inc/settings/pageSettingsFields.php:1285
+#: inc/wc/settings/pageSettingsFields.php:317
+msgid "VAT validated by VIES"
+msgstr "P.iva validata dal VIES"
+
+#: inc/settings/pageSettingsFields.php:1288
+#: inc/settings/pageSettingsFields.php:1315
+msgid "Nature code for UE company customers"
+msgstr "Codice Natura operazione per clienti aziende UE"
+
+#: inc/settings/pageSettingsFields.php:1289
+#: inc/wc/settings/pageSettingsFields.php:321
+msgid "in case of VAT validated by VIES"
+msgstr "in caso di P.iva validata dal VIES"
+
+#: inc/settings/pageSettingsFields.php:1312
+#: inc/wc/settings/pageSettingsFields.php:344
+msgid "VAT not validated by VIES"
+msgstr "P.iva non validata dal VIES"
+
+#: inc/settings/pageSettingsFields.php:1316
+#: inc/wc/settings/pageSettingsFields.php:348
+msgid "in case of VAT not validated by VIES"
+msgstr "in caso di P.iva non validata dal VIES"
+
+#: inc/settings/pageSettingsFields.php:1339
+msgid "Private Extra UE:"
+msgstr "Privati extra UE:"
+
+#: inc/settings/pageSettingsFields.php:1340
+msgid "Nature code for non-UE private customers"
+msgstr "Codice Natura operazione per clienti privati extra UE"
+
+#: inc/settings/pageSettingsFields.php:1352
+msgid "Normative reference for non-UE private customers"
+msgstr "Riferimento normativo per clienti privati extra UE"
+
+#: inc/settings/pageSettingsFields.php:1365
+msgid "Company Extra UE:"
+msgstr "Aziende extra UE:"
+
+#: inc/settings/pageSettingsFields.php:1378
+#: inc/wc/settings/pageSettingsFields.php:303
+msgid "Normative reference for EU private customers"
+msgstr "Riferimento normativo per clienti privati UE"
+
+#: inc/settings/pageSettingsFields.php:1413
+msgid ""
+"(*) For IT customers the fields will always be visible and always required"
 msgstr ""
-"Scegli se desideri nascondere il campo P.IVA o il campo Codice Fiscale quando l'indirizzo di fatturazione non è nell'Unione "
-"Europea"
+"(*) Per i clienti IT i campi saranno sempre visibili e sempre obbligatori"
 
-#: inc/settings/pageSettingsFields.php:515
-msgid "Always show the VAT number / tax code field"
-msgstr "Mostra sempre il campo P.IVA / Codice Fiscale"
+#: inc/settings/pageSettingsFields.php:1422
+msgid "VAT number and tax code for EU customers"
+msgstr "Partita IVA e codice fiscale per i clienti UE"
 
-#: inc/settings/pageSettingsFields.php:516
-msgid "Hide the VAT number and tax code when the customer billing address is outside the European Union"
+#: inc/settings/pageSettingsFields.php:1432
+msgid "Yes, make the fields required"
+msgstr "Sì, rendi i campi obbligatori"
+
+#: inc/settings/pageSettingsFields.php:1433
+msgid "No, don't make the fields required"
+msgstr "No, non rendere i campi obbligatori"
+
+#: inc/settings/pageSettingsFields.php:1444
+msgid "VAT number and tax code for non-EU customers"
+msgstr "Partita IVA e codice fiscale per i clienti extra-UE"
+
+#: inc/settings/pageSettingsFields.php:1453
+msgid "Yes, show fields"
+msgstr "Sì, mostra i campi"
+
+#: inc/settings/pageSettingsFields.php:1454
+msgid "No, don't show the fields"
+msgstr "No, non mostrare i campi"
+
+#: inc/settings/pageSettingsFields.php:1467
+msgid "Position of the fields (e-invoice) in the checkout form"
+msgstr "Posizione dei campi (fattura elettronica) nel modulo di checkout"
+
+#: inc/settings/pageSettingsFields.php:1477
+msgid "Place on the head"
+msgstr "Posizionare in testa"
+
+#: inc/settings/pageSettingsFields.php:1481
+msgid "Place on the bottom"
+msgstr "Posizionare in fondo"
+
+#: inc/settings/pageSettingsFields.php:1495
+#: inc/settings/pageSettingsFields.php:1501
+msgid "Customer type list"
+msgstr "Elenco tipo cliente"
+
+#: inc/settings/pageSettingsFields.php:1505
+msgid ""
+"Enter the list in the order you prefer (remember that the \"company, "
+"freelance, private\" keys cannot be modified)"
 msgstr ""
-"Nascondi il numero di P.IVA e il Codice Fiscale quando l'indirizzo di fatturazione del cliente è al di fuori dell'Unione Europea"
+"Inserisci la lista nell’ordine che preferisci (ricorda che le chiavi "
+"“company, freelance, private” non sono modificabili)"
 
-#: inc/settings/pageSettingsTabs.php:36
-msgid "General"
-msgstr "Generale"
+#: inc/settings/pageSettingsFields.php:1507
+msgid "Format: (key:Label) enter one \"key:Label\" per line without spaces"
+msgstr ""
+"Formato: (chiave:etichetta) inserire una \"chiave:etichetta” per riga senza "
+"spazi"
 
-#: inc/settings/pageSettingsTabs.php:45 src/Admin/Settings/OptionPage.php:206 src/Admin/Settings/OptionPage.php:207
-#: src/Admin/Settings/OptionPage.php:267
-msgid "WooCommerce Integration"
-msgstr "Integrazione WooCommerce"
+#: inc/settings/pageSettingsFields.php:1509
+msgid ""
+"To insert label composed of multiple words, use \"_\" e.g. Custom_customer"
+msgstr ""
+"Per inserire etichette composte da più parole usare “_” es: Cliente_custom"
 
-#: inc/settings/pageSettingsTabs.php:54 src/Admin/Settings/OptionPage.php:214 src/Admin/Settings/OptionPage.php:215
-#: src/Admin/Settings/OptionPage.php:273
-msgid "Invoice options"
-msgstr "Opzioni fattura"
+#: inc/settings/pageSettingsFields.php:1524
+msgid "Invoice or Receipt"
+msgstr "Fattura o Ricevuta"
 
-#: inc/settings/pageSettingsTabs.php:63 src/Admin/Settings/OptionPage.php:222 src/Admin/Settings/OptionPage.php:223
-#: src/Admin/Settings/OptionPage.php:279
+#: inc/settings/pageSettingsFields.php:1529
+msgid "Activate the choice of receipt"
+msgstr "Attiva la scelta della ricevuta"
+
+#: inc/settings/pageSettingsFields.php:1530
+msgid ""
+"Activate the select for choosing the type of document (invoice or receipt)"
+msgstr ""
+"Attiva la select per scegliere il tipo di documento (fattura o ricevuta/"
+"scontrino)"
+
+#: inc/settings/pageSettingsFields.php:1532
+msgid ""
+"Attention: if the customer chooses the receipt in this case a tax document "
+"will have to be issued."
+msgstr ""
+"Attenzione: se il cliente sceglie la ricevuta in questo caso dovrà essere "
+"emesso documento fiscale."
+
+#: inc/settings/pageSettingsFields.php:1544
+msgid "Disable PEC/SDI"
+msgstr "Disabilita PEC/Codice Univoco"
+
+#: inc/settings/pageSettingsFields.php:1549
+msgid "Disable Pec / Unique Code field in (checkout / my-account)"
+msgstr "Disattiva il campo Pec / Codice univoco dal (checkout / mio-account)"
+
+#: inc/settings/pageSettingsFields.php:1552
+msgid ""
+"Disable the Pec / Unique Code field in the checkout (the recipient code will "
+"be set to \"0000000\")"
+msgstr ""
+"Disabilitare il campo Pec / Codice univoco nel checkout (il codice "
+"destinatario sarà impostato con \"0000000\")"
+
+#: inc/settings/pageSettingsFields.php:1564
+msgid "Disable Fiscal Code"
+msgstr "Disabilita Codice fiscale"
+
+#: inc/settings/pageSettingsFields.php:1569
+msgid "Disable the tax code field in (checkout / my-account)"
+msgstr "Disattiva il campo del codice fiscale in (checkout / mio-account)"
+
+#: inc/settings/pageSettingsFields.php:1572
+msgid ""
+"Disable the tax code from the checkout and from my-account (only for "
+"companies and freelancers)"
+msgstr ""
+"Disabilitare il codice fiscale nel checkout e nel mio account (solo per "
+"aziende e liberi professionisti)"
+
+#: inc/settings/pageSettingsFields.php:1584
+msgid "Verify Tax Code"
+msgstr "Verifica codice fiscale"
+
+#: inc/settings/pageSettingsFields.php:1589
+msgid "Enable checking of the tax code field (client side)"
+msgstr "Abilita il controllo del campo del codice fiscale (lato client)"
+
+#: inc/settings/pageSettingsFields.php:1592
+msgid ""
+"By activating the control of the Fiscal Code only for the \"Private\" "
+"customer type, the value of the Fiscal Code will be validated through a "
+"correspondence between the Fiscal Code and the Name and Surname fields"
+msgstr ""
+"Attivando il controllo del Codice Fiscale solo per la tipologia di cliente "
+"”Privato\", il valore del Codice Fiscale sarà validato attraverso una "
+"corrispondenza tra il Codice Fiscale e i campi Nome e Cognome"
+
+#: inc/settings/pageSettingsFields.php:1626
+msgid "Export options"
+msgstr "Esporta opzioni"
+
+#: inc/settings/pageSettingsFields.php:1631
+msgid ""
+"Copy this collection of options to import your POP configuration into "
+"another installation"
+msgstr ""
+"Copia questa raccolta di opzioni per importare la configurazione di POP in "
+"un'altra installazione"
+
+#: inc/settings/pageSettingsFields.php:1646
+msgid "Import options"
+msgstr "Importa opzioni"
+
+#: inc/settings/pageSettingsFields.php:1651
+msgid ""
+"Paste the options collection from another installation here to import the "
+"POP configuration"
+msgstr ""
+"Incollare qui la raccolta di opzioni di un'altra installazione per importare "
+"la configurazione di POP"
+
+#: inc/settings/pageSettingsTabs.php:46 inc/wc/settings/pageSettingsTabs.php:41
+#: src/Admin/Settings/OptionPage.php:221 src/Admin/Settings/OptionPage.php:222
+#: src/Admin/Settings/OptionPage.php:369
+msgid "Provider Integration"
+msgstr "Integrazione Provider"
+
+#: inc/settings/pageSettingsTabs.php:55 src/Admin/Settings/OptionPage.php:229
+#: src/Admin/Settings/OptionPage.php:230 src/Admin/Settings/OptionPage.php:375
+msgid "Numeration"
+msgstr "Numerazione"
+
+#: inc/settings/pageSettingsTabs.php:64 src/Admin/Settings/OptionPage.php:237
+#: src/Admin/Settings/OptionPage.php:238 src/Admin/Settings/OptionPage.php:381
+msgid "Documents"
+msgstr "Documenti"
+
+#: inc/settings/pageSettingsTabs.php:73 src/Admin/Settings/OptionPage.php:245
+#: src/Admin/Settings/OptionPage.php:246 src/Admin/Settings/OptionPage.php:387
+msgid "Advanced"
+msgstr "Avanzate"
+
+#: inc/settings/pageSettingsTabs.php:82 src/Admin/Settings/OptionPage.php:253
+#: src/Admin/Settings/OptionPage.php:254 src/Admin/Settings/OptionPage.php:393
 msgid "Invoices"
 msgstr "Fatture"
 
-#: inc/wc/billingFields.php:129 inc/wc/billingFields.php:131 inc/wc/billingFields.php:135
+#: inc/settings/pageSettingsTabs.php:92 src/Admin/Settings/OptionPage.php:288
+#: src/Admin/Settings/OptionPage.php:289 src/Admin/Settings/OptionPage.php:422
+msgid "Integrations"
+msgstr "Integrazioni"
+
+#: inc/settings/pageSettingsTabs.php:124 src/Admin/Settings/OptionPage.php:299
+#: src/Admin/Settings/OptionPage.php:300 src/Admin/Settings/OptionPage.php:431
+msgid "Wizard setup"
+msgstr ""
+
+#: inc/wc/billingFields.php:63 src/Admin/XmlOrderListTable.php:724
+#: src/Xml/BuildXml.php:558
+msgid "Private"
+msgstr "Privato"
+
+#: inc/wc/billingFields.php:64 src/Admin/XmlOrderListTable.php:718
+#: src/WooCommerce/Fields/InvoiceFields.php:1284 src/Xml/BuildXml.php:194
+#: src/Xml/BuildXml.php:559
+msgid "Company"
+msgstr "Azienda"
+
+#: inc/wc/billingFields.php:65 src/Admin/XmlOrderListTable.php:721
+#: src/WooCommerce/Fields/InvoiceFields.php:1287 src/Xml/BuildXml.php:560
+msgid "Freelance"
+msgstr "Persona fisica titolare di Partita IVA"
+
+#: inc/wc/billingFields.php:187 inc/wc/billingFields.php:189
+#: inc/wc/billingFields.php:194
 msgid "Choose the type of document"
 msgstr "Scegli il tipo di documento"
 
-#: inc/wc/billingFields.php:136 src/Admin/XmlOrderListTable.php:174 src/Admin/XmlOrderListTable.php:653
-#: src/Admin/XmlOrderListTable.php:663 src/WooCommerce/Fields/InvoiceFields.php:419 src/WooCommerce/Fields/InvoiceFields.php:920
-#: src/WooCommerce/Fields/InvoiceFields.php:1061
+#: inc/wc/billingFields.php:195 src/Admin/Settings/Fields/XmlOrdersList.php:132
+#: src/Admin/XmlOrderListTable.php:187 src/Admin/XmlOrderListTable.php:764
+#: src/WooCommerce/Fields/InvoiceFields.php:505
+#: src/WooCommerce/Fields/InvoiceFields.php:834
+#: src/WooCommerce/Fields/InvoiceFields.php:1296
+#: src/WooCommerce/Fields/InvoiceFields.php:1439
+msgctxt "invoice_choice"
+msgid "Receipt"
+msgstr "Ricevuta / Scontrino"
+
+#: inc/wc/billingFields.php:196 src/Admin/XmlOrderListTable.php:184
+#: src/Admin/XmlOrderListTable.php:772 src/Admin/XmlOrderListTable.php:782
+#: src/WooCommerce/Fields/InvoiceFields.php:502
+#: src/WooCommerce/Fields/InvoiceFields.php:842
+#: src/WooCommerce/Fields/InvoiceFields.php:852
+#: src/WooCommerce/Fields/InvoiceFields.php:1293
+#: src/WooCommerce/Fields/InvoiceFields.php:1436
 msgctxt "invoice_choice"
 msgid "Invoice"
 msgstr "Fattura"
 
-#: inc/wc/billingFields.php:137 src/Admin/Settings/Fields/XmlOrdersList.php:129 src/Admin/XmlOrderListTable.php:177
-#: src/Admin/XmlOrderListTable.php:646 src/WooCommerce/Fields/InvoiceFields.php:422 src/WooCommerce/Fields/InvoiceFields.php:923
-#: src/WooCommerce/Fields/InvoiceFields.php:1064
-msgctxt "invoice_choice"
-msgid "Receipt"
-msgstr "Ricevuta"
-
-#: inc/wc/billingFields.php:149 inc/wc/billingFields.php:151 inc/wc/billingFields.php:155
-#: src/WooCommerce/Fields/InvoiceFields.php:1306
+#: inc/wc/billingFields.php:209 inc/wc/billingFields.php:211
+#: src/WooCommerce/Fields/InvoiceFields.php:2392
+#: src/WooCommerce/Fields/InvoiceFields.php:2791 src/Xml/BuildXml.php:193
 msgid "Customer type"
 msgstr "Tipo di cliente"
 
-#: inc/wc/billingFields.php:150
-msgid "Please select the customer type"
+#: inc/wc/billingFields.php:210
+msgid "Please select Customer type"
 msgstr "Si prega di selezionare il tipo di cliente"
 
-#: inc/wc/billingFields.php:156 src/Admin/XmlOrderListTable.php:612 src/WooCommerce/Fields/InvoiceFields.php:911
-msgid "Company"
-msgstr "Azienda"
-
-#: inc/wc/billingFields.php:157 src/Admin/XmlOrderListTable.php:615 src/WooCommerce/Fields/InvoiceFields.php:914
-msgid "Natural person with VAT number"
-msgstr "Persona fisica titolare di Partita IVA"
-
-#: inc/wc/billingFields.php:158 src/Admin/XmlOrderListTable.php:618
-msgid "Private"
-msgstr "Privato"
-
-#: inc/wc/billingFields.php:185 inc/wc/billingFields.php:187 src/Admin/XmlOrderListTable.php:1596
+#: inc/wc/billingFields.php:241 inc/wc/billingFields.php:243
+#: src/Admin/XmlOrderListTable.php:1935 src/Xml/BuildXml.php:190
 msgid "VAT number"
 msgstr "P.IVA"
 
-#: inc/wc/billingFields.php:186 src/WooCommerce/Fields/InvoiceFields.php:1455 src/WooCommerce/Fields/InvoiceFields.php:1556
-#: src/WooCommerce/Fields/InvoiceFields.php:1768 src/WooCommerce/Fields/InvoiceFields.php:1833
-msgid "Please enter your VAT number"
-msgstr "Per favore inserisci il tuo numero di P.IVA"
+#: inc/wc/billingFields.php:242
+msgid "Please enter your VAT number (numbers only)"
+msgstr "Inserisci la tua p.iva (solo numeri)"
 
-#: inc/wc/billingFields.php:199 inc/wc/billingFields.php:201 src/Admin/XmlOrderListTable.php:1600
+#: inc/wc/billingFields.php:255 inc/wc/billingFields.php:257
+#: src/Admin/XmlOrderListTable.php:1939
 msgid "Tax Code"
 msgstr "Codice Fiscale"
 
-#: inc/wc/billingFields.php:200 src/WooCommerce/Fields/InvoiceFields.php:1446 src/WooCommerce/Fields/InvoiceFields.php:1472
-#: src/WooCommerce/Fields/InvoiceFields.php:1547 src/WooCommerce/Fields/InvoiceFields.php:1563
-#: src/WooCommerce/Fields/InvoiceFields.php:1762 src/WooCommerce/Fields/InvoiceFields.php:1782
-#: src/WooCommerce/Fields/InvoiceFields.php:1827 src/WooCommerce/Fields/InvoiceFields.php:1837
+#: inc/wc/billingFields.php:256 src/WooCommerce/Fields/InvoiceFields.php:2557
+#: src/WooCommerce/Fields/InvoiceFields.php:2583
+#: src/WooCommerce/Fields/InvoiceFields.php:2658
+#: src/WooCommerce/Fields/InvoiceFields.php:2674
+#: src/WooCommerce/Fields/InvoiceFields.php:2936
+#: src/WooCommerce/Fields/InvoiceFields.php:2956
+#: src/WooCommerce/Fields/InvoiceFields.php:3001
+#: src/WooCommerce/Fields/InvoiceFields.php:3011
 msgid "Please enter your Tax Code"
-msgstr "Per favore inserisci il tuo Codice Fiscale"
+msgstr "Inserisci il tuo codice fiscale"
 
-#: inc/wc/generalInvoiceFields.php:151
-msgid "Electronic Invoice - Transmitter"
-msgstr "Fattura Elettronica - Trasmittente"
+#: inc/wc/metabox/productDataArgs.php:43
+msgid "Activate Reverse Charge"
+msgstr "Attiva Inversione Contabile"
 
-#: inc/wc/generalInvoiceFields.php:154
-msgid "Enter the sender's data, usually provided by the brokerage service provider. (not required)"
-msgstr "Immettere i dati del trasmittente, generalmente forniti dal fornitore di servizi di intermediazione. (non richiesto)"
+#: inc/wc/metabox/productDataArgs.php:46
+msgid "Activate Reverse Charge for EU and non-EU customers"
+msgstr "Attiva Inversione Contabile per clienti UE e non-UE"
 
-#: inc/wc/generalInvoiceFields.php:159
-msgid "(*) If the fields are left blank, the sender's data will be populated with those present in the general invoice options"
+#: inc/wc/metabox/productDataArgs.php:59
+msgid "Set this product as a gift"
+msgstr "Imposta il prodotto come regalo"
+
+#: inc/wc/metabox/productDataArgs.php:62
+msgid ""
+"Activate the product as a gift. the product must have cost and tax (zero) to "
+"have an N2.2 nature on the invoice."
 msgstr ""
-"(*) Se i campi vengono lasciati vuoti i dati del trasmittente verranno popolati con quelli presenti nelle opzioni generali "
-"fattura"
+"Attivare il prodotto come regalo. il prodotto deve avere costo e tasse "
+"(zero) per avere una natura N2.2 in fattura."
 
-#: inc/wc/generalInvoiceFields.php:166
-msgid "VAT number:"
-msgstr "Partita IVA:"
+#: inc/wc/metabox/productTabArgs.php:35
+msgid "Reverse charge"
+msgstr "Inversione Contabile"
 
-#: inc/wc/generalInvoiceFields.php:167
-msgid "Please enter your VAT number (numbers only)"
-msgstr "Per favore inserisci il tuo numero di P.IVA (solo numeri)"
+#: inc/wc/metabox/productTabArgs.php:39
+msgid "Gift product"
+msgstr "Prodotto regalo"
 
-#: inc/wc/generalInvoiceFields.php:168
-msgid "Transmitter VAT number"
-msgstr "Partita IVA del trasmittente"
+#: inc/wc/nature-es.php:33
+msgid "-- Select VAT Exemption and Legal Reference --"
+msgstr "-- Seleziona Esenzione IVA e Riferimento Normativo —"
 
-#: inc/wc/generalInvoiceFields.php:176
-msgid "Transmitter phone number"
-msgstr "Numero di telefono del trasmittente"
+#: inc/wc/nature-es.php:34
+msgid "LIVA_7 - Not subject to VAT (Article 7 LIVA)"
+msgstr ""
 
-#: inc/wc/generalInvoiceFields.php:184
-msgid "Transmitter email"
-msgstr "Email del trasmittente"
+#: inc/wc/nature-es.php:35
+msgid ""
+"LIVA_8 - Exempt operations under Article 8 LIVA (exemptions for healthcare "
+"and education services)"
+msgstr ""
+
+#: inc/wc/nature-es.php:37
+msgid "LIVA_10 - Exempt under Article 10 LIVA (books, newspapers, etc.)"
+msgstr ""
+
+#: inc/wc/nature-es.php:38
+msgid ""
+"LIVA_11 - Exempt under Article 11 LIVA (international transportation "
+"services)"
+msgstr ""
+
+#: inc/wc/nature-es.php:40
+msgid "LIVA_17 - Reverse charge under Article 17 LIVA (construction services)"
+msgstr ""
+
+#: inc/wc/nature-es.php:42
+msgid ""
+"LIVA_20 - Exempt operations under Article 20 LIVA (operations excluded from "
+"VAT)"
+msgstr ""
+
+#: inc/wc/nature-es.php:44
+msgid "LIVA_72 - Exempt under Article 72 LIVA (real estate transactions)"
+msgstr ""
+
+#: inc/wc/nature-es.php:45
+msgid "LIVA_79 - Reverse charge for EU transactions (Article 79 LIVA)"
+msgstr ""
+
+#: inc/wc/nature-es.php:46
+msgid "LIVA_84 - Reverse charge under Article 84 LIVA"
+msgstr ""
+
+#: inc/wc/nature.php:33
+msgid "-- Select Nature and Regulatory Reference --"
+msgstr "-- Seleziona la natura e il riferimento normativo —"
+
+#: inc/wc/nature.php:34
+msgid "N1 - Escl. art. 15 DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:35
+msgid "N2.1 - Non soggetta art.7 ter DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:36
+msgid "N2.1 - Non imp. art.7 ter D.P.R. 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:37
+msgid "N2.1 - Non sogg. art. 7-quater D.P.R. 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:38
+msgid "N2.1 - Fuori campo IVA"
+msgstr ""
+
+#: inc/wc/nature.php:39
+msgid "N2.1 - Personalizzato"
+msgstr ""
+
+#: inc/wc/nature.php:40
+msgid "N2.2 - Non soggette – altri casi"
+msgstr ""
+
+#: inc/wc/nature.php:41
+msgid ""
+"N2.2 - Regime fiscale di vantaggio ex art. 1, commi 96-117, legge 24/12/2007 "
+"n. 244"
+msgstr ""
+
+#: inc/wc/nature.php:43
+msgid "N2.2 - Fuori campo IVA"
+msgstr ""
+
+#: inc/wc/nature.php:44
+msgid "N2.2 - Non Imp. Art.74 quotidiani/libri"
+msgstr ""
+
+#: inc/wc/nature.php:45
+msgid ""
+"N2.2 - Non soggetta art. 1/54-89 L. 190/2014 e succ. modifiche/integrazioni"
+msgstr ""
+
+#: inc/wc/nature.php:47
+msgid "N2.2 - Personalizzato"
+msgstr ""
+
+#: inc/wc/nature.php:48
+msgid "N3.1 - Non imp. art.8 DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:49
+msgid "N3.1 - Non imp. art. 8, comma 1, lett. a D.P.R. 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:50
+msgid "N3.1 - Personalizzato"
+msgstr ""
+
+#: inc/wc/nature.php:51
+msgid "N3.2 - Non imp. art. 41 D.L. 331/93"
+msgstr ""
+
+#: inc/wc/nature.php:52
+msgid "N3.3 - Non imp. art. 71 D.P.R. 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:53
+msgid "N3.4 - Non imp. art.72 DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:54
+msgid "N3.5 - Non imp. art.8/c D.P.R. 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:55
+msgid "N3.6 - Non imp. art. 40 D.L. 427/93"
+msgstr ""
+
+#: inc/wc/nature.php:56
+msgid "N4 - Esente art. 10 DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:57
+msgid "N5 - Escluso Art.74 ter D.P.R. 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:58
+msgid "N6.1 - Rev. charge art. 74/7-8 DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:59
+msgid "N6.2 - Rev. charge art. 17/5 DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:60
+msgid "N6.3 - Rev. charge art. 17/6/a DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:61
+msgid "N6.4 - Rev. charge art. 17/6/a-bis DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:62
+msgid "N6.5 - Rev. charge art. 17/6/b DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:63
+msgid "N6.6 - Rev. charge art. 17/6/c DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:64
+msgid "N6.7 - Rev. charge art. 17/6/a-ter DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:65
+msgid "N6.8 - Rev. charge art. 17/6/d-bis,d-ter,d-quater DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:66
+msgid "N6.9 - Inversione contabile art.7 ter DPR 633/72"
+msgstr ""
+
+#: inc/wc/nature.php:67
+msgid "N7 - IVA assolta in altro stato UE"
+msgstr ""
+
+#: inc/wc/settings/pageSettingsFields.php:42
+msgid "Stamp duty charged to the customer"
+msgstr "Imposta di bollo a carico del cliente"
+
+#: inc/wc/settings/pageSettingsFields.php:47
+msgid "Add virtual stamp (paid by the customer)"
+msgstr "Aggiungere bollo virtuale (a carico del cliente)"
+
+#: inc/wc/settings/pageSettingsFields.php:48
+msgid "The stamp duty will be added to the cart and paid by the customer"
+msgstr "L'imposta di bollo sarà aggiunta al carrello e pagata dal cliente"
+
+#: inc/wc/settings/pageSettingsFields.php:75
+msgid "INPS compensation"
+msgstr "Rivalsa INPS"
+
+#: inc/wc/settings/pageSettingsFields.php:83
+msgid "Add the INPS Compensation to the invoices"
+msgstr "Aggiungi la Rivalsa INPS alle fatture"
+
+#: inc/wc/settings/pageSettingsFields.php:88
+msgid "Add INPS Compensation"
+msgstr "Aggiungi Rivalsa INPS"
+
+#: inc/wc/settings/pageSettingsFields.php:89
+#, php-format
+msgid "Add the Rivalsa INPS (%1$s) to all invoices."
+msgstr "Aggiungi la Rivalsa INPS (%1$s) a tutte le fatture."
+
+#: inc/wc/settings/pageSettingsFields.php:110
+msgid "WooCommerce Product"
+msgstr "Prodotti WooCommerce"
+
+#: inc/wc/settings/pageSettingsFields.php:118
+msgid "Product description on the invoice"
+msgstr "Descrizione del prodotto in fattura"
+
+#: inc/wc/settings/pageSettingsFields.php:123
+msgid "Show Product Title and Description on invoices (default title only)"
+msgstr ""
+"Mostra titolo e descrizione del prodotto sulle fatture (solo titolo "
+"predefinito)"
+
+#: inc/wc/settings/pageSettingsFields.php:126
+msgid "Enabling the option will add the short description of the product."
+msgstr "Abilitando l'opzione si aggiungerà la descrizione breve del prodotto."
+
+#: inc/wc/settings/pageSettingsFields.php:138
+msgid "Product metadata on invoice"
+msgstr "Metadati del prodotto in fattura"
+
+#: inc/wc/settings/pageSettingsFields.php:143
+msgid "Show metadata with product description on invoices"
+msgstr "Mostrare i metadati con la descrizione del prodotto nelle fatture"
+
+#: inc/wc/settings/pageSettingsFields.php:146
+msgid "Enabling the option will add metadata to the product description"
+msgstr ""
+"Abilitando l’opzione si aggiungono i metadati alla descrizione del prodotto"
+
+#: inc/wc/settings/pageSettingsFields.php:215
+#, php-format
+msgid "Follow the guide to set up %1$s the reverse charge %2$s"
+msgstr "Segui la guida per impostare %1$s l’inversione contabile %2$s"
+
+#: inc/wc/settings/pageSettingsFields.php:245
+msgid "Activate reverse charge (globally)"
+msgstr "Attiva inversione contabile (globalmente)"
+
+#: inc/wc/settings/pageSettingsFields.php:248
+msgid "Activate globally or activate from individual products"
+msgstr "Attiva globalmente o attiva da singoli prodotti"
+
+#: inc/wc/settings/pageSettingsFields.php:258
+msgid "Activate VIES validation"
+msgstr "Attiva controllo VIES"
+
+#: inc/wc/settings/pageSettingsFields.php:260
+msgid ""
+"NB: Activate the VIES validation to activate the reverse charge functionality"
+msgstr ""
+"NB: Attivare il controllo VIES per attivare la funzionalità di inversione di "
+"contabile"
+
+#: inc/wc/settings/pageSettingsFields.php:271
+msgid "Tax classes:"
+msgstr "Classi di tassa:"
+
+#: inc/wc/settings/pageSettingsFields.php:274
+msgid ""
+"(*) Enable Taxes in WooCommerce to enable tax class selection for reverse "
+"charge."
+msgstr ""
+"(*) Abilitare le tasse in WooCommerce per abilitare la selezione della "
+"classe fiscale per l’inversione contabile."
+
+#: inc/wc/settings/pageSettingsFields.php:276
+msgid ""
+"Select zero rate tax classes for (Reverse charge) - usually \"Zero rate\""
+msgstr ""
+"Seleziona la classe di imposta tasso 0 (zero) per (Inversione Contabile) - "
+"di solito \"Zero rate\""
+
+#: inc/wc/settings/pageSettingsFields.php:290
+msgid "Private UE:"
+msgstr "Privati UE:"
+
+#: inc/wc/settings/pageSettingsFields.php:316
+#: inc/wc/settings/pageSettingsFields.php:343
+#, php-format
+msgid "Company EU (%s):"
+msgstr "Azienda UE (%s):"
+
+#: inc/wc/settings/pageSettingsFields.php:320
+#: inc/wc/settings/pageSettingsFields.php:347
+msgid "Nature code for EU company customers"
+msgstr "Codice Natura operazione per clienti aziende UE"
+
+#: inc/wc/settings/pageSettingsFields.php:371
+msgid "Non-EU private:"
+msgstr ""
+
+#: inc/wc/settings/pageSettingsFields.php:372
+msgid "Nature code for non-EU private customers"
+msgstr "Codice Natura operazione per clienti privati extra UE"
+
+#: inc/wc/settings/pageSettingsFields.php:384
+msgid "Normative reference for non-EU private customers"
+msgstr "Riferimento normativo per clienti privati extra UE"
+
+#: inc/wc/settings/pageSettingsFields.php:397
+msgid "Non-EU Companies:"
+msgstr ""
+
+#: inc/wc/settings/pageSettingsFields.php:398
+msgid "Nature code for non-EU company customers"
+msgstr "Codice Natura operazione per clienti aziende extra UE"
+
+#: inc/wc/settings/pageSettingsFields.php:410
+msgid "Normative reference for non-EU company customers"
+msgstr "Riferimento normativo per clienti aziende extra UE"
 
 #: inc/wc/taxRegime.php:34
 msgid "Ordinary"
 msgstr "Ordinario"
 
 #: inc/wc/taxRegime.php:35
-msgid "Minimum taxpayers (art.1, c.96-117, Italian Law 244/07)"
+msgid "Small taxpayers (art.1, c.96-117, L. 244/07)"
 msgstr "Contribuenti minimi (art.1, c.96-117, L. 244/07)"
 
 #: inc/wc/taxRegime.php:36
-msgid "Travel and tourism agencies (art.74-ter, DPR 633/72)"
-msgstr "Agenzie viaggi e turismo (art.74-ter, DPR 633/72)"
+msgid "New productive initiatives (art.13, L. 388/00)"
+msgstr "Nuove iniziative produttive (art.13, L. 388/00)"
 
 #: inc/wc/taxRegime.php:37
-msgid "Flat-rate regime (art.1, c.54-89, Italian Law 190/2014)"
+msgid ""
+"Agriculture and related activities and fishing (artt.34 and 34-bis, DPR "
+"633/72)"
+msgstr "Agricoltura, attività connesse e pesca (artt.34 e 34-bis, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:39
+msgid "Sale of salts and tobacco (art.74, c.1, DPR 633/72)"
+msgstr "Commercio di sali e tabacchi (art.74, c.1, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:40
+msgid "Matchstick trade (art.74, c.1, DPR 633/72)"
+msgstr "Commercio di fiammiferi (art.74, c.1, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:41
+msgid "Publishing (art.74, c.1, DPR 633/72)"
+msgstr "Editoria (art.74, c.1, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:42
+msgid "Management of public telephone services (art.74, c.1, DPR 633/72)"
+msgstr "Gestione dei servizi telefonici pubblici (art.74, c.1, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:43
+msgid ""
+"Resale of public transportation and parking documents (art.74, c.1, DPR "
+"633/72)"
+msgstr ""
+"Rivendita di documenti di trasporto pubblico e sosta (art.74, c.1, DPR "
+"633/72)"
+
+#: inc/wc/taxRegime.php:45
+msgid ""
+"Entertainment, games, and other activities as per the tariff attached to DPR "
+"640/72 (art.74, c.6, DPR 633/72)"
+msgstr ""
+"Spettacoli, giochi e altre attività secondo la tariffa allegata al DPR "
+"640/72 (art.74, c.6, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:47
+msgid "Travel and tourism agencies (art.74-ter, DPR 633/72)"
+msgstr "Agenzie di viaggio e turismo (art.74-ter, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:48
+msgid "Agritourism (art.5, c.2, L. 413/91)"
+msgstr "Agriturismo (art.5, c.2, L. 413/91)"
+
+#: inc/wc/taxRegime.php:49
+msgid "Door-to-door sales (art.25-bis, c.6, DPR 600/73)"
+msgstr "Vendite porta a porta (art.25-bis, c.6, DPR 600/73)"
+
+#: inc/wc/taxRegime.php:50
+msgid ""
+"Resale of used goods, art objects, antiques, or collectibles (art.36, DL "
+"41/95)"
+msgstr ""
+"Rivendita di beni usati, oggetti d’arte, antiquariato o da collezione "
+"(art.36, DL 41/95)"
+
+#: inc/wc/taxRegime.php:52
+msgid ""
+"Art auction sales agencies for art objects, antiques, or collectibles "
+"(art.40-bis, DL 41/95)"
+msgstr ""
+"Agenzie di vendita all’asta di oggetti d’arte, antiquariato o da collezione "
+"(art.40-bis, DL 41/95)"
+
+#: inc/wc/taxRegime.php:54
+msgid "Cash VAT for P.A. (art.6, c.5, DPR 633/72)"
+msgstr "IVA per cassa per la P.A. (art.6, c.5, DPR 633/72)"
+
+#: inc/wc/taxRegime.php:55
+msgid "Cash VAT (art. 32-bis, DL 83/2012)"
+msgstr "IVA per cassa (art. 32-bis, DL 83/2012)"
+
+#: inc/wc/taxRegime.php:56
+msgid "Flat-rate regime (art.1, c.54-89, L. 190/2014)"
 msgstr "Regime forfettario (art.1, c.54-89, L. 190/2014)"
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:127 src/Pdf/CreatePdf.php:234 src/WooCommerce/Fields/InvoiceFields.php:358
-msgid "Invoice"
-msgstr "Fattura"
+#: inc/wc/taxRegime.php:57
+msgid "Other"
+msgstr "Altro"
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:128 src/Admin/XmlOrderListTable.php:357 src/WooCommerce/Fields/InvoiceFields.php:747
-msgid "Refund"
-msgstr "Rimborso"
+#: inc/wc/taxRegime.php:60
+msgid "General Regime (Ordinary)"
+msgstr ""
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:133
-msgid "Type:"
-msgstr "Tipo:"
+#: inc/wc/taxRegime.php:61
+msgid "Simplified Regime"
+msgstr ""
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:135
-msgid "All"
-msgstr "Tutti"
+#: inc/wc/taxRegime.php:62
+msgid "Objective Estimation or Modules Regime"
+msgstr ""
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:151
-msgid "Bulk Actions"
-msgstr "Azioni Massive"
+#: inc/wc/taxRegime.php:63
+msgid "Self-employed Regime"
+msgstr ""
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:154
-msgid "Mark as Not Sent"
-msgstr "Segna come Non Inviato"
+#: inc/wc/taxRegime.php:64
+msgid "Special Regime for Agriculture, Livestock, and Fishing"
+msgstr ""
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:157 src/Admin/XmlOrderListTable.php:197 src/WooCommerce/Fields/InvoiceFields.php:441
+#: inc/wc/taxRegime.php:65
+msgid "Equivalence Surcharge Regime"
+msgstr ""
+
+#: inc/wc/taxRegime.php:66
+msgid "Large Companies Regime"
+msgstr ""
+
+#: inc/wc/taxRegime.php:67
+msgid "Corporate Regime"
+msgstr "Codice Regime Fiscale"
+
+#: inc/wc/taxRegime.php:68
+msgid "Non-profit Entities Tax Regime"
+msgstr ""
+
+#: inc/wc/taxRegime.php:69
+msgid "Cash VAT Regime"
+msgstr "Codice Regime Fiscale"
+
+#: inc/wc/taxRegime.php:70
+msgid "Group of Entities Regime"
+msgstr ""
+
+#: inc/wc/taxRegime.php:71
+msgid "Exemption Regime"
+msgstr ""
+
+#: inc/wc/taxRegime.php:72
+msgid "Communities of Goods Regime"
+msgstr ""
+
+#: inc/wizard.php:34
+msgid "Unknown Wizard Error"
+msgstr "Errore sconosciuto della procedura guidata"
+
+#: inc/wizard.php:35
+msgid "Time is up. Try again..."
+msgstr "Il tempo è scaduto. Riprova…"
+
+#: inc/wizard.php:36
+msgid "Setup configuration, please wait..."
+msgstr "Configurazione dell’installazione, attendere prego…"
+
+#: inc/wizard.php:37
+msgid "Process completed successfully!"
+msgstr "Processo completato con successo!"
+
+#: inc/wizard.php:38
+msgid "Error in the setup process, please try again..."
+msgstr "Errore durante la configurazione, riprovare."
+
+#: inc/wizard.php:39
+msgid ""
+"The window could not be opened. Please disable your pop-up blocker and try "
+"again."
+msgstr ""
+"Impossibile aprire la finestra. Disattiva il blocco dei pop-up e riprova."
+
+#: inc/wizard.php:41
+msgid "The window was closed without completing the process."
+msgstr "La finestra è stata chiusa senza completare il processo."
+
+#: inc/wizard.php:92
+msgid ""
+"The data configuration has been completed. You will shortly be redirected to "
+"the 'General' section."
+msgstr ""
+"La configurazione dei dati è stata completata. A breve verrai reindirizzato "
+"alla sezione ‘Generale’."
+
+#: inc/wizard.php:102
+msgid "Loading, please wait..."
+msgstr "Caricamento in corso, attendere prego…"
+
+#: index.php:64
+msgid "POP - Development mode error:"
+msgstr "POP - Errore modalità sviluppo:"
+
+#: index.php:65
+msgid "file not exist > "
+msgstr "il file non esiste > "
+
+#: src/Admin/Settings/Fields/KeyField.php:98
+msgid "No key"
+msgstr "Nessuna chiave"
+
+#: src/Admin/Settings/Fields/KeyField.php:109
+msgid "License valid for:"
+msgstr "Licenza valida per:"
+
+#: src/Admin/Settings/Fields/KeyField.php:115
+msgid "Website"
+msgstr ""
+
+#: src/Admin/Settings/Fields/KeyField.php:117
+msgid "License expiration"
+msgstr "Scadenza licenza"
+
+#: src/Admin/Settings/Fields/KeyField.php:119
+msgid "Support expiration"
+msgstr "Scadenza supporto"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:137
+msgid "All type"
+msgstr "Tutti i tipi"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:157
+#: src/Admin/XmlOrderListTable.php:226
+#: src/WooCommerce/Fields/InvoiceFields.php:542
 msgid "Mark as Sent"
 msgstr "Segna come Inviato"
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:193
-msgid "Filter by date:"
-msgstr "Filtra per data:"
+#: src/Admin/Settings/Fields/XmlOrdersList.php:158
+msgid "Mark as Not Sent"
+msgstr "Segna come Non Inviato"
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:195
-msgid "(Corresponds to orders created between 11:59 PM on the first date and 11:59 PM on the second date)"
-msgstr "(Corrisponde agli ordini creati tra le ore 23:59 della prima data e le ore 23:59 della seconda data)"
+#: src/Admin/Settings/Fields/XmlOrdersList.php:163
+msgid "Bulk Action"
+msgstr "Azioni di gruppo"
 
-#: src/Admin/Settings/Fields/XmlOrdersList.php:200
-msgid "From:"
-msgstr "Dal:"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:204
-msgid "To:"
-msgstr "Al:"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:214
-msgid "Filter"
-msgstr "Filtra"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:221
-msgid "Get all XML"
-msgstr "Ottieni tutti gli XML"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:228
-msgid "View all XML"
-msgstr "Visualizza tutti gli XML"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:235
-msgid "Save all XML"
-msgstr "Salva tutti gli XML"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:242
-msgid "Save CSV"
-msgstr "Salva CSV"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:269
-msgid "No order found!"
-msgstr "Nessun ordine trovato!"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:280
-msgid "The display of all XML is disabled. First filter orders by user and/or dates."
-msgstr "La visualizzazione di tutti gli XML è disabilitata. Prima filtra gli ordini per utente e/o data."
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:318
-msgid "You are viewing invoices after"
-msgstr "Stai visualizzando le fatture dopo il"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:320
-msgid "until"
-msgstr "fino al"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:333
-msgid "Search order number:"
-msgstr "Cerca numero ordine:"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:334
-msgid "Search"
-msgstr "Cerca"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:345
-msgid "Summary"
-msgstr "Riepilogo"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:348 views/pdf/order-totals.php:42
-msgid "Totals:"
-msgstr "Totali:"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:349
-msgid "Sent:"
-msgstr "Inviate:"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:350
-msgid "Not Sent:"
-msgstr "Non inviate:"
-
-#: src/Admin/Settings/Fields/XmlOrdersList.php:356
-msgid "Last Download"
-msgstr "Ultimo Download"
-
-#: src/Admin/Settings/OptionFields.php:117
-msgid "Set up the general options for e-invoice"
-msgstr "Imposta le opzioni generali per la fattura elettronica"
-
-#: src/Admin/Settings/OptionFields.php:123
-msgid "General WooCommerce integration settings"
-msgstr "Impostazioni generali di integrazione con WooCommerce"
-
-#: src/Admin/Settings/OptionFields.php:140
-msgid "Customer Country"
-msgstr "Paese del Cliente"
-
-#: src/Admin/Settings/OptionFields.php:141
-msgid "The user selects: Company or Individual with VAT number"
-msgstr "L'utente seleziona: Azienda o Persona Fisica titolare di P.IVA"
-
-#: src/Admin/Settings/OptionFields.php:143
-msgid "The user selects: Private"
-msgstr "L'utente seleziona: Privato"
-
-#: src/Admin/Settings/OptionFields.php:149
-msgid "IT"
-msgstr "IT"
-
-#: src/Admin/Settings/OptionFields.php:150
-#, php-format
-msgid "VAT number or Tax Code and PEC or the Recipient Code (Interchange System): %1$s"
-msgstr "Partita IVA o Codice Fiscale e PEC o Codice Destinatario (SDI): %1$s"
-
-#: src/Admin/Settings/OptionFields.php:155
-msgid "(Tax Code)"
-msgstr "(Codice Fiscale)"
-
-#: src/Admin/Settings/OptionFields.php:158
-msgid "EU"
-msgstr "UE"
-
-#: src/Admin/Settings/OptionFields.php:159
-#, php-format
-msgid "VAT number or Tax Code: %1$s"
-msgstr "Partita IVA o Codice Fiscale: %1$s"
-
-#: src/Admin/Settings/OptionFields.php:166
-msgid "Extra EU"
-msgstr "Extra UE"
-
-#: src/Admin/Settings/OptionFields.php:167
-msgid "View (1)"
-msgstr "Vedi (1)"
-
-#: src/Admin/Settings/OptionFields.php:168
-#, php-format
-msgid "VAT number or Tax Code: %2$s"
-msgstr "Partita IVA o Codice Fiscale: %2$s"
-
-#: src/Admin/Settings/OptionFields.php:197
-msgid "Current version"
-msgstr "Versione corrente"
-
-#: src/Admin/Settings/OptionPage.php:194
-msgid "Electronic Invoice - Settings"
-msgstr "Fattura elettronica - Impostazioni"
-
-#: src/Admin/Settings/OptionPage.php:195
-msgid "POP Free"
-msgstr "POP Free"
-
-#: src/Admin/Settings/OptionPage.php:616
-msgid "POP 4.0.0 made some changes that require PHP 7.4. It is recommended to update the PHP version."
-msgstr "POP 4.0.0 ha apportato alcune modifiche che richiedono PHP 7.4. Si consiglia di aggiornare la versione PHP."
-
-#: src/Admin/Settings/OptionPage.php:645
-msgid "Save data"
-msgstr "Salva i dati"
-
-#: src/Admin/XmlOrderListTable.php:175 src/Admin/XmlOrderListTable.php:642 src/Admin/XmlOrderListTable.php:657
-#: src/WooCommerce/Fields/InvoiceFields.php:420
-msgctxt "invoice_choice"
-msgid "Credit Note"
-msgstr "Nota di credito"
-
-#: src/Admin/XmlOrderListTable.php:179
-msgid "Remember to check the data entered by the customer"
-msgstr "Ricordarsi di controllare i dati inseriti dal cliente"
-
-#: src/Admin/XmlOrderListTable.php:189 src/WooCommerce/Fields/InvoiceFields.php:433
-msgid "Undo"
-msgstr "Annulla"
-
-#: src/Admin/XmlOrderListTable.php:197 src/Admin/XmlOrderListTable.php:262 src/WooCommerce/Fields/InvoiceFields.php:441
-msgid "Disabled"
-msgstr "Disabilitato"
-
-#: src/Admin/XmlOrderListTable.php:240 src/Admin/XmlOrderListTable.php:270 src/WooCommerce/Fields/InvoiceFields.php:450
-msgid "Get XML"
-msgstr "Ottieni XML"
-
-#: src/Admin/XmlOrderListTable.php:250 src/Admin/XmlOrderListTable.php:278 src/WooCommerce/Fields/InvoiceFields.php:458
-msgid "View XML"
-msgstr "Visualizza XML"
-
-#: src/Admin/XmlOrderListTable.php:261 src/Admin/XmlOrderListTable.php:286 src/WooCommerce/Fields/InvoiceFields.php:466
-msgid "Save XML"
-msgstr "Salva XML"
-
-#: src/Admin/XmlOrderListTable.php:299 src/WooCommerce/Fields/InvoiceFields.php:478
-msgid "View PDF"
-msgstr "Visualizza PDF"
-
-#: src/Admin/XmlOrderListTable.php:322
-msgid "Edit customer"
-msgstr "Modifica cliente"
-
-#: src/Admin/XmlOrderListTable.php:354 src/Admin/XmlOrderListTable.php:1522
-msgid "Order"
-msgstr "Ordine"
-
-#: src/Admin/XmlOrderListTable.php:376
-msgid "Edit order"
-msgstr "Modifica ordine"
-
-#: src/Admin/XmlOrderListTable.php:382
-msgid "Edit refund"
-msgstr "Modifica rimborso"
-
-#: src/Admin/XmlOrderListTable.php:387
-msgid "Processing"
-msgstr "In lavorazione"
-
-#: src/Admin/XmlOrderListTable.php:391
+#: src/Admin/Settings/Fields/XmlOrdersList.php:192
+#: src/Admin/XmlOrderListTable.php:414
 msgid "Completed"
 msgstr "Completato"
 
-#: src/Admin/XmlOrderListTable.php:395 src/Admin/XmlOrderListTable.php:493 views/pdf/details.php:514
+#: src/Admin/Settings/Fields/XmlOrdersList.php:193
+#: src/Admin/XmlOrderListTable.php:410
+msgid "Processing"
+msgstr "In Lavorazione"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:194
+#: src/Admin/XmlOrderListTable.php:418 src/Admin/XmlOrderListTable.php:549
 msgid "Refunded"
 msgstr "Rimborsato"
 
-#: src/Admin/XmlOrderListTable.php:406
+#: src/Admin/Settings/Fields/XmlOrdersList.php:222
+msgid "From: "
+msgstr "Dal: "
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:226
+msgid "To: "
+msgstr "Al: "
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:236
+msgid "All state"
+msgstr "Tutti gli stati"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:250
+msgid "All provider"
+msgstr "Tutti i provider"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:268
+msgid "Filter"
+msgstr "Filtra"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:287
+msgid "Download XML"
+msgstr "Scarica XML"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:304
+msgid "Download CSV orders"
+msgstr "Scarica CSV ordini"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:331
+msgid "No order found!"
+msgstr "Nessun ordine trovato!"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:342
+msgid ""
+"The display of all xml is disabled. First filter orders by user and / or "
+"dates."
+msgstr ""
+"La visualizzazione di tutti gli XML è disabilitata. prima filtra gli ordini "
+"per utente e/o date."
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:353
+msgid "Error: .zip file not created"
+msgstr ""
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:394
+msgid "Search"
+msgstr "Cerca"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:395
+msgid "Order or invoice number"
+msgstr "Numero d’ordine o di fattura"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:408
+msgid "Summary"
+msgstr "Riepilogo"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:412
+msgid "Totals:"
+msgstr "Totali:"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:413
+msgid "Sent:"
+msgstr "Inviate:"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:414
+msgid "No Sent:"
+msgstr "Non inviate:"
+
+#: src/Admin/Settings/Fields/XmlOrdersList.php:430
+msgid "Last Download"
+msgstr "Ultimo Download"
+
+#: src/Admin/Settings/OptionFields.php:134
+msgid "Customer Country"
+msgstr "Paese del cliente"
+
+#: src/Admin/Settings/OptionFields.php:135
+msgid "The user selects: Company or Freelance"
+msgstr "L'utente seleziona: Azienda o Persona Fisica titolare di P.IVA"
+
+#: src/Admin/Settings/OptionFields.php:137
+msgid "The user selects: Private"
+msgstr "L'utente seleziona: Privato"
+
+#: src/Admin/Settings/OptionFields.php:143
+msgid "IT"
+msgstr "IT"
+
+#: src/Admin/Settings/OptionFields.php:144
+#, php-format
+msgid "VAT number or Tax Code and E-mail (PEC) or the Unique Code: %1$s"
+msgstr ""
+"Partita IVA o Codice Fiscale ed E-mail (PEC) o Codice Destinatario: %1$s"
+
+#: src/Admin/Settings/OptionFields.php:149
+msgid "(Tax Code)"
+msgstr "(Codice Fiscale)"
+
+#: src/Admin/Settings/OptionFields.php:173
+msgid "Current version"
+msgstr ""
+
+#: src/Admin/Settings/OptionPage.php:195
+msgid "Options saved successfully!"
+msgstr "Opzioni salvate con successo!"
+
+#: src/Admin/Settings/OptionPage.php:201
+msgid "Electronic Invoice - Settings"
+msgstr "Fattura elettronica - Impostazioni"
+
+#: src/Admin/Settings/OptionPage.php:202 src/Admin/Settings/OptionPage.php:901
+msgid "POP"
+msgstr ""
+
+#: src/Admin/Settings/OptionPage.php:278 src/Admin/Settings/OptionPage.php:279
+#: src/Admin/Settings/OptionPage.php:414
+msgid "Add-on"
+msgstr ""
+
+#: src/Admin/Settings/OptionPage.php:824
+msgid "Complete the fields in the \"Provider Integration\" tab"
+msgstr "Completa i campi all’interno della tab “integrazione provider"
+
+#: src/Admin/Settings/OptionPage.php:827
+msgid "Complete the fields in \"Numeration\""
+msgstr "Completa i campi in “Numerazione”"
+
+#: src/Admin/Settings/OptionPage.php:859
+msgid ""
+"Some fields on this page have been disabled because you can now manage them "
+"from your account on Fatture in Cloud."
+msgstr ""
+"Alcuni campi di questa pagina sono stati disattivati perché sono gestiti da "
+"Fatture in Cloud."
+
+#: src/Admin/Settings/OptionPage.php:908
+msgid ""
+"POP 4.0.0 made some changes that require PHP 7.4. it is recommended to "
+"update the PHP version."
+msgstr ""
+"POP 4.0.0 ha apportato alcune modifiche che richiedono PHP 7.4. si consiglia "
+"di aggiornare la versione PHP."
+
+#: src/Admin/Settings/OptionPage.php:942
+msgid "Save data"
+msgstr "Salva i dati"
+
+#: src/Admin/Settings/TableFields.php:560
+msgid "Select a page&hellip;"
+msgstr ""
+
+#: src/Admin/Settings/TableFields.php:577
+#, php-format
+msgid "%1$s (ID: %2$s)"
+msgstr ""
+
+#: src/Admin/Settings/TableFields.php:598
+msgid "Search for a page&hellip;"
+msgstr ""
+
+#: src/Admin/Settings/TableFields.php:623
+#: src/Admin/Settings/TableFields.php:695
+msgid "Day(s)"
+msgstr ""
+
+#: src/Admin/Settings/TableFields.php:624
+#: src/Admin/Settings/TableFields.php:696
+msgid "Week(s)"
+msgstr ""
+
+#: src/Admin/Settings/TableFields.php:625
+#: src/Admin/Settings/TableFields.php:697
+msgid "Month(s)"
+msgstr ""
+
+#: src/Admin/Settings/TableFields.php:626
+#: src/Admin/Settings/TableFields.php:698
+msgid "Year(s)"
+msgstr ""
+
+#: src/Admin/XmlOrderListTable.php:185 src/Admin/XmlOrderListTable.php:760
+#: src/Admin/XmlOrderListTable.php:776
+#: src/WooCommerce/Fields/InvoiceFields.php:503
+#: src/WooCommerce/Fields/InvoiceFields.php:830
+#: src/WooCommerce/Fields/InvoiceFields.php:846
+msgctxt "invoice_choice"
+msgid "Refund"
+msgstr "Nota di credito"
+
+#: src/Admin/XmlOrderListTable.php:189
+msgid "Remember to check the data entered by the customer"
+msgstr "Ricordarsi di controllare i dati inseriti dal cliente"
+
+#: src/Admin/XmlOrderListTable.php:211
+#: src/WooCommerce/Fields/InvoiceFields.php:527
+msgid "Undo"
+msgstr "Annulla"
+
+#: src/Admin/XmlOrderListTable.php:226 src/Admin/XmlOrderListTable.php:281
+#: src/WooCommerce/Fields/InvoiceFields.php:542
+#: src/WooCommerce/Fields/InvoiceFields.php:597
+msgid "Disabled"
+msgstr "Disabilitato"
+
+#: src/Admin/XmlOrderListTable.php:245
+#: src/WooCommerce/Fields/InvoiceFields.php:561
+msgid "Get XML"
+msgstr "XML"
+
+#: src/Admin/XmlOrderListTable.php:262
+#: src/WooCommerce/Fields/InvoiceFields.php:578
+msgid "View XML"
+msgstr "Vedi XML"
+
+#: src/Admin/XmlOrderListTable.php:280
+#: src/WooCommerce/Fields/InvoiceFields.php:596
+msgid "Save XML"
+msgstr "Salva XML"
+
+#: src/Admin/XmlOrderListTable.php:299
+#: src/WooCommerce/Fields/InvoiceFields.php:615
+msgid "View PDF"
+msgstr "Vedi PDF"
+
+#: src/Admin/XmlOrderListTable.php:324
+msgid "Edit customer"
+msgstr "Modifica cliente"
+
+#: src/Admin/XmlOrderListTable.php:363 src/Admin/XmlOrderListTable.php:1823
+#: src/WooCommerce/Providers/Order.php:123
+#: src/WooCommerce/Providers/OrderRefund.php:122 src/Xml/BuildXml.php:187
+msgid "Order"
+msgstr "Ordine"
+
+#: src/Admin/XmlOrderListTable.php:366
+#: src/WooCommerce/Fields/InvoiceFields.php:1089
+#: src/WooCommerce/Providers/Order.php:121
+#: src/WooCommerce/Providers/OrderRefund.php:120
+msgid "Refund"
+msgstr "Rimborso"
+
+#: src/Admin/XmlOrderListTable.php:401
+msgid "Edit refund"
+msgstr "Modifica rimborso"
+
+#: src/Admin/XmlOrderListTable.php:405
+msgid "Edit order"
+msgstr "Modifica ordine"
+
+#: src/Admin/XmlOrderListTable.php:431 src/Xml/BuildXml.php:192
 msgid "Customer"
 msgstr "Cliente"
 
-#: src/Admin/XmlOrderListTable.php:410
+#: src/Admin/XmlOrderListTable.php:438
 msgid "of"
 msgstr "del"
 
-#: src/Admin/XmlOrderListTable.php:422
-msgid "Operation type"
-msgstr "Natura operazione"
+#: src/Admin/XmlOrderListTable.php:444
+msgid "Status"
+msgstr "Stato"
 
-#: src/Admin/XmlOrderListTable.php:428
+#: src/Admin/XmlOrderListTable.php:460
+#: src/WooCommerce/Fields/InvoiceFields.php:318
+msgid "Operation's Nature"
+msgstr "Natura dell'operazione"
+
+#: src/Admin/XmlOrderListTable.php:466
+#: src/WooCommerce/Fields/InvoiceFields.php:325
 msgid "Regulatory Reference"
-msgstr "Rif. Normativo"
+msgstr "Riferimento normativo"
 
-#: src/Admin/XmlOrderListTable.php:435
+#: src/Admin/XmlOrderListTable.php:473
 msgid "Order title DateTime error: "
-msgstr "Errore DateTime nel titolo ordine: "
+msgstr ""
 
-#: src/Admin/XmlOrderListTable.php:451
+#: src/Admin/XmlOrderListTable.php:489
 msgid "Error: no total order"
-msgstr "Errore: nessun totale ordine"
+msgstr ""
 
-#: src/Admin/XmlOrderListTable.php:469
+#: src/Admin/XmlOrderListTable.php:518
 msgid "Linked order"
 msgstr "Ordine collegato"
 
-#: src/Admin/XmlOrderListTable.php:607
+#: src/Admin/XmlOrderListTable.php:741
 msgid "* Non-EU customer *"
 msgstr "* Cliente non-UE *"
 
-#: src/Admin/XmlOrderListTable.php:621
-msgid "(*) No data, set the data from the user profile before generating the XML invoice"
-msgstr "(*) Nessun dato, impostare i dati dal profilo utente prima di generare la fattura XML"
-
-#: src/Admin/XmlOrderListTable.php:698
+#: src/Admin/XmlOrderListTable.php:817
 msgid "Non-EU customer"
 msgstr "Cliente non-UE"
 
-#: src/Admin/XmlOrderListTable.php:702
+#: src/Admin/XmlOrderListTable.php:821
 msgid "(*) No data"
 msgstr "(*) Nessun dato"
 
-#: src/Admin/XmlOrderListTable.php:1419
+#: src/Admin/XmlOrderListTable.php:1343
 msgid "No orders found: "
-msgstr "Nessun ordine trovato:"
+msgstr "Nessun ordine trovato: "
 
-#: src/Admin/XmlOrderListTable.php:1523
+#: src/Admin/XmlOrderListTable.php:1824
 msgid "Order Total"
-msgstr "Totale ordine"
+msgstr "Totale"
 
-#: src/Admin/XmlOrderListTable.php:1524 src/WooCommerce/Fields/InvoiceFields.php:604 src/WooCommerce/Fields/InvoiceFields.php:751
+#: src/Admin/XmlOrderListTable.php:1825
+#: src/WooCommerce/Fields/InvoiceFields.php:927
+#: src/WooCommerce/Fields/InvoiceFields.php:1093
 msgid "Number"
 msgstr "Numero"
 
-#: src/Admin/XmlOrderListTable.php:1525
+#: src/Admin/XmlOrderListTable.php:1826
+msgid "Provider"
+msgstr ""
+
+#: src/Admin/XmlOrderListTable.php:1827
 msgid "Doc. required"
 msgstr "Doc. richiesto"
 
-#: src/Admin/XmlOrderListTable.php:1526
+#: src/Admin/XmlOrderListTable.php:1828
 msgid "Customer Type"
 msgstr "Tipo cliente"
 
-#: src/Admin/XmlOrderListTable.php:1527
+#: src/Admin/XmlOrderListTable.php:1829
 msgid "Order data"
 msgstr "Dati dell'ordine"
 
-#: src/Admin/XmlOrderListTable.php:1528
+#: src/Admin/XmlOrderListTable.php:1830
 msgid "Sent"
-msgstr "Inviato"
+msgstr "Inviate"
 
-#: src/Admin/XmlOrderListTable.php:1529
+#: src/Admin/XmlOrderListTable.php:1831
 msgid "Actions"
 msgstr "Azioni"
 
-#: src/Admin/XmlOrderListTable.php:1604
-msgid "Recipient code or PEC"
-msgstr "Codice Destinatario o PEC"
+#: src/Admin/XmlOrderListTable.php:1943
+msgid "SDI or PEC"
+msgstr "Cod. Destinatario o PEC"
 
-#: src/Admin/XmlOrderListTable.php:1608
+#: src/Admin/XmlOrderListTable.php:1947
 msgid "Payment method"
 msgstr "Metodo di pagamento"
 
-#: src/Functions/Utils.php:423
+#: src/Connection.php:65
+msgid "Connected"
+msgstr "Collegato"
+
+#: src/Connection.php:80
+msgid "Not connected"
+msgstr "Non connesso"
+
+#: src/Connection.php:108
+msgid ""
+"You need an account to begin using POP. Click the button to start the "
+"account configuration wizard."
+msgstr ""
+"Per iniziare a usare POP è necessario un account. Clicca sul pulsante per "
+"avviare la procedura guidata di configurazione dell’account."
+
+#: src/Functions/CloudApi.php:48
+msgid "Complete Your Account Setup"
+msgstr "Completa la configurazione del tuo account"
+
+#: src/Functions/CloudApi.php:49
+msgid ""
+"To start generating electronic invoices (XML and PDF) using our plugin, you "
+"need to create an account on https://wp-pop.com.\n"
+"We’ve integrated a handy setup wizard directly into the plugin to guide you "
+"through the account creation process:\n"
+"1. Log in to your WordPress site.\n"
+"2. Go to the “General” section of the plugin and click on “Configure "
+"Account”, or navigate to the “Wizard Setup” section.\n"
+"3. Follow the wizard to complete the registration.\n"
+"Once the setup is complete, you’ll be able to generate electronic invoices "
+"without issues!\n"
+"For support inquiries, feel free to contact us at support@wp-pop.com.\n"
+"Thank you for choosing POP,\n"
+"The POP Team\n"
+msgstr ""
+"Per iniziare a generare fatture elettroniche (XML e PDF) utilizzando il "
+"nostro plugin, è necessario creare un account su https://wp-pop.com.\n"
+"Abbiamo integrato una pratica procedura guidata direttamente nel plugin per "
+"aiutarti nel processo di creazione dell’account:\n"
+"\n"
+"Accedi al tuo sito WordPress.\n"
+"Vai alla sezione “Generale” del plugin e clicca su “Configura Account”, "
+"oppure accedi alla sezione “Procedura Guidata”.\n"
+"Segui la procedura guidata per completare la registrazione.\n"
+"Una volta completata la configurazione, potrai generare fatture elettroniche "
+"senza problemi!\n"
+"Per richieste di supporto, non esitare a contattarci all’indirizzo "
+"support@wp-pop.com.\n"
+"\n"
+"Grazie per aver scelto POP,\n"
+"Il Team di POP\n"
+
+#: src/Functions/CloudApi.php:80
+msgid "Error: Empty body data"
+msgstr ""
+
+#: src/Functions/CloudApi.php:117
+msgid "POP Api error"
+msgstr "POP errore API"
+
+#: src/Functions/CloudApi.php:155
+msgid "Error: Response error"
+msgstr ""
+
+#: src/Functions/Utils.php:261 src/Sanitize/Text.php:73
+#: src/Sanitize/Text.php:94
+msgid "Input is not a string: "
+msgstr ""
+
+#: src/Functions/Utils.php:267
+msgid "Input is not a int value: "
+msgstr ""
+
+#: src/Functions/Utils.php:273 src/Sanitize/Arrays.php:73
+#: src/Sanitize/Arrays.php:103
+msgid "Input is not an array: "
+msgstr ""
+
+#: src/Functions/Utils.php:491
 msgid "Warning"
 msgstr "Attenzione"
 
-#: src/Functions/Utils.php:424
-msgid "Enter the third-party key to generate your secret key to enable APIs"
-msgstr "Inserisci la chiave di terze parti per generare la tua chiave segreta per abilitare le API"
+#: src/Functions/Utils.php:492
+msgid "Activate the plugin to start using it."
+msgstr "Attiva il plugin per iniziare a usarlo."
 
-#: src/Functions/Utils.php:556
+#: src/Functions/Utils.php:697
 msgid ""
-"POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop) has been deactivated. The plugin requires: "
-"WooCommerce"
+"POP – Electronic Invoices & Legal Documents Generator for eCommerce (ex-POP)"
 msgstr ""
-"POP – Fatture Elettroniche & Generatore di Documenti Legali per eCommerce (ex-WooPop) è stato disattivato. Il plugin richiede: "
-"WooCommerce"
 
-#: src/Functions/Utils.php:707 src/Functions/Utils.php:713 src/Pdf/CreatePdf.php:359 src/Pdf/CreatePdf.php:363
-#: src/Pdf/CreatePdf.php:373 src/Pdf/CreatePdf.php:411 src/WooCommerce/Fields/InvoiceFields.php:862
-msgid "Cash money"
-msgstr "Contanti"
+#: src/Functions/Utils.php:700
+msgid ""
+"Warning: there is no active provider, the plugin needs a provider to work."
+msgstr ""
 
-#: src/Functions/Utils.php:716 src/Functions/Utils.php:719 src/Pdf/CreatePdf.php:365 src/Pdf/CreatePdf.php:367
-#: src/WooCommerce/Fields/InvoiceFields.php:863
+#: src/Functions/Utils.php:837 src/Functions/Utils.php:843
+#: src/WooCommerce/Fields/InvoiceFields.php:1205
+msgid "Cash"
+msgstr ""
+
+#: src/Functions/Utils.php:846 src/Functions/Utils.php:849
+#: src/WooCommerce/Fields/InvoiceFields.php:1206
 msgid "Bank cheque"
 msgstr "Assegno"
 
-#: src/Functions/Utils.php:722 src/Pdf/CreatePdf.php:369 src/WooCommerce/Fields/InvoiceFields.php:865
-msgid "Bank transfer"
+#: src/Functions/Utils.php:852 src/WooCommerce/Fields/InvoiceFields.php:1208
+msgid "Wire transfer"
 msgstr "Bonifico"
 
-#: src/Functions/Utils.php:725 src/Pdf/CreatePdf.php:371
-msgid "Credit Card"
+#: src/Functions/Utils.php:855
+msgid "Credit card"
 msgstr "Carta di credito"
 
 #: src/Init.php:87 src/Init.php:99 src/Loader.php:132 src/Loader.php:144
-msgid "Cheating huh?"
+msgid "Cheatin&#8217; huh?"
 msgstr "Vuoi imbrogliare eh?"
 
-#: src/Pdf/CreatePdf.php:229 src/WooCommerce/Fields/InvoiceFields.php:364 views/pdfReceipt.php:78
-msgid "Receipt"
-msgstr "Ricevuta"
+#: src/Pdf/CreatePdf.php:267
+msgid ""
+"Error in generating the PDF, download it from your reserved area, or ask the "
+"seller for it"
+msgstr ""
+"Errore nella generazione del PDF, scaricalo dalla tua area riservata o "
+"chiedilo al venditore"
 
-#: src/Pdf/CreatePdf.php:237 views/pdfInvoice.php:78
-msgid "Credit note"
-msgstr "Nota di credito"
+#: src/Pdf/CreatePdf.php:366
+msgid ""
+"ERROR: you can not view the PDF for security and privacy issues. To view it "
+"you must be logged in"
+msgstr ""
+"ERRORE: non puoi visualizzare il PDF per questioni di sicurezza e privacy. "
+"Per visualizzarlo devi essere loggato"
 
-#: src/Pdf/CreatePdf.php:276 src/Pdf/CreatePdf.php:302 src/Xml/CreateXml.php:303
-msgid "Error DateTime in dateCompleted: "
-msgstr "Errore DateTime in DataCompletamento: "
+#: src/Pdf/CreatePdf.php:406
+msgid "Create PDF Exception: "
+msgstr ""
 
-#: src/Pdf/CreatePdf.php:934
-msgid "Error in generating the PDF, download it from your reserved area, or ask the seller for it"
-msgstr "Errore nella generazione del PDF, scaricalo dalla tua area riservata o richiedilo al venditore"
+#: src/Utils/Countries.php:658
+msgctxt "shipping country prefix"
+msgid "to the"
+msgstr ""
 
-#: src/Pdf/CreatePdf.php:1096
-msgid "ERROR: you cannot view the PDF for security and privacy issues. To view it you must be logged in"
-msgstr "ERRORE: non puoi visualizzare il PDF per questioni di sicurezza e privacy. Per visualizzarlo devi essere loggato"
+#: src/Utils/Countries.php:658
+msgctxt "shipping country prefix"
+msgid "to"
+msgstr ""
 
-#: src/WooCommerce/Fields/GeneralFields.php:525
+#: src/Utils/Countries.php:673
+msgid "the"
+msgstr ""
+
+#: src/Utils/Countries.php:684
+msgid "VAT"
+msgstr "P.IVA"
+
+#: src/Utils/Countries.php:684 src/Xml/BuildXml.php:651
+msgid "Tax"
+msgstr "Iva"
+
+#: src/Utils/Countries.php:695
+msgid "(incl. VAT)"
+msgstr ""
+
+#: src/Utils/Countries.php:695
+msgid "(incl. tax)"
+msgstr ""
+
+#: src/Utils/Countries.php:706
+msgid "(ex. VAT)"
+msgstr ""
+
+#: src/Utils/Countries.php:706
+msgid "(ex. tax)"
+msgstr ""
+
+#: src/Utils/Countries.php:860 src/Utils/Countries.php:876
+#, php-format
+msgctxt "full name"
+msgid "%1$s %2$s"
+msgstr ""
+
+#: src/Utils/Countries.php:930
+msgid "Apartment, suite, unit, etc."
+msgstr ""
+
+#: src/Utils/Countries.php:935
+msgid "Apartment, suite, unit, etc. (optional)"
+msgstr ""
+
+#: src/Utils/Countries.php:942
+msgid "First name"
+msgstr "Nome"
+
+#: src/Utils/Countries.php:949
+msgid "Last name"
+msgstr "Cognome"
+
+#: src/Utils/Countries.php:956
+msgid "Company name"
+msgstr "(*) Nome Azienda"
+
+#: src/Utils/Countries.php:964
+msgid "Country / Region"
+msgstr "Paese / Stato"
+
+#: src/Utils/Countries.php:971
+msgid "Street address"
+msgstr "Indirizzo"
+
+#: src/Utils/Countries.php:973
+msgid "House number and street name"
+msgstr ""
+
+#: src/Utils/Countries.php:989
+msgid "Town / City"
+msgstr ""
+
+#: src/Utils/Countries.php:997
+msgid "State / County"
+msgstr "Provincia / Regione"
+
+#: src/Utils/Countries.php:1005
+msgid "Postcode / ZIP"
+msgstr "Codice Postale / CAP"
+
+#: src/Utils/Countries.php:1075 src/Utils/Countries.php:1389
+#: src/Utils/Countries.php:1404 src/Utils/Countries.php:1656
+#: src/Utils/Countries.php:1799
+msgid "County"
+msgstr "Regione"
+
+#: src/Utils/Countries.php:1084 src/Utils/Countries.php:1192
+#: src/Utils/Countries.php:1219 src/Utils/Countries.php:1232
+#: src/Utils/Countries.php:1270 src/Utils/Countries.php:1275
+#: src/Utils/Countries.php:1395 src/Utils/Countries.php:1459
+#: src/Utils/Countries.php:1561 src/Utils/Countries.php:1616
+#: src/Utils/Countries.php:1721 src/Utils/Countries.php:1764
+#: src/Utils/Countries.php:1841
+msgid "Province"
+msgstr ""
+
+#: src/Utils/Countries.php:1098
+msgid "Suburb"
+msgstr ""
+
+#: src/Utils/Countries.php:1101 src/Utils/Countries.php:1580
+#: src/Utils/Countries.php:1590 src/Utils/Countries.php:1796
+msgid "Postcode"
+msgstr "Codice Postale"
+
+#: src/Utils/Countries.php:1104 src/Utils/Countries.php:1436
+#: src/Utils/Countries.php:1585 src/Utils/Countries.php:1786
+#: src/Xml/BuildXml.php:197
+msgid "State"
+msgstr "Provincia"
+
+#: src/Utils/Countries.php:1121 src/Utils/Countries.php:1200
+msgid "Canton"
+msgstr ""
+
+#: src/Utils/Countries.php:1131 src/Utils/Countries.php:1668
+#: src/Utils/Countries.php:1777 src/Utils/Countries.php:1809
+msgid "District"
+msgstr ""
+
+#: src/Utils/Countries.php:1169 src/Utils/Countries.php:1227
+#: src/Utils/Countries.php:1347 src/Utils/Countries.php:1363
+#: src/Utils/Countries.php:1566 src/Utils/Countries.php:1645
+#: src/Utils/Countries.php:1713 src/Utils/Countries.php:1791
+msgid "Department"
+msgstr ""
+
+#: src/Utils/Countries.php:1189 src/Utils/Countries.php:1506
+msgid "Postal code"
+msgstr "Codice postale"
+
+#: src/Utils/Countries.php:1214 src/Utils/Countries.php:1322
+#: src/Utils/Countries.php:1358 src/Utils/Countries.php:1594
+msgid "Region"
+msgstr ""
+
+#: src/Utils/Countries.php:1314 src/Utils/Countries.php:1472
+#: src/Utils/Countries.php:1510
+msgid "Parish"
+msgstr ""
+
+#: src/Utils/Countries.php:1355
+msgid "Town / District"
+msgstr ""
+
+#: src/Utils/Countries.php:1401
+msgid "Eircode"
+msgstr ""
+
+#: src/Utils/Countries.php:1433
+msgid "PIN Code"
+msgstr "Codice fiscale"
+
+#: src/Utils/Countries.php:1464
+msgid "Town / City / Post Office"
+msgstr ""
+
+#: src/Utils/Countries.php:1468
+msgid "Postal Code"
+msgstr "Codice postale"
+
+#: src/Utils/Countries.php:1489
+msgid "Prefecture"
+msgstr ""
+
+#: src/Utils/Countries.php:1527 src/Utils/Countries.php:1630
+msgid "Municipality"
+msgstr ""
+
+#: src/Utils/Countries.php:1608
+msgid "State / Zone"
+msgstr ""
+
+#: src/Utils/Countries.php:1747
+msgid "Municipality / District"
+msgstr ""
+
+#: src/Utils/Countries.php:1773
+msgid "Town / Village"
+msgstr ""
+
+#: src/Utils/Countries.php:1783
+msgid "ZIP Code"
+msgstr "Codice fiscale"
+
+#: src/Utils/Countries.php:1907 src/Xml/BuildXml.php:201
+msgid "Phone"
+msgstr "Telefono"
+
+#: src/Utils/Countries.php:1917
+msgid "Email address"
+msgstr "Indirizzo email"
+
+#: src/Wizard.php:307
+msgid "Invalid action"
+msgstr "Azione non valida"
+
+#: src/Wizard.php:344 src/Wizard.php:364
+msgid "Empty data: error saving configuration."
+msgstr ""
+
+#: src/Wizard.php:356
+msgid "Saved configuration."
+msgstr "Configurazione salvata."
+
+#: src/Wizard.php:369
+msgid "Response error: code "
+msgstr ""
+
+#: src/Wizard.php:376
+msgid "No data received."
+msgstr ""
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:51
+msgid "Send Invoice PDF on order completed"
+msgstr "Invia Fattura PDF ad ordine completato"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:52
+msgid "Personalized email for sending the PDF invoice."
+msgstr "Email personalizzata per l'invio della fattura PDF."
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:79
+msgid "[{site_title}]: Invoice PDF for order #{order_number}"
+msgstr "[{site_title}]: Fattura PDF per l’ordine #{order_number}"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:90
+msgid "Invoice PDF for Order: #{order_number}"
+msgstr "Fattura PDF per l’ordine: #{order_number}"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:212
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:218
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:206
+#, php-format
+msgid "Available placeholders: %s"
+msgstr "Segnaposto disponibili: %s"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:216
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:222
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:210
+msgid "Enable/Disable"
+msgstr "Abilita/Disabilita"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:218
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:224
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:212
+msgid "Enable this email notification"
+msgstr "Abilita questa email"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:222
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:228
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:216
+msgid "Recipient(s)"
+msgstr "Destinatari"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:225
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:231
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:219
+#, php-format
+msgid "Enter recipients (comma separated) for this email. Defaults to %s."
+msgstr ""
+"Inserisci i destinatari (separa con una virgola) per questa email. "
+"Predefinito  a %s."
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:232
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:238
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:226
+msgid "Subject"
+msgstr "Oggetto"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:240
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:246
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:234
+msgid "Email heading"
+msgstr "Intestazione e-mail"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:248
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:254
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:242
+msgid "Additional content"
+msgstr "Contenuti aggiuntivi"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:249
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:255
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:243
+msgid "Text to appear below the main email content."
+msgstr "Testo da visualizzare sotto il contenuto principale dell’e-mail."
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:252
+msgid ""
+"Receive this email from the site {site_title}. Attached is the PDF invoice "
+"for order #{order_number}"
+msgstr ""
+"Ricevi questa mail dal sito {site_title}. In allegato trovi la fattura PDF "
+"per l'ordine #{order_number}"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:259
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:265
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:253
+msgid "Email type"
+msgstr "Tipo di e-mail"
+
+#: src/WooCommerce/Emails/InvoicePdfCompletedOrder.php:261
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:267
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:255
+msgid "Choose which format of email to send."
+msgstr "Scegli il formato dell’email da inviare."
+
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:51
+msgid "Send Invoice XML on order completed"
+msgstr "Invia Fattura XML ad ordine completato"
+
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:52
+msgid "Personalized email for sending the XML invoice."
+msgstr "Email personalizzata per l'invio della fattura XML."
+
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:79
+msgid "[{site_title}]: Invoice XML for order #{order_number}"
+msgstr "[{site_title}]: Fattura XML per l’ordine #{order_number}"
+
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:90
+msgid "Invoice XML for Order: #{order_number}"
+msgstr "Fattura XML per l’ordine: #{order_number}"
+
+#: src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php:258
+msgid ""
+"Receive this email from the site {site_title}. Attached is the XML invoice "
+"for order #{order_number}"
+msgstr ""
+"Ricevi questa mail dal sito {site_title}. In allegato trovi la fattura XML "
+"per l'ordine #{order_number}"
+
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:45
+msgid "Send Receipt PDF on order completed"
+msgstr "Invia Ricevuta PDF ad ordine completato"
+
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:46
+msgid "Personalized email for sending the PDF receipt."
+msgstr "Email personalizzata per l'invio della ricevuta PDF."
+
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:73
+msgid "[{site_title}]: Receipt PDF for order #{order_number}"
+msgstr "[{site_title}]: Ricevuta PDF per l’ordine #{order_number}"
+
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:84
+msgid "Receipt PDF for Order: #{order_number}"
+msgstr "Ricevuta PDF per l’ordine: #{order_number}"
+
+#: src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php:246
+msgid ""
+"Receive this email from the site {site_title}. Attached is the PDF receipt "
+"for order #{order_number}"
+msgstr ""
+"Ricevi questa mail dal sito {site_title}. In allegato trovi la ricevuta PDF "
+"per l'ordine #{order_number}"
+
+#: src/WooCommerce/Fields/GeneralFields.php:573
 msgid "Please enter your valid VAT number"
-msgstr "Si prega di inserire un numero di P.IVA valido"
+msgstr "Si prega di inserire il numero di partita IVA valido"
 
-#: src/WooCommerce/Fields/GeneralFields.php:530 src/WooCommerce/Fields/InvoiceFields.php:1350
-#: src/WooCommerce/Fields/InvoiceFields.php:1389 src/WooCommerce/Fields/InvoiceFields.php:1464
-#: src/WooCommerce/Fields/InvoiceFields.php:1675 src/WooCommerce/Fields/InvoiceFields.php:1710
-#: src/WooCommerce/Fields/InvoiceFields.php:1775
+#: src/WooCommerce/Fields/GeneralFields.php:580
+#: src/WooCommerce/Fields/InvoiceFields.php:2461
+#: src/WooCommerce/Fields/InvoiceFields.php:2500
+#: src/WooCommerce/Fields/InvoiceFields.php:2575
+#: src/WooCommerce/Fields/InvoiceFields.php:2845
+#: src/WooCommerce/Fields/InvoiceFields.php:2884
+#: src/WooCommerce/Fields/InvoiceFields.php:2949
 #, php-format
 msgid "VAT number %1$s is not correct"
 msgstr "La partita IVA %1$s non è corretta"
 
-#: src/WooCommerce/Fields/GeneralFields.php:547
-msgid "Please enter your Name"
+#: src/WooCommerce/Fields/GeneralFields.php:591
+msgid "Please enter your company name"
+msgstr "Inserisci il nome azienda"
+
+#: src/WooCommerce/Fields/GeneralFields.php:597
+msgid "Please enter your name"
 msgstr "Per favore inserisci il tuo nome"
 
-#: src/WooCommerce/Fields/GeneralFields.php:553
-msgid "Please enter your Surname"
+#: src/WooCommerce/Fields/GeneralFields.php:603
+msgid "Please enter your surname"
 msgstr "Per favore inserisci il tuo cognome"
 
-#: src/WooCommerce/Fields/GeneralFields.php:560
-msgid "Please enter your Email address"
+#: src/WooCommerce/Fields/GeneralFields.php:610
+msgid "Please enter your email address"
 msgstr "Per favore inserisci il tuo indirizzo email"
 
-#: src/WooCommerce/Fields/GeneralFields.php:566
-msgid "Please enter your Phone number"
+#: src/WooCommerce/Fields/GeneralFields.php:616
+msgid "Please enter your phone number"
 msgstr "Per favore inserisci il tuo numero di telefono"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:408
+#: src/WooCommerce/Fields/InvoiceFields.php:492
 msgid "Type of document to be created"
 msgstr "Tipo di documento da creare"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:553
+#: src/WooCommerce/Fields/InvoiceFields.php:698
 msgid "Order Mark DateTime error: "
-msgstr "Errore DateTime nel contrassegno dell'ordine: "
+msgstr ""
 
-#: src/WooCommerce/Fields/InvoiceFields.php:593
-msgid "Invoice data"
-msgstr "Dati fattura"
+#: src/WooCommerce/Fields/InvoiceFields.php:822
+msgctxt "invoice_choice"
+msgid "*"
+msgstr ""
 
-#: src/WooCommerce/Fields/InvoiceFields.php:606 src/WooCommerce/Fields/InvoiceFields.php:753
+#: src/WooCommerce/Fields/InvoiceFields.php:910
+msgid "Document data"
+msgstr "Dati documento"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:930
+#: src/WooCommerce/Fields/InvoiceFields.php:1095
 msgid "Date"
 msgstr "Data"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:613 src/WooCommerce/Fields/InvoiceFields.php:761
+#: src/WooCommerce/Fields/InvoiceFields.php:938
+#: src/WooCommerce/Fields/InvoiceFields.php:1104
 msgid "Invoice number"
 msgstr "Numero fattura"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:627 src/WooCommerce/Fields/InvoiceFields.php:772
+#: src/WooCommerce/Fields/InvoiceFields.php:951
+#: src/WooCommerce/Fields/InvoiceFields.php:1115 src/Xml/BuildXml.php:203
 msgid "Invoice Date"
-msgstr "Data fattura"
+msgstr "Data Fattura"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:851
+#: src/WooCommerce/Fields/InvoiceFields.php:1194
 msgid "* Payment method"
 msgstr "* Metodo di pagamento"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:861
+#: src/WooCommerce/Fields/InvoiceFields.php:1204
 msgid "Set payment method"
 msgstr "Imposta il metodo di pagamento"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:864
+#: src/WooCommerce/Fields/InvoiceFields.php:1207
 msgid "Circular check"
 msgstr "Assegno circolare"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:866
+#: src/WooCommerce/Fields/InvoiceFields.php:1209
 msgid "Payment Card"
-msgstr "Carta di credito"
+msgstr "Carta di Credito"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:917
-msgid "Private individual"
+#: src/WooCommerce/Fields/InvoiceFields.php:1268
+msgid "VIES validation: The VAT is not valid"
+msgstr "Controllo VIES: La P.IVA non è valida"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:1270
+msgid "(see VIES)"
+msgstr "(vedi VIES)"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:1274
+msgid "VIES validation: VAT is valid"
+msgstr "Controllo VIES: P.IVA valida"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:1290
+msgid "Private person"
 msgstr "Persona privata"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:942
+#: src/WooCommerce/Fields/InvoiceFields.php:1315
 msgid "Type of document"
 msgstr "Tipo di documento"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:1307 src/WooCommerce/Fields/InvoiceFields.php:1318
-#: src/WooCommerce/Fields/InvoiceFields.php:1650
-msgid "It is a required field."
-msgstr "È un campo obbligatorio."
+#: src/WooCommerce/Fields/InvoiceFields.php:1613
+msgid "Service Unavailable"
+msgstr "Servizio non disponibile"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:1317 src/WooCommerce/Fields/InvoiceFields.php:1649
-msgid "Name of the company"
-msgstr "Nome dell'azienda"
-
-#: src/WooCommerce/Fields/InvoiceFields.php:1365 src/WooCommerce/Fields/InvoiceFields.php:1377
-#: src/WooCommerce/Fields/InvoiceFields.php:1400 src/WooCommerce/Fields/InvoiceFields.php:1686
-#: src/WooCommerce/Fields/InvoiceFields.php:1698 src/WooCommerce/Fields/InvoiceFields.php:1721
+#: src/WooCommerce/Fields/InvoiceFields.php:1617
 #, php-format
-msgid "Tax code %1$s is not correct"
+msgid "The VAT number (%1$s) entered is blocked"
+msgstr "Il numero di partita IVA (%1$s) inserito è bloccato"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:1621
+#, php-format
+msgid "The VAT number (%1$s) entered is not valid"
+msgstr "Il numero di partita IVA (%1$s) inserito non è valido"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:1625
+#, php-format
+msgid ""
+"Your request cannot be processed due to heavy traffic to the Member State "
+"(%1$s) you are trying to reach. Please try again later."
+msgstr ""
+"La richiesta non può essere elaborata a causa del traffico intenso verso lo "
+"Stato membro (%1$s) che si sta cercando di raggiungere. Si prega di "
+"riprovare più tardi."
+
+#: src/WooCommerce/Fields/InvoiceFields.php:2117
+msgid "VAT tax 0 (Taxes Removed)"
+msgstr "IVA 0 (tasse eliminate)"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:2393
+#: src/WooCommerce/Fields/InvoiceFields.php:2404
+#: src/WooCommerce/Fields/InvoiceFields.php:2792
+#: src/WooCommerce/Fields/InvoiceFields.php:2799
+msgid "it is a required field."
+msgstr "è un campo obbligatorio."
+
+#: src/WooCommerce/Fields/InvoiceFields.php:2403
+#: src/WooCommerce/Fields/InvoiceFields.php:2798
+msgid "Name of the company"
+msgstr "Nome Azienda"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:2476
+#: src/WooCommerce/Fields/InvoiceFields.php:2488
+#: src/WooCommerce/Fields/InvoiceFields.php:2511
+#: src/WooCommerce/Fields/InvoiceFields.php:2860
+#: src/WooCommerce/Fields/InvoiceFields.php:2872
+#: src/WooCommerce/Fields/InvoiceFields.php:2895
+#, php-format
+msgid "TAX code %1$s is not correct"
 msgstr "Il Codice Fiscale %1$s non è corretto"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:1418 src/WooCommerce/Fields/InvoiceFields.php:1739
+#: src/WooCommerce/Fields/InvoiceFields.php:2529
+#: src/WooCommerce/Fields/InvoiceFields.php:2913
 #, php-format
-msgid "Email (PEC) or Recipient Code (Interchange System) %1$s is not correct"
-msgstr "La PEC o il Codice Destinatario (SDI) %1$s non sono corretti"
+msgid "E-mail (PEC) or Unique Code %1$s is not correct"
+msgstr "La PEC o il Codice Destinatario %1$s non sono corretti"
 
-#: src/WooCommerce/Fields/InvoiceFields.php:1500 src/WooCommerce/Fields/InvoiceFields.php:1803
+#: src/WooCommerce/Fields/InvoiceFields.php:2566
+#: src/WooCommerce/Fields/InvoiceFields.php:2667
+#: src/WooCommerce/Fields/InvoiceFields.php:2942
+#: src/WooCommerce/Fields/InvoiceFields.php:3007
+msgid "Please enter your VAT number"
+msgstr "Per favore inserisci il numero di P.iva"
+
+#: src/WooCommerce/Fields/InvoiceFields.php:2611
+#: src/WooCommerce/Fields/InvoiceFields.php:2977
 #, php-format
-msgid "Tax Identification Number %1$s is not correct"
-msgstr "Il numero del Codice Fiscale %1$s non è corretto"
+msgid "Tax ID Number %1$s is not correct"
+msgstr "Il numero del codice fiscale %1$s non è corretto"
 
-#: src/Xml/BuildXml.php:147
-msgid "Validation ERROR"
-msgstr "Errore di validazione"
+#: src/WooCommerce/Fields/InvoiceFields.php:3107
+msgid "No date completed updated: "
+msgstr "Nessuna data di completamento aggiornata: "
 
-#: src/Xml/BuildXml.php:181
-msgid "You cannot generate this invoice, you have exceeded the limit of your plan"
-msgstr "Non è possibile generare questa fattura, hai superato il limite previsto dal tuo piano"
+#: src/WooCommerce/Fields/InvoiceFields.php:3164
+msgid "No date created updated: "
+msgstr ""
 
-#: src/Xml/BuildXml.php:204
-msgid "Error no create invoice XML: "
-msgstr "Errore nella creazione dell'XML della fattura: "
+#: src/WooCommerce/Product/QuickEditProduct.php:56
+msgctxt "admin-table-list"
+msgid "Reverse Charge"
+msgstr "Inversione Contabile"
 
-#: src/Xml/CreateXml.php:240
-msgid "Error DateTime in dateLastModified: "
-msgstr "Errore DateTime in dateLastModified: "
+#: src/WooCommerce/Product/QuickEditProduct.php:57
+msgid "Active Reverse Charge"
+msgstr "Attiva Inversione Contabile"
 
-#: src/Xml/CreateXml.php:336
-msgid "Error DateTime in progressiveUniqueCode: "
-msgstr "Errore DateTime nel codiceUnicoProgressivo: "
+#: src/WooCommerce/Product/QuickEditProduct.php:86
+msgid "Reverse charge activated"
+msgstr "Inversione Contabile attivata"
 
-#: src/Xml/CreateXml.php:792 src/Xml/CreateXml.php:2333
-msgid "Refund: "
-msgstr "Rimborso: "
+#: src/WooCommerce/Product/QuickEditProduct.php:92
+msgid "Reverse charge disabled"
+msgstr "Inversione Contabile disabilitata"
 
-#: views/pdf/addresses.php:32
-msgid "Refund ID:"
-msgstr "ID Rimborso:"
+#: src/WooCommerce/Product/QuickEditProduct.php:135
+#: src/WooCommerce/Product/QuickEditProduct.php:179
+msgid "Activate / Deactivate Reverse Charge."
+msgstr "Attiva / Disattiva Inversione Contabile."
 
-#: views/pdf/addresses.php:33
-msgid "Number:"
-msgstr "Numero:"
+#: src/WooCommerce/Product/QuickEditProduct.php:138
+#: src/WooCommerce/Product/QuickEditProduct.php:182
+msgid "Activate Reverse Charge."
+msgstr "Attivare Inversione Contabile."
 
-#: views/pdf/addresses.php:34
-msgid "Date:"
-msgstr "Data:"
+#: src/WooCommerce/Providers/OrdersProvider.php:76
+msgid "WooCommerce"
+msgstr "WooCommerce"
 
-#: views/pdf/addresses.php:35
-msgid "Order:"
-msgstr "Ordine:"
+#: src/Xml/BuildXml.php:188
+msgid "Type"
+msgstr "Tipo"
 
-#: views/pdf/addresses.php:36
-msgid "Order related:"
-msgstr "Ordine collegato:"
-
-#: views/pdf/addresses.php:37
-msgid "Order date:"
-msgstr "Data ordine:"
-
-#: views/pdf/addresses.php:38
-msgid "Payment method:"
-msgstr "Metodo di pagamento:"
-
-#: views/pdf/addresses.php:39
-msgid "Operation type:"
-msgstr "Natura operazione:"
-
-#: views/pdf/addresses.php:40
-msgid "Ref. Normative:"
-msgstr "Rif. Normativo:"
-
-#: views/pdf/addresses.php:43
-msgid "First name"
-msgstr "Nome"
-
-#: views/pdf/addresses.php:44
-msgid "Last name"
-msgstr "Cognome"
-
-#: views/pdf/addresses.php:45
-msgid "Address 1"
-msgstr "Indirizzo 1"
-
-#: views/pdf/addresses.php:46
-msgid "Address 2"
-msgstr "Indirizzo 2"
-
-#: views/pdf/addresses.php:47
-msgid "City"
-msgstr "Città"
-
-#: views/pdf/addresses.php:48
-msgid "State"
-msgstr "Provincia"
-
-#: views/pdf/addresses.php:49
-msgid "ZIP code"
-msgstr "CAP"
-
-#: views/pdf/addresses.php:51
-msgid "Country"
-msgstr "Paese"
-
-#: views/pdf/addresses.php:52
-msgid "Phone"
-msgstr "Telefono"
-
-#: views/pdf/addresses.php:69
-msgid "Billing address"
-msgstr "Indirizzo di fatturazione"
-
-#: views/pdf/addresses.php:81
-msgid "VAT"
-msgstr "P.IVA"
-
-#: views/pdf/addresses.php:86
+#: src/Xml/BuildXml.php:189
 msgid "Tax code"
 msgstr "Codice Fiscale"
 
-#: views/pdf/addresses.php:91
-msgid "Email PEC"
-msgstr "Email PEC"
+#: src/Xml/BuildXml.php:195
+msgid "Address"
+msgstr "Indirizzo"
 
-#: views/pdf/addresses.php:95
-msgid "Web-service code"
-msgstr "Codice Destinatario"
+#: src/Xml/BuildXml.php:196
+msgid "City"
+msgstr "Città"
 
-#: views/pdf/addresses.php:106
-msgid "Shipping address"
-msgstr "Indirizzo di spedizione"
+#: src/Xml/BuildXml.php:198
+msgid "Country"
+msgstr "Stato"
 
-#: views/pdf/addresses.php:124
-msgid "Payment"
-msgstr "Pagamento"
+#: src/Xml/BuildXml.php:199
+msgid "PostCode"
+msgstr "Cod. postale"
 
-#: views/pdf/details.php:49
-msgid "Description"
-msgstr "Descrizione"
+#: src/Xml/BuildXml.php:200
+msgid "Email"
+msgstr ""
 
-#: views/pdf/details.php:53
-msgid "Quantity"
-msgstr "Quantità"
+#: src/Xml/BuildXml.php:202
+msgid "Invoice Number"
+msgstr "Numero fattura"
 
-#: views/pdf/details.php:56 views/pdf/summary.php:42
-msgid "VAT rate"
-msgstr "Aliquota IVA"
+#: src/Xml/BuildXml.php:204
+msgid "Total Taxable"
+msgstr "Totale imponibile"
 
-#: views/pdf/details.php:59
-msgid "Price unit"
-msgstr "Prezzo unitario"
+#: src/Xml/BuildXml.php:205 src/Xml/BuildXml.php:646
+msgid "Total"
+msgstr "Totale"
 
-#: views/pdf/details.php:62
-msgid "Discount"
-msgstr "Sconto"
+#: src/Xml/BuildXml.php:669 src/Xml/BuildXml.php:671
+msgid "You do not have permission to perform this action."
+msgstr "Non si dispone dell'autorizzazione per eseguire questa azione."
 
-#: views/pdf/details.php:65
-msgid "Price"
-msgstr "Prezzo"
+#: src/Xml/BuildXml.php:677 src/Xml/BuildXml.php:680
+msgid "Unable to create the directory to save the CSV file."
+msgstr ""
 
-#: views/pdf/details.php:155 views/pdf/details.php:697
-msgid "Description:"
-msgstr "Descrizione:"
+#: src/Xml/BuildXml.php:687 src/Xml/BuildXml.php:690
+msgid ""
+"The directory is not writable, and permissions could not be modified. Please "
+"check manually."
+msgstr ""
 
-#: views/pdf/details.php:158
-msgid "SKU:"
-msgstr "SKU:"
+#: src/Xml/BuildXml.php:696 src/Xml/BuildXml.php:699
+msgid ""
+"The directory is still not writable after attempting to change permissions."
+msgstr ""
 
-#: views/pdf/details.php:201 views/pdf/details.php:273 views/pdf/details.php:370 views/pdf/details.php:562
-msgid "Tax:"
-msgstr "Imposta:"
+#: src/Xml/BuildXml.php:742
+msgid ""
+"No new data to append. File is up-to-date. You can download the existing file"
+msgstr ""
 
-#: views/pdf/details.php:250 views/pdf/details.php:518
-msgid "Shipping"
-msgstr "Spedizione"
+#: src/Xml/BuildXml.php:745
+msgid "here"
+msgstr ""
 
-#: views/pdf/details.php:691
-msgid "Flat-rate refund"
-msgstr "Rimborso forfettario"
+#: src/Xml/BuildXml.php:752
+#, php-format
+msgid ""
+"No new data to append. File is up-to-date. You can download the existing "
+"file %s."
+msgstr ""
 
-#: views/pdf/head.php:52
-msgid "Company:"
-msgstr "Azienda:"
+#: src/Xml/BuildXml.php:763 src/Xml/BuildXml.php:765
+msgid "Error creating the CSV file."
+msgstr ""
 
-#: views/pdf/head.php:53
-msgid "VAT:"
-msgstr "P.IVA:"
+#: src/Xml/BuildXml.php:777 src/Xml/BuildXml.php:779
+msgid "Error: The CSV file was not saved."
+msgstr ""
 
-#: views/pdf/head.php:54
-msgid "Tax Regime Code:"
-msgstr "Codice Regime Fiscale:"
+#: src/Xml/BuildXml.php:794
+msgid "Error while creating CSV: "
+msgstr ""
 
-#: views/pdf/head.php:58
-msgid "Address:"
-msgstr "Indirizzo:"
+#: src/Xml/BuildXml.php:863 src/Xml/CreateXml.php:1531
+msgid ""
+"The directory is not writable even after attempting to change permissions. "
+"Please check server settings."
+msgstr ""
 
-#: views/pdf/head.php:59
-msgid "Phone:"
-msgstr "Telefono:"
+#: src/Xml/BuildXml.php:883
+msgid "Error while creating ZipArchive: "
+msgstr ""
 
-#: views/pdf/head.php:60
-msgid "Email:"
-msgstr "Email:"
+#: src/Xml/CreateXml.php:264
+msgid "Error DateTime in dateLastModified: "
+msgstr ""
 
-#: views/pdf/head.php:73
-msgid "in liquidation"
-msgstr "in liquidazione"
+#: src/Xml/CreateXml.php:346
+msgid "Error DateTime in dateCompleted: "
+msgstr ""
 
-#: views/pdf/head.php:75
-msgid "not in liquidation"
-msgstr "non in liquidazione"
+#: src/Xml/CreateXml.php:379
+msgid "Error DateTime in progressiveUniqueCode: "
+msgstr ""
 
-#: views/pdf/order-totals.php:48
-msgid "Total Tax:"
-msgstr "Imposta Totale:"
+#: src/Xml/CreateXml.php:861 src/Xml/CreateXml.php:3273
+msgid "Refund: "
+msgstr "Rimborso: "
 
-#: views/pdf/order-totals.php:55
-msgid "Total:"
-msgstr "Totale:"
+#: src/Xml/CreateXml.php:2076
+msgid "Error: The free plan does not allow credit note creation."
+msgstr ""
+"Errore: il piano gratuito non consente la creazione di note di accredito."
 
-#: views/pdf/summary.php:37
-msgid "VAT SUMMARY"
-msgstr "TABELLA ALIQUOTE IVA"
+#: src/Xml/CreateXml.php:2630
+msgid "Virtual stamp duty charged to the customer"
+msgstr "Bollo virtuale a carico del cliente"
 
-#: views/pdf/summary.php:43
-msgid "Total amount"
-msgstr "Totale imponibile/importo"
+#: src/Xml/CreateXml.php:3838
+msgid "IVA esente ai sensi dell'art. 2, comma 2 del D.P.R. 633/1972"
+msgstr ""
 
-#: views/pdf/summary.php:44
-msgid "Total taxable"
-msgstr "Totale imposta"
+#: src/Xml/CreateXml.php:3980 src/Xml/CreateXml.php:3992
+msgid "Request error: xml not valid"
+msgstr ""
 
-#: views/pdfInvoice.php:79
+#: src/Xml/CreateXml.php:4007
 msgid "Proforma invoice"
 msgstr "Fattura proforma"
 
-#: views/pdfTemplate.php:65
-msgid "INVOICE"
-msgstr "FATTURA"
+#: src/Xml/CreateXml.php:4031
+msgid "in liquidation"
+msgstr "in liquidazione"
 
-#: views/pdfTemplate.php:96
-msgid "Customer Notes"
-msgstr "Note Cliente"
+#: src/Xml/CreateXml.php:4033
+msgid "not in liquidation"
+msgstr "non in liquidazione"
+
+#: src/Xml/CreateXml.php:4058
+msgid "Company:"
+msgstr "Azienda:"
+
+#: src/Xml/CreateXml.php:4062
+msgid "VAT:"
+msgstr "IVA:"
+
+#: src/Xml/CreateXml.php:4070
+msgid "Code Tax Regime:"
+msgstr "Codice Regime Fiscale:"
+
+#: src/Xml/CreateXml.php:4074
+msgid "Province business register office:"
+msgstr "Provincia Ufficio Registro Imprese:"
+
+#: src/Xml/CreateXml.php:4086
+msgid "Address:"
+msgstr "Indirizzo:"
+
+#: src/Xml/CreateXml.php:4094
+msgid "Phone:"
+msgstr "Telefono:"
+
+#: src/Xml/CreateXml.php:4098
+msgid "Email:"
+msgstr "Email:"
+
+#: woocommerce/emails/html-pop-email-completed-order.php:35
+#: woocommerce/emails/plain-pop-email-completed-order.php:35
+msgid "Hi,"
+msgstr "Salve,"
+
+#: woocommerce/emails/html-pop-email-completed-order.php:36
+#: woocommerce/emails/plain-pop-email-completed-order.php:36
+msgid "We have finished processing your order."
+msgstr "Abbiamo finito di elaborare il tuo ordine."
+
+#~ msgid "Configurations"
+#~ msgstr "Configurazioni"
+
+#~ msgid "All done"
+#~ msgstr "Tutto fatto"
+
+#~ msgid "Your Email"
+#~ msgstr "La tua email"
+
+#~ msgctxt "wizard"
+#~ msgid "Configurations"
+#~ msgstr "Configurazoni"
+
+#~ msgid "Please select your tax regime"
+#~ msgstr "Si prega di selezionare il regime fiscale"
+
+#~ msgid ""
+#~ "Abbreviation of the province of the Register of Companies with which the "
+#~ "company is registered eg: [MI], [RM], ..."
+#~ msgstr ""
+#~ "Abbreviazione della provincia dell'Ufficio del registro delle imprese "
+#~ "presso il quale è registrata la società es: [MI], [RM], ..."
+
+#~ msgid ""
+#~ "Indicates whether the Company is in liquidation or not [LS] = in "
+#~ "liquidation, [LN] = not in liquidation"
+#~ msgstr ""
+#~ "Indica se la Società si trova in stato di liquidazione oppure no [LS] = "
+#~ "in liquidazione, [LN] = non in liquidazione"
+
+#~ msgid ""
+#~ "(* in the case where the transmitting entity is the company itself, it "
+#~ "could correspond to the tax code)"
+#~ msgstr ""
+#~ "(* nel caso in cui il soggetto trasmittente sia l'azienda stessa, "
+#~ "potrebbe corrispondere al codice fiscale)"
+
+#~ msgid "Transmitter phone number:"
+#~ msgstr "Numero di telefono del trasmittente:"
+
+#~ msgid "License Key: "
+#~ msgstr "Chiave licenza plugin:"
+
+#~ msgid "Secret API Key: "
+#~ msgstr "Chiave API:"
+
+#~ msgid "Wizard error unknown"
+#~ msgstr "Errore sconosciuto della procedura guidata"
+
+#~ msgid "Show details"
+#~ msgstr "Visualizza Dettagli"
+
+#~ msgid "Check updates"
+#~ msgstr "Controlla aggiornamenti"
+
+#~ msgid "Support"
+#~ msgstr "Supporto"
+
+#~ msgid "Info on European and Extra-Community billing"
+#~ msgstr "Informazioni sulla fatturazione europea ed extra-comunitaria"
+
+#~ msgid "Unexpected Error! The query returned with an error."
+#~ msgstr "Errore inaspettato! La query ritorna un errore."
+
+#~ msgid "New version available! Update POP to version"
+#~ msgstr "Nuova versione disponibile! Aggiornare POP alla versione"
+
+#~ msgid "Update \"POP\" - version"
+#~ msgstr "Aggiornamento \"POP\" - versione"
+
+#~ msgid "New version available!"
+#~ msgstr "Nuova versione disponibile!"
+
+#, php-format
+#~ msgid ""
+#~ "Warning: the POP license expired on <strong>%1$s</strong>, <a "
+#~ "target='_blank' href='https://wp-pop.com/'>Update your license.</a>"
+#~ msgstr ""
+#~ "Attenzione: la licenza POP è scaduta il <strong>%1$s</strong>, <a "
+#~ "target='_blank' href='https://wp-pop.com/‘>aggiornare la licenza.</a>"
+
+#, php-format
+#~ msgid ""
+#~ "Warning: day <strong>%1$s the POP license will expire</strong>, to avoid "
+#~ "disservices <a target='_blank' href='https://wp-pop.com/'>Update your "
+#~ "license.</a>"
+#~ msgstr ""
+#~ "Attenzione: il giorno <strong>%1$s la licenza di POP scadrà</strong>, per "
+#~ "evitare disservizi <a target='_blank' href='https://wp-pop."
+#~ "com/‘>aggiornare la licenza.</a>"
+
+#, php-format
+#~ msgid ""
+#~ "Warning: in <strong>%s month the POP license will expire</strong>, to "
+#~ "avoid disservices <a target='_blank' href='https://wp-pop.com/'>Update "
+#~ "your license.</a>"
+#~ msgid_plural ""
+#~ "Warning: in <strong>%s months the POP license will expire</strong>, to "
+#~ "avoid disservices <a target='_blank' href='https://wp-pop.com/'>Update "
+#~ "your license.</a>"
+#~ msgstr[0] ""
+#~ "Attenzione: tra un <strong>%s mese la licenza di POP scadrà</strong>, per "
+#~ "evitare disservizi <a target=\"_blank\" href=\"https://wp-pop."
+#~ "com/“>Aggiorna la tua licenza.</a>"
+#~ msgstr[1] ""
+#~ "Attenzione: tra <strong>%s mesi la licenza di POP scadrà</strong>, per "
+#~ "evitare disservizi <a target='_blank' href='https://wp-pop."
+#~ "com/‘>aggiornare la licenza</a>"
+
+#~ msgid "Enter a valid license in order to activate the plugin"
+#~ msgstr "Inserire una licenza valida per attivare il plugin"
+
+#~ msgid ""
+#~ "POP Integration Error: the key to integration with WooCommerce has not "
+#~ "been found. contact the seller."
+#~ msgstr ""
+#~ "POP Errore integrazione: la chiave per l'integrazione con WooCommerce non "
+#~ "è stata trovata. contattare il venditore."
+
+#~ msgid "Insert the license key."
+#~ msgstr "Inserire la chiave di licenza."
+
+#~ msgid "Billing Country:"
+#~ msgstr "Paese di fatturazione:"
+
+#~ msgid "Countries where electronic invoicing is active"
+#~ msgstr "Paesi in cui è attiva la fatturazione elettronica"
+
+#~ msgid "Billing Country"
+#~ msgstr "Paese di fatturazione"
+
+#~ msgid "Please enter your VAT code (numbers only)"
+#~ msgstr "Inserisci la tua P.IVA (solo numeri)"
+
+#~ msgid "Please enter your VAT number or *tax code"
+#~ msgstr "Inserire il numero di partita IVA o il *codice fiscale"
+
+#~ msgid ""
+#~ "To activate the plugin it is necessary to generate the license, you can "
+#~ "do it by"
+#~ msgstr "Per attivare il plugin è necessario generare la licenza, puoi farlo"
+
+#~ msgid "clicking here!"
+#~ msgstr "cliccando qui!"
+
+#~ msgid "After activating your license, perform the following steps:"
+#~ msgstr "Dopo aver attivato la tua licenza, effettua i seguenti passaggi:"
+
+#~ msgid "Active"
+#~ msgstr "Attivato"
+
+#, fuzzy
+#~| msgctxt "integration"
+#~| msgid "All integrations"
+#~ msgid " Slack integration is active!"
+#~ msgstr "Tutte le integrazioni"
+
+#, fuzzy
+#~| msgid "Nature operations"
+#~ msgid "Fatture Aruba actions"
+#~ msgstr "Natura operazione"
+
+#, fuzzy
+#~| msgid "Surname:"
+#~ msgid "Username"
+#~ msgstr "Cognome:"
+
+#, fuzzy
+#~| msgid "Export options"
+#~ msgid "Expiration"
+#~ msgstr "Esporta opzioni"
+
+#, fuzzy
+#~| msgid "Actions"
+#~ msgid "Notifications"
+#~ msgstr "Azioni"
+
+#, fuzzy
+#~| msgid "Proforma invoice"
+#~ msgid "Pro forma invoice sent"
+#~ msgstr "Fattura proforma"
+
+#, fuzzy
+#~| msgid "Proforma invoice"
+#~ msgid "Pro forma invoice not sent"
+#~ msgstr "Fattura proforma"
+
+#, fuzzy
+#~| msgid "Order"
+#~ msgid "Order: "
+#~ msgstr "Ordine"
+
+#, fuzzy
+#~| msgid "Invoice number"
+#~ msgid "Invoice upload error!"
+#~ msgstr "Numero fattura"
+
+#, fuzzy
+#~| msgid "Status"
+#~ msgid "State request"
+#~ msgstr "Stato"
+
+#, fuzzy
+#~| msgid "Numeration"
+#~ msgid "Automations:"
+#~ msgstr "Numerazione"
+
+#, fuzzy
+#~| msgid "Enter a valid license in order to activate the plugin"
+#~ msgid "Enter this code in wp-config.php to activate the event log."
+#~ msgstr "Inserire una licenza valida per attivare il plugin"
+
+#, fuzzy
+#~| msgid "License key confirmation"
+#~ msgid "Slack configuration:"
+#~ msgstr "Conferma chiave di licenza"
+
+#, fuzzy
+#~| msgid "-- Select tax class --"
+#~ msgid "-- Select --"
+#~ msgstr "-- Seleziona la classe di tassa --"
+
+#, fuzzy
+#~| msgid "Gift product"
+#~ msgid "Associate the product"
+#~ msgstr "Prodotto regalo"
+
+#, fuzzy
+#~| msgid "Fields management"
+#~ msgid "Stock management"
+#~ msgstr "Gestione campi"
+
+#, fuzzy
+#~| msgid "Remove products"
+#~ msgid "Get or Update products"
+#~ msgstr "Rimuovere i prodotti"
+
+#, fuzzy
+#~| msgid "Last name"
+#~ msgid "Last update"
+#~ msgstr "Cognome"
+
+#, fuzzy
+#~| msgctxt "integration"
+#~| msgid "All integrations"
+#~ msgid "Slack integration is active!"
+#~ msgstr "Tutte le integrazioni"
+
+#, fuzzy
+#~| msgid "Nature operations"
+#~ msgid "Fattureincloud actions"
+#~ msgstr "Natura operazione"
+
+#, fuzzy
+#~| msgid "Order"
+#~ msgid "Orders"
+#~ msgstr "Ordine"
+
+#, fuzzy
+#~| msgid "Credit note"
+#~ msgid "Credit Note"
+#~ msgstr "Nota di credito"
+
+#, fuzzy
+#~| msgid "Receipt"
+#~ msgid "Issued Receipts"
+#~ msgstr "Ricevuta / Scontrino"
+
+#, fuzzy
+#~| msgid "Receipt"
+#~ msgid "Receipts"
+#~ msgstr "Ricevuta / Scontrino"
+
+#, fuzzy
+#~| msgid "Document data"
+#~ msgid "Account data"
+#~ msgstr "Dati documento"
+
+#, fuzzy
+#~| msgid "Name of the company"
+#~ msgid "Set the company to link"
+#~ msgstr "Nome Azienda"
+
+#, fuzzy
+#~| msgid "-- Select tax class --"
+#~ msgid "- Select company -"
+#~ msgstr "-- Seleziona la classe di tassa --"
+
+#, fuzzy
+#~| msgid "Company Extra UE:"
+#~ msgid "Company set - ID:"
+#~ msgstr "Aziende extra UE:"
+
+#, fuzzy
+#~| msgid "-- Select tax class --"
+#~ msgid "- Select account -"
+#~ msgstr "-- Seleziona la classe di tassa --"
+
+#, fuzzy
+#~| msgid "Refunded"
+#~ msgid "Sended"
+#~ msgstr "Rimborsato"
+
+#, fuzzy
+#~| msgid "Receipt"
+#~ msgid "Receipt uploaded"
+#~ msgstr "Ricevuta / Scontrino"
+
+#, fuzzy
+#~| msgid "Customer type"
+#~ msgid "Customer record created"
+#~ msgstr "Tipo di cliente"
+
+#, fuzzy
+#~| msgid "clicking here!"
+#~ msgid "click here"
+#~ msgstr "cliccando qui!"
+
+#, fuzzy
+#~| msgid "Postal code"
+#~ msgid "Copy code"
+#~ msgstr "Codice postale"
+
+#, fuzzy
+#~| msgid "Payment Card"
+#~ msgid "Payment account error"
+#~ msgstr "Carta di Credito"
+
+#, fuzzy
+#~| msgid "Type of document to be created"
+#~ msgid "The document has already been created"
+#~ msgstr "Tipo di documento da creare"
+
+#, fuzzy
+#~| msgid "Invoice number"
+#~ msgid "Invoice number synchronized"
+#~ msgstr "Numero fattura"
+
+#, fuzzy
+#~| msgid "Invoice Date"
+#~ msgid "Invoice notes:"
+#~ msgstr "Data Fattura"
+
+#, fuzzy
+#~| msgid "Email address:"
+#~ msgid "Shipping address:"
+#~ msgstr "Indirizzo email:"
+
+#, fuzzy
+#~| msgid "Set payment method"
+#~ msgid "Split payment"
+#~ msgstr "Imposta il metodo di pagamento"
+
+#, fuzzy
+#~| msgid "Nature operations"
+#~ msgid "Fatture SdI PEC actions"
+#~ msgstr "Natura operazione"
+
+#, fuzzy, php-format
+#~| msgid "Invoices"
+#~ msgid "Invoice %s"
+#~ msgstr "Fatture"
+
+#, fuzzy
+#~| msgid "Invoice number"
+#~ msgid "Invoice send error!"
+#~ msgstr "Numero fattura"
+
+#~ msgid "Automatic updates for"
+#~ msgstr "Aggiornamenti automatici per"
+
+#~ msgid "Enter your order number to activate automatic updates"
+#~ msgstr ""
+#~ "Inserire il numero d'ordine per attivare gli aggiornamenti automatici"
+
+#~ msgid "Your vat number"
+#~ msgstr "il numero di P.iva"
+
+#~ msgid "Vies Check to activate"
+#~ msgstr "Attiva controllo VIES"
+
+#~ msgid "WebSite"
+#~ msgstr "Sito web"
+
+#~ msgid "Mark no Sent"
+#~ msgstr "Segna come non inviato"
+
+#~ msgid "Download xml"
+#~ msgstr "Scarica xml"
+
+#~ msgid "Ref. Normative"
+#~ msgstr "Rif. Normativo"
+
+#~ msgid "Cash money"
+#~ msgstr "Contanti"
+
+#~ msgid "Please enter your Company Name"
+#~ msgstr "Per favore digita il nome della tua azienda"
+
+#, php-format
+#~ msgid "Tax Identification Number %1$s is not correct"
+#~ msgstr "Il numero del codice fiscale  %1$s non è corretto"
+
+#~ msgid "Active Reverse charge"
+#~ msgstr "Attiva Inversione Contabile"

@@ -5,10 +5,10 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,13 +25,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\EndPoint;
+namespace WcElectronInvoice\EndPoint;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Functions as F;
+use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\Functions as F;
 
 /**
  * Class Endpoints
@@ -44,9 +45,15 @@ class Endpoints implements EndpointsInterface
     /**
      * Api endpoint
      *
+     * New endpoint: 'wp-admin/admin.php' - since 6.0.0
+     *
+     * Old endpoint: 'wc-inv' - since 1.0.0
+     *
+     * @since 6.0.0
+     *
      * @var string
      */
-    const ENDPOINT = 'wc-inv';
+    const ENDPOINT = 'wp-admin/admin.php';
 
     /**
      * Current language
@@ -55,7 +62,7 @@ class Endpoints implements EndpointsInterface
      *
      * @var string
      */
-    public $lang;
+    public string $lang;
 
     /**
      * Query var
@@ -64,7 +71,7 @@ class Endpoints implements EndpointsInterface
      *
      * @var string
      */
-    public $var;
+    public string $var;
 
     /**
      * Post Type
@@ -87,11 +94,20 @@ class Endpoints implements EndpointsInterface
 
     /**
      * Add EndPoint
+     * - method no longer used since version 6.0.0 endpoint moved to wp-admin
      *
      * @return null
      */
     public function addEndPoint()
     {
+        $getKey = F\filterInput($_GET, 'key', FILTER_UNSAFE_RAW);
+        $format = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+
+        /**
+         * Filter add_rewrite_rule post types
+         */
+        $this->postType = apply_filters('wc_el_inv-types_add_rewrite_role', $this->postType);
+
         // Esc if empty post type & endpoint
         if (null === $this->postType && null === self::ENDPOINT) {
             return null;
@@ -106,17 +122,20 @@ class Endpoints implements EndpointsInterface
             $this->addRewriteRule(self::ENDPOINT, (string)$this->postType);
         }
 
-        flush_rewrite_rules();
+        if ($getKey && $format) {
+            flush_rewrite_rules(false);
+        }
     }
 
     /**
      * Add Query Vars
-     *
-     * @since 1.0.0
+     * - method no longer used since version 6.0.0 endpoint moved to wp-admin
      *
      * @param $vars
      *
      * @return array
+     * @since 1.0.0
+     *
      */
     public function addQueryVars($vars)
     {
@@ -127,11 +146,13 @@ class Endpoints implements EndpointsInterface
 
     /**
      * Add Rewrite Rule
-     *
-     * @since 1.0.0
+     * - method no longer used since version 6.0.0 endpoint moved to wp-admin
      *
      * @param $endpoint
      * @param $postType
+     *
+     * @since 1.0.0
+     *
      */
     public function addRewriteRule($endpoint, $postType)
     {
@@ -143,14 +164,14 @@ class Endpoints implements EndpointsInterface
 
         // general rule finds "all" (post_per_page) of a given post_type
         add_rewrite_rule(
-            $endpoint . '/([^&]+)/?$',
+            '^' . $endpoint . '/([^&]+)/?$',
             'index.php?' . $postType . '=$matches[1]&' . $this->var . '=yes',
             'top'
         );
 
         // specific rule finds a single post
         add_rewrite_rule(
-            $endpoint . '/([^&]+)/([0-9]+)/?$',
+            '^' . $endpoint . '/([^&]+)/([0-9]+)/?$',
             'index.php?' . $postType . '=$matches[1]&' . $postType . '_id=$matches[2]&' . $this->var . '=yes',
             'top'
         );
@@ -158,6 +179,7 @@ class Endpoints implements EndpointsInterface
 
     /**
      * Add Rewrite Endpoint
+     * - method no longer used since version 6.0.0 endpoint moved to wp-admin
      *
      * @since 1.0.0
      */
@@ -168,10 +190,11 @@ class Endpoints implements EndpointsInterface
 
     /**
      * Set Query Args
-     *
-     * @since 1.0.0
+     * - method no longer used since version 6.0.0 endpoint moved to wp-admin
      *
      * @return null
+     * @since 1.0.0
+     *
      */
     public function setQueryArgs()
     {
@@ -179,12 +202,11 @@ class Endpoints implements EndpointsInterface
 
         $idsArgs            = F\filterInput($_GET, 'get_ids', FILTER_UNSAFE_RAW);
         $format             = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
-        $customerID         = F\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
-        $billingEmail       = F\filterInput($_GET, 'billing_email', FILTER_UNSAFE_RAW);
         $dateOrderCompleted = F\filterInput($_GET, 'date_completed', FILTER_UNSAFE_RAW);
         $dateOrderModified  = F\filterInput($_GET, 'date_modified', FILTER_UNSAFE_RAW);
         $dateOrderIN        = F\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
         $dateOrderOUT       = F\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
+        $provider           = F\filterInput($_GET, 'provider', FILTER_UNSAFE_RAW);
 
         if (! $query) {
             return null;
@@ -192,16 +214,6 @@ class Endpoints implements EndpointsInterface
 
         if ($idsArgs) {
             $query->set('get_ids', 'true');
-        }
-
-        // Set Customer ID
-        if ($customerID) {
-            $query->set('customer_id', $customerID);
-        }
-
-        // Set Billing email
-        if ($billingEmail) {
-            $query->set('billing_email', $billingEmail);
         }
 
         // Set date completed timestamp
@@ -227,6 +239,16 @@ class Endpoints implements EndpointsInterface
         // Set format
         if ($format) {
             $query->set('format', $format);
+        }
+
+        if ('prod' === WC_EL_INV_ENV) {
+            $key = OptionPage::getK();
+            $query->set('key', $key);
+        }
+
+        // Set provider
+        if ($provider) {
+            $query->set('provider', $provider);
         }
     }
 }

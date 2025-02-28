@@ -1,0 +1,20 @@
+== 1.0.5 - 28/10/2024 ==
+Update: change domain woopop.it to wp-pop.com
+
+== 1.0.4 - 31/05/2024 ==
+Added: filter "woopopsdi-upload-invoice_exclude_payment_method_code" for exclude send
+Added: getPaymentMethodCodeByMethod function
+
+== 1.0.3 - 14/03/2024 ==
+Fixed: addStringAttachment filename
+
+== 1.0.2 - 06/03/2024 ==
+Update: default SDI pec address from sdi01@pec.fatturapa.it to sdi20@pec.fatturapa.it
+
+== 1.0.1 - 16/02/2024 ==
+Added: Document data and actions to WC order billing_address column
+Fixed: translation string
+Fixed: add order id in email body > sendEmailToAdminForInvoiceCreateError
+
+== 1.0.0 - 15/01/2024 ==
+Initial release

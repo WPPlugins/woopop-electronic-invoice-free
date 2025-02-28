@@ -3,12 +3,12 @@
  * XmlOrderListTable.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Admin
+ * @package    WcElectronInvoice\Admin
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,20 +25,22 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin;
+namespace WcElectronInvoice\Admin;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\Settings\OptionPage;
-use WcElectronInvoiceFree\EndPoint\Endpoints;
-use WcElectronInvoiceFree\Plugin;
-use WcElectronInvoiceFree\Utils\TimeZone;
-use WcElectronInvoiceFree\WooCommerce\Fields\InvoiceFields;
-use function WcElectronInvoiceFree\Functions\filterInput;
-use function WcElectronInvoiceFree\Functions\getPostMeta;
-use function WcElectronInvoiceFree\Functions\paymentMethodCode;
+use WcElectronInvoice\Admin\Settings\Fields\XmlOrdersList;
+use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\EndPoint\Endpoints;
+use WcElectronInvoice\Plugin;
+use WcElectronInvoice\Providers\OrderAbstract;
+use WcElectronInvoice\Providers\OrderQuery;
+use WcElectronInvoice\Utils\TimeZone;
+use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
+use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoice\Functions\paymentMethodCode;
 
 /**
  * Class XmlOrderListTable
@@ -67,24 +69,9 @@ class XmlOrderListTable extends \WP_List_Table
     /**
      * IDS list
      *
-     * @var array
+     * @var OrderAbstract[]
      */
     public static $listIds = array();
-
-    /**
-     * @var int
-     */
-    public static $itemN = 1;
-
-    /**
-     * @var int
-     */
-    public static $limit = 5;
-
-    /**
-     * @var int
-     */
-    public static $argsLimit = 6;
 
     /**
      * XmlOrderListTable constructor.
@@ -105,6 +92,16 @@ class XmlOrderListTable extends \WP_List_Table
         $this->processBulkAction();
 
         $this->data = $this->convertObjInArray($this->getOrders());
+    }
+
+    /**
+     * getOrdersData
+     *
+     * @return array
+     */
+    public function getOrdersData()
+    {
+        return $this->data;
     }
 
     /**
@@ -141,170 +138,175 @@ class XmlOrderListTable extends \WP_List_Table
      */
     private function actions($id, $item)
     {
-        $output  = '';
-        $nonce   = wp_create_nonce('wc_el_inv_invoice_pdf');
-        $pdfArgs = "?format=pdf&nonce={$nonce}";
-        $url     = home_url() . '/' . Endpoints::ENDPOINT . '/' . self::LIST_TYPE . '/';
+        // Get key
+        $key      = OptionPage::getK();
+        $provider = $item['provider'];
+        $output   = '';
+        $nonce    = wp_create_nonce('wc_el_inv_pop_invoice');
 
         // Check if invoice is sent
-        $checkSent = getPostMeta('_invoice_sent', null, $id);
+        $order     = OrderQuery::instance()->getOrder($item['id'], $provider);
+        $checkSent = $order->get_invoice_sent();
         $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
 
         // Choice type
         $choiceTypeModifier = isset($item['choice_type']) ? esc_attr($item['choice_type']) : null;
-        $orderType          = isset($item['order_type']) ? esc_attr($item['order_type']) : null;
-        // Get params
-        $dateOrderIN  = filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW) ?: null;
-        $dateOrderOUT = filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW) ?: null;
-        $orderSearch  = filterInput($_GET, 'order_search', FILTER_UNSAFE_RAW) ?: null;
 
         /**
          * Filter Check sent by Choice type modifier
          */
         $checkSent = apply_filters('wc_el_inv-actions_choice_type_modifier', $checkSent, $id, $choiceTypeModifier);
 
-        $output .= sprintf('<div class="doc-type-wrap">' .
-                           '<label title="%6$s" for="doc_type_invoice-%1$s">%2$s ' .
-                           '<input class="doc-type-input" value="invoice" id="doc_type_invoice-%1$s" type="radio" name="doc_type-%1$s" %3$s></label>' .
-                           '<label for="doc_type_receipt-%1$s">%4$s ' .
-                           '<input class="doc-type-input" value="receipt"  id="doc_type_receipt-%1$s" type="radio" name="doc_type-%1$s" %5$s></label>' .
-                           '</div><hr>',
-            $item['id'],
-            'shop_order' === $item['order_type'] ?
-                esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN) :
-                esc_html_x('Refund', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN),
-            '' === $item['choice_type'] || 'invoice' === $item['choice_type'] ? 'checked' : '',
-            esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN),
-            'receipt' === $item['choice_type'] ? 'checked' : '',
-            esc_html__('Remember to check the data entered by the customer', WC_EL_INV_FREE_TEXTDOMAIN)
-        );
+        // Choice type
+        $choiceTypeCheck = OptionPage::init()->getOptions('invoice_choice_type');
+        $hiddenClass     = '';
+        if ('on' !== $choiceTypeCheck) {
+            $hiddenClass = 'hidden ';
+        }
+
+        $hiddenClassInvoiceReceiptInput = '';
+        if ('shop_order_refund' === $item['order_type']) {
+            $hiddenClassInvoiceReceiptInput = 'hidden ';
+        }
+
+        if ((! class_exists('WooPoPToFattureInCloud\Plugin') &&
+             ! class_exists('WooPoPToFattureAruba\Plugin'))
+        ) {
+            if (true === apply_filters('wc_el_inv-actions_doc_type_invoice', true)) {
+                $output .= sprintf('<div class="' . $hiddenClass . 'doc-type-wrap">' .
+                                   '<label title="%6$s" for="doc_type_invoice-%1$s">%2$s ' .
+                                   '<input class="doc-type-input" value="invoice" id="doc_type_invoice-%1$s" type="radio" name="doc_type-%1$s" %3$s></label>' .
+                                   '<label class="' . $hiddenClassInvoiceReceiptInput . '" for="doc_type_receipt-%1$s">%4$s ' .
+                                   '<input class="doc-type-input" value="receipt"  id="doc_type_receipt-%1$s" type="radio" name="doc_type-%1$s" %5$s></label>' .
+                                   '</div><hr>',
+                    $item['id'],
+                    'shop_order' === $item['order_type'] ?
+                        esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_TEXTDOMAIN) :
+                        esc_html_x('Refund', 'invoice_choice', WC_EL_INV_TEXTDOMAIN),
+                    '' === $item['choice_type'] || 'invoice' === $item['choice_type'] || 'shop_order_refund' === $item['order_type'] ? 'checked' : '',
+                    esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_TEXTDOMAIN),
+                    'receipt' === $item['choice_type'] && 'shop_order_refund' !== $item['order_type'] ? 'checked' : '',
+                    esc_html__('Remember to check the data entered by the customer', WC_EL_INV_TEXTDOMAIN)
+                );
+            }
+        }
 
         $output .= sprintf('<input class="choice_type--current" type="hidden" value="%s">', $item['choice_type']);
-        if ($checkSent) {
-            $output .= sprintf(
-                '<a id="mark_as_sent-%1$s" class="mark_trigger mark_undo button button-secondary" href="%2$s" title="%3$s">' .
-                '<span class="dashicons dashicons-undo"></span></a>',
-                $id,
-                esc_url($url . "?id={$id}&undo=true&nonce={$nonce}"),
-                esc_html__('Undo', WC_EL_INV_FREE_TEXTDOMAIN)
-            );
-        } else {
-            $output .= sprintf(
-                '<a id="mark_as_sent-%1$s" class="mark_trigger mark_as_sent button button-secondary" href="%2$s" title="%3$s">' .
-                '<span class="dashicons dashicons-yes"></span></a>',
-                $id,
-                esc_url($url . "?id={$id}&sent=true&nonce={$nonce}"),
-                true === $checkSent ? esc_html__('Disabled', WC_EL_INV_FREE_TEXTDOMAIN) : esc_html__('Mark as Sent',
-                    WC_EL_INV_FREE_TEXTDOMAIN),
-            );
+
+        if (true === apply_filters('wc_el_inv-actions_mark_trigger_invoice', true)) {
+            $ajaxNonce = wp_create_nonce('wc_el_inv_ajax-ajax_nonce');
+            if ($checkSent) {
+                $urlUndo = esc_url_raw(add_query_arg([
+                    self::LIST_TYPE => $id,
+                    'id'            => $id,
+                    'provider'      => $provider,
+                    'undo'          => 'true',
+                    'nonce'         => $ajaxNonce,
+                ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+                $output  .= sprintf(
+                    '<a id="mark_as_sent-%1$s" class="mark_trigger mark_undo button button-secondary" href="%2$s" title="%3$s">' .
+                    '<span class="dashicons dashicons-undo"></span></a>',
+                    $id,
+                    $urlUndo,
+                    esc_html__('Undo', WC_EL_INV_TEXTDOMAIN)
+                );
+            } else {
+                $urlSent = esc_url_raw(add_query_arg([
+                    self::LIST_TYPE => $id,
+                    'id'            => $id,
+                    'provider'      => $provider,
+                    'sent'          => 'true',
+                    'nonce'         => $ajaxNonce,
+                ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+                $output  .= sprintf(
+                    '<a id="mark_as_sent-%1$s" class="mark_trigger mark_as_sent button button-secondary" href="%2$s" title="%3$s">' .
+                    '<span class="dashicons dashicons-yes"></span></a>',
+                    $id,
+                    $urlSent,
+                    true === $checkSent ? esc_html__('Disabled', WC_EL_INV_TEXTDOMAIN) : esc_html__('Mark as Sent',
+                        WC_EL_INV_TEXTDOMAIN),
+                );
+            }
         }
 
-        try {
-            $timeZone = new TimeZone();
-            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $itemDateTime = new \DateTime($item['date_created']);
-            $itemDateTime->setTimezone($timeZone);
-        } catch (\Exception $e) {
-            $itemDateTime = null;
-        }
+        // XML structure
+        $urlXml = esc_url_raw(add_query_arg([
+            self::LIST_TYPE => $id,
+            'provider'      => $provider,
+            'key'           => $key,
+            'format'        => 'xml',
+            'v'             => time(),
+        ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+        $output .= sprintf(
+            '<a class="button button-secondary action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<span class="dashicons dashicons-editor-ul"></span></a>',
+            false === $checkSent ? 'target="_blank"' : '',
+            $urlXml,
+            esc_html__('Get XML', WC_EL_INV_TEXTDOMAIN)
+        );
 
-        // Get 10 order IDs after date last night
-        $ordersIds = wc_get_orders(array(
-            'status'       => array('processing', 'completed', 'refunded'),
-            'limit'        => self::$argsLimit,
-            'orderby'      => 'date',
-            'order'        => 'ASC',
-            'date_created' => '>' . strtotime($item['date_created']),
-            'return'       => 'ids',
-        ));
+        // XML view whit style
+        $urlXml = esc_url_raw(add_query_arg([
+            self::LIST_TYPE => $id,
+            'provider'      => $provider,
+            'key'           => $key,
+            'format'        => 'xml',
+            'view'          => 'true',
+            'v'             => time(),
+        ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+        $output .= sprintf(
+            '<a class="button button-primary action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<span class="dashicons dashicons-visibility"></span></a>',
+            false === $checkSent ? 'target="_blank"' : '',
+            $urlXml,
+            esc_html__('View XML', WC_EL_INV_TEXTDOMAIN),
+        );
 
-        if (self::$itemN <= 10 &&
-            'shop_order' === $orderType &&
-            1 == $this->get_pagenum() &&
-            ($itemDateTime instanceof \DateTime && $itemDateTime->format('Ym') === date('Ym', time())) &&
-            count($ordersIds) < self::$limit &&
-            (! $dateOrderIN &&
-             ! $dateOrderOUT &&
-             ! $orderSearch)
-        ) {
-            $n = base64_encode('item__' . self::$itemN);
-            $nonce   = wp_create_nonce('wc_el_inv_invoice_xml');
+        // XML download
+        $urlXml = esc_url_raw(add_query_arg([
+            self::LIST_TYPE => $id,
+            'provider'      => $provider,
+            'key'           => $key,
+            'format'        => 'xml',
+            'save'          => 'true',
+            'v'             => time(),
+        ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+        $output .= sprintf(
+            '<a class="button button-secondary button-save action-endpoint" %1$s href="%2$s" title="%3$s" %4$s>' .
+            '<span class="dashicons dashicons-media-code"></span></a>',
+            false === $checkSent ? 'target="_blank"' : '',
+            false === $checkSent ? $urlXml : 'javascript:;',
+            false === $checkSent ?
+                esc_html__('Save XML', WC_EL_INV_TEXTDOMAIN) :
+                esc_html__('Disabled', WC_EL_INV_TEXTDOMAIN),
+            false === $checkSent ? '' : 'disabled="disabled"',
+        );
 
-            // XML structure
-            $output .= sprintf(
-                '<a class="button button-secondary action-endpoint" %1$s href="%2$s%3$s" title="%4$s">' .
-                '<span class="dashicons dashicons-editor-ul"></span></a>',
-                false === $checkSent ? 'target="_blank"' : '',
-                false === $checkSent ? esc_url($url . $id) : 'javascript:;',
-                false === $checkSent ? "?format=xml&nonce={$nonce}&item={$n}&view=false" : '',
-                esc_html__('Get Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-            );
-
-            // XML view whit style
-            $output .= sprintf(
-                '<a class="button button-primary action-endpoint" %1$s href="%2$s%3$s" title="%4$s">' .
-                '<span class="dashicons dashicons-visibility"></span></a>',
-                false === $checkSent ? 'target="_blank"' : '',
-                false === $checkSent ? esc_url($url . $id) : 'javascript:;',
-                false === $checkSent ? "?format=xml&nonce={$nonce}&item={$n}&view=true" : '',
-                esc_html__('View Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-            );
-
-            // XML download
-            $output .= sprintf(
-                '<a class="button button-secondary button-save action-endpoint" %1$s href="%2$s%3$s" title="%4$s" %5$s>' .
-                '<span class="dashicons dashicons-media-code"></span></a>',
-                false === $checkSent ? 'target="_blank"' : '',
-                false === $checkSent ? esc_url($url . $id) : 'javascript:;',
-                false === $checkSent ? "?format=xml&nonce={$nonce}&item={$n}&save=true" : '',
-                false === $checkSent ?
-                    esc_html__('Save Xml', WC_EL_INV_FREE_TEXTDOMAIN) :
-                    esc_html__('Disabled', WC_EL_INV_FREE_TEXTDOMAIN),
-                false === $checkSent ? '' : 'disabled="disabled"',
-            );
-        } else {
-            // XML structure
-            $output .= sprintf(
-                '<a class="button button-secondary action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-editor-ul"></span></a>',
-                esc_html__('Get Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
-            );
-
-            // XML view whit style
-            $output .= sprintf(
-                '<a class="button button-primary action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-visibility"></span></a>',
-                esc_html__('View Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
-            );
-
-            // XML download
-            $output .= sprintf(
-                '<a class="button button-secondary button-save action-endpoint disabled" href="javascript:;" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-media-code"></span></a>',
-                esc_html__('Save Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
-            );
-        }
-
-        if (class_exists('\Dompdf\Dompdf')) {
-            // PDF view
-            $output .= sprintf(
-                '<a class="button button-secondary button-pdf action-endpoint" %1$s href="%2$s%3$s" title="%4$s">' .
-                '<span class="dashicons dashicons-media-text"></span></a>',
-                'target="_blank"',
-                esc_url($url . $id),
-                $pdfArgs,
-                esc_html__('View PDF', WC_EL_INV_FREE_TEXTDOMAIN)
-            );
-        }
+        // PDF view
+        $urlPdf = esc_url_raw(add_query_arg([
+            self::LIST_TYPE => $id,
+            'provider'      => $provider,
+            'key'           => $key,
+            'format'        => 'pdf',
+            'nonce'         => $nonce,
+            'v'             => time(),
+        ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+        $output .= sprintf(
+            '<a class="button button-secondary button-pdf action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<span class="dashicons dashicons-media-text"></span></a>',
+            'target="_blank"',
+            $urlPdf,
+            esc_html__('View PDF', WC_EL_INV_TEXTDOMAIN)
+        );
 
         $output .= '<hr>';
 
-        self::$itemN++;
-
-        return $output;
+        /**
+         * Filter actions out put
+         *
+         * @since 1.0.0
+         */
+        return apply_filters('wc_el_inv-xml_order_list_table_actions', $output, $id, $item);
     }
 
     /**
@@ -319,13 +321,20 @@ class XmlOrderListTable extends \WP_List_Table
     private function orderCustomer($item)
     {
         $customerLink = get_edit_user_link($item['customer_id']);
-        $edit         = esc_html__('Edit customer', WC_EL_INV_FREE_TEXTDOMAIN);
+        $edit         = esc_html__('Edit customer', WC_EL_INV_TEXTDOMAIN);
 
-        $name     = isset($item['billing']['first_name']) ? $item['billing']['first_name'] : '';
-        $lastName = isset($item['billing']['last_name']) ? $item['billing']['last_name'] : '';
-        $company  = isset($item['billing']['company']) ? $item['billing']['company'] : '';
+        $name         = $item['billing']['first_name'] ?: '';
+        $lastName     = $item['billing']['last_name'] ?: '';
+        $company      = $item['billing']['company'] ?: '';
+        $customerType = $item['invoice_type'] ?: 'private';
 
-        $fullName = isset($name) ? $name . ' ' . $lastName : $company;
+        if ('private' === $customerType && '' !== $name) {
+            $fullName = $name . ' ' . ($lastName ?: '');
+        } elseif ('private' !== $customerType && '' !== $company) {
+            $fullName = $company;
+        } else {
+            $fullName = '' !== $name ? $name . ' ' . $lastName : $company;
+        }
 
         return sprintf('%s %s',
             ucfirst($fullName),
@@ -351,10 +360,10 @@ class XmlOrderListTable extends \WP_List_Table
 
         switch ($item['order_type']) {
             case 'shop_order':
-                $type = esc_html__('Order', WC_EL_INV_FREE_TEXTDOMAIN);
+                $type = esc_html__('Order', WC_EL_INV_TEXTDOMAIN);
                 break;
             case 'shop_order_refund':
-                $type = esc_html__('Refund', WC_EL_INV_FREE_TEXTDOMAIN);
+                $type = esc_html__('Refund', WC_EL_INV_TEXTDOMAIN);
                 break;
             default:
                 $type = '';
@@ -362,37 +371,51 @@ class XmlOrderListTable extends \WP_List_Table
         }
 
         try {
-            $date = isset($item['date_created']) && '' !== $item['date_created'] ?
-                $item['date_created'] : $item['date_completed'];
+            $dateCreated   = isset($item['date_created']) && '' !== $item['date_created'] ? $item['date_created'] : $item['date_modified'];
+            $dateCompleted = null;
+            if (isset($item['date_completed']) && '' !== $item['date_completed']) {
+                $dateCompleted = $item['date_completed'];
+            }
 
             $timeZone = new TimeZone();
             $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $date     = new \DateTime($date);
-            $date->setTimezone($timeZone);
 
-            $dateTime = $date->format('Y-m-d H:i');
+            // Date created
+            $dateCreated = new \DateTime($dateCreated);
+            $dateCreated->setTimezone($timeZone);
+            $dateTimeCreated = $dateCreated->format('Y-m-d H:i');
 
-            $editOrderLink = esc_url(get_edit_post_link($item['id']));
-            $edit          = esc_html__('Edit order', WC_EL_INV_FREE_TEXTDOMAIN);
+            // Date completed
+            $dateTimeCompleted = null;
+            if ($dateCompleted) {
+                $dateCompleted = new \DateTime($dateCompleted);
+                $dateCompleted->setTimezone($timeZone);
+                $dateTimeCompleted = $dateCompleted->format('Y-m-d H:i');
+            }
 
             // Refund edit link
-            $order = wc_get_order($item['id']);
             if ('shop_order_refund' === $item['order_type']) {
-                $editOrderLink = esc_url(get_edit_post_link($order->get_parent_id()) . '#order_refunds');
-                $edit          = esc_html__('Edit refund', WC_EL_INV_FREE_TEXTDOMAIN);
+                $parent_id     = $item['parent_id'];
+                $order         = OrderQuery::instance()->getOrder($parent_id, $item['provider']);
+                $editOrderLink = esc_url($order->get_edit_order_url() . '#order_refunds');
+                $edit          = esc_html__('Edit refund', WC_EL_INV_TEXTDOMAIN);
+            } else {
+                $order         = OrderQuery::instance()->getOrder($item['id'], $item['provider']);
+                $editOrderLink = esc_url($order->get_edit_order_url());
+                $edit          = esc_html__('Edit order', WC_EL_INV_TEXTDOMAIN);
             }
 
             switch ($order->get_status()) {
                 case 'processing':
-                    $status = esc_html__('Processing', WC_EL_INV_FREE_TEXTDOMAIN);
+                    $status = esc_html__('Processing', WC_EL_INV_TEXTDOMAIN);
                     $color  = 'style="color:green"';
                     break;
                 case 'completed':
-                    $status = esc_html__('Completed', WC_EL_INV_FREE_TEXTDOMAIN);
+                    $status = esc_html__('Completed', WC_EL_INV_TEXTDOMAIN);
                     $color  = 'style="color:dodgerblue"';
                     break;
                 case 'refunded':
-                    $status = esc_html__('Refunded', WC_EL_INV_FREE_TEXTDOMAIN);
+                    $status = esc_html__('Refunded', WC_EL_INV_TEXTDOMAIN);
                     $color  = 'style="color:red"';
                     break;
                 default:
@@ -402,37 +425,52 @@ class XmlOrderListTable extends \WP_List_Table
             }
 
             $output = '';
-            $output .= sprintf('<strong>%s:</strong> %s<br><strong>%s</strong> - %s %s %s <br><strong>%s </strong><span %s>%s</span> %s',
-                esc_html__('Customer', WC_EL_INV_FREE_TEXTDOMAIN),
-                $this->orderCustomer($item),
-                esc_html("#" . $item['id']),
-                "{$type}",
-                esc_html__('of', WC_EL_INV_FREE_TEXTDOMAIN),
-                "{$dateTime}",
-                sprintf('%s:', $type),
-                $color,
-                $status,
-                "<br><small class='edit'><a href='{$editOrderLink}' title='{$edit}'>{$edit}</a></small>"
+            $output .= sprintf('%s<br>%s<br>%s%s',
+                // Customer
+                sprintf('<strong>%s:</strong> %s',
+                    esc_html__('Customer', WC_EL_INV_TEXTDOMAIN),
+                    $this->orderCustomer($item)
+                ),
+                // Order / Refund created
+                sprintf('<strong>%s: %s</strong> <small>%s %s</small>',
+                    $order->get_type_label($item['order_type']),
+                    esc_html("#" . $item['id']),
+                    esc_html__('of', WC_EL_INV_TEXTDOMAIN),
+                    "{$dateTimeCreated}"
+                ),
+                // Order State
+                'shop_order_refund' !== $item['order_type'] ? sprintf(
+                    '<strong>%s:</strong> <span %s>%s</span> %s<br>',
+                    esc_html__('Status', WC_EL_INV_TEXTDOMAIN),
+                    $color,
+                    $status,
+                    $dateTimeCompleted && 'completed' === $order->get_status() ?
+                        sprintf('<small>%s</small>', $dateTimeCompleted) : '') : '',
+                // Edit Order / Refund
+                "<small class='edit'><a href='{$editOrderLink}' title='{$edit}'>{$edit}</a></small>"
             );
 
-            $nature = $order->get_meta('nature_rc');
-            $ref    = $order->get_meta('ref_norm_rc');
+            $nature = $order->get_nature_rc();
+            $ref    = $order->get_ref_norm_rc();
             if ($nature) {
-                $output .= sprintf('<hr><strong>%s:</strong> %s',
-                    esc_html__('Operation type', WC_EL_INV_FREE_TEXTDOMAIN),
+                $output .= sprintf('<hr><strong class="color_blue">%s</strong>',
+                    esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
+                );
+                $output .= sprintf('<br><strong>%s:</strong> %s',
+                    esc_html__('Operation\'s Nature', WC_EL_INV_TEXTDOMAIN),
                     $nature
                 );
             }
             if ($ref) {
                 $output .= sprintf('<br><strong>%s:</strong> %s',
-                    esc_html__('Regulatory Reference', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('Regulatory Reference', WC_EL_INV_TEXTDOMAIN),
                     $ref
                 );
             }
 
             return $output;
         } catch (\Exception $e) {
-            echo esc_html__('Order title DateTime error: ', WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
+            echo esc_html__('Order title DateTime error: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage());
         }
     }
 
@@ -448,40 +486,58 @@ class XmlOrderListTable extends \WP_List_Table
     private function orderTotal($item)
     {
         if (! isset($item['total'])) {
-            return esc_html__('Error: no total order', WC_EL_INV_FREE_TEXTDOMAIN);
+            return esc_html__('Error: no total order');
         }
 
         if (! empty($item['refunded']) && 'shop_order_refund' === $item['order_type']) {
-
-            $total = $item['refunded']['total_refunded'];
+            $provider = $item['provider'];
+            $total    = $item['refunded']['total_refunded'];
 
             if (! empty($item['current_refund_items'])) {
+                $total = 0;
                 foreach ($item['current_refund_items'] as $item) {
-                    $total = floatval($item['total']) + floatval($item['total_tax']);
+                    $total += floatval(abs($item['total'])) + floatval(abs($item['total_tax']));
                 }
             }
 
-            $editOrderLink = isset($item['order_id']) ? esc_url(get_edit_post_link($item['order_id'])) : '';
-            $currency      = isset($item['currency']) ? $item['currency'] : '';
-            $total         = sprintf('<strong>-%s %s</strong><br>%s: <a href="%s"><b>#%s</b></a>',
+            // Check order_id and parent_id to define ref order
+            $parentID = $item['order_id'] ?? null;
+            if (! $parentID) {
+                $parentID = $item['parent_id'] ?? null;
+            }
+
+            $editOrderLink = '';
+            if ($parentID) {
+                $order         = OrderQuery::instance()->getOrder($parentID, $provider);
+                $editOrderLink = esc_url($order->get_edit_order_url());
+            }
+
+            $total = sprintf('<strong>-%s %s</strong><br>%s: %s<b>#%s</b>%s',
                 $this->numberFormat(abs($total)),
-                get_woocommerce_currency_symbol($currency),
-                esc_html__('Linked order', WC_EL_INV_FREE_TEXTDOMAIN),
-                $editOrderLink,
-                isset($item['order_id']) ? $item['order_id'] : 'NaN'
+                isset($item['currency']) ? ($item['currency_symbol']) : '',
+                esc_html__('Linked order', WC_EL_INV_TEXTDOMAIN),
+                $editOrderLink ? '<a href="' . $editOrderLink . '">' : '<span>',
+                $parentID ?? 'NaN',
+                $editOrderLink ? '</a>' : '</span>',
             );
         } elseif (! empty($item['refunded']) && 'shop_order' === $item['order_type']) {
 
+            // orderTotal for refunded
+            $currentTotal = $item['refunded']['remaining_amount'];
+            if (abs($item['refunded']['total_refunded']) > abs($item['refunded']['remaining_amount'])) {
+                $currentTotal = $item['refunded']['total_refunded'];
+            }
+
             $total = sprintf('<strong>%s %s</strong>',
-                $this->numberFormat(abs($item['refunded']['remaining_amount'])),
-                get_woocommerce_currency_symbol($item['currency'])
+                $this->numberFormat(abs($currentTotal)),
+                isset($item['currency']) ? ($item['currency_symbol']) : ''
             );
 
             // check total refunded
             if (abs($item['refunded']['total_refunded']) === abs($item['total'])) {
                 $total = sprintf('<strong>%s %s</strong>',
                     $this->numberFormat(abs($item['total'])),
-                    get_woocommerce_currency_symbol($item['currency'])
+                    isset($item['currency']) ? ($item['currency_symbol']) : ''
                 );
             }
 
@@ -490,15 +546,15 @@ class XmlOrderListTable extends \WP_List_Table
                 abs($item['refunded']['total_refunded']) !== abs($item['total'])
             ) {
                 $total = $total . sprintf('<br>%s <strong>%s %s</strong>',
-                        esc_html__('Refunded', WC_EL_INV_FREE_TEXTDOMAIN),
+                        esc_html__('Refunded', WC_EL_INV_TEXTDOMAIN),
                         $this->numberFormat(abs($item['refunded']['total_refunded'])),
-                        get_woocommerce_currency_symbol($item['currency'])
+                        isset($item['currency']) ? ($item['currency_symbol']) : ''
                     );
             }
         } else {
             $total = sprintf('<strong>%s %s</strong>',
                 $this->numberFormat(abs($item['total'])),
-                get_woocommerce_currency_symbol($item['currency'])
+                isset($item['currency']) ? ($item['currency_symbol']) : ''
             );
         }
 
@@ -520,6 +576,14 @@ class XmlOrderListTable extends \WP_List_Table
      */
     private function numberFormat($number = 0, $decimal = 2, $abs = true, $decSep = '.', $thSep = '')
     {
+        if (null === $number) {
+            return null;
+        }
+
+        if (is_string($number)) {
+            $number = floatval($number);
+        }
+
         if ($abs) {
             $number = abs($number);
         }
@@ -540,38 +604,65 @@ class XmlOrderListTable extends \WP_List_Table
     {
         $options = OptionPage::init();
 
-        $order              = wc_get_order($item['id']);
-        $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
-        $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
+        $order              = OrderQuery::instance()->getOrder($item['id'], $item['provider']);
+        $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
+        $wcOrderRefundClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order_Refund');
+        $orderClass         = \WcElectronInvoice\Functions\wcOrderClassName($order,
+            '\WcElectronInvoice\Providers\Order');
+        $orderRefundClass   = \WcElectronInvoice\Functions\wcOrderClassName($order,
+            '\WcElectronInvoice\Providers\OrderRefunded');
 
-        if (! $order instanceof $wcOrderClass && ! $order instanceof $wcOrderRefundClass) {
+        if ($order instanceof $wcOrderClass) {
+            $order = OrderQuery::instance()->getOrder($item['id'], $item['provider']);
+        }
+
+        if ($order instanceof $wcOrderRefundClass) {
+            $order = OrderQuery::instance()->getOrder($item['parent_id'], $item['provider']);
+        }
+
+        if (! $order instanceof $orderClass &&
+            ! $order instanceof $orderRefundClass &&
+            ! $order instanceof $wcOrderClass &&
+            ! $order instanceof $wcOrderRefundClass) {
             return '';
         }
 
-        $number = isset($item['invoice_number']) ? $item['invoice_number'] : '';
+        // Numeration type
+        $numerationType = $order->get_billing_choice_type() ?: 'invoice';
 
         if ('shop_order_refund' === $item['order_type']) {
-            $number = $order->get_meta("refund_number_invoice-{$item['id']}");
+            $parentOrder    = OrderQuery::instance()->getOrder($item['parent_id'], $item['provider']);
+            $numerationType = $parentOrder->get_billing_choice_type();
+            $number         = $order->get_meta("refund_number_invoice-{$item['id']}");
+            if ('receipt' === $numerationType) {
+                $numerationType = 'credit_note_receipt';
+            } else {
+                $numerationType = 'credit_note';
+            }
         }
 
         // Number of digits
         $digits = $options->getOptions('number_digits_in_invoice');
         $digits = isset($digits) && '' !== $digits ? $digits : 2;
         // Prefix
-        $prefix = $options->getOptions('prefix_invoice_number');
-        $prefix = isset($prefix) && '' !== $prefix ? "{$prefix}-" : 'inv-';
+        $prefix = $options->getOptions("prefix_{$numerationType}_number");
 
         /**
          * Invoice prefix filter
          */
-        $prefix = apply_filters('wc_el_inv-prefix_invoice', $prefix, $order);
+        $prefix = apply_filters("wc_el_inv-prefix_{$numerationType}", $prefix, $order);
 
         // Suffix
-        $suffix     = $options->getOptions('suffix_invoice_number');
-        $suffixYear = $options->getOptions('suffix_year_invoice_number');
+        $suffix           = $options->getOptions('suffix_invoice_number');
+        $suffixYear       = $options->getOptions('suffix_year_invoice_number');
+        $suffixYearFormat = $options->getOptions('suffix_year_format_invoice_number') ?: 'Y';
         if ('on' === $suffixYear) {
-            $created = $order->get_date_created();
-            $suffix  = "/" . $created->format('Y');
+            if ('shop_order' === $order->get_type()) {
+                $created = $order->has_status('completed') ? $order->get_date_completed() : $order->get_date_created();
+            } else {
+                $created = $order->get_date_created();
+            }
+            $suffix = "/" . $created->format($suffixYearFormat);
         } else {
             $suffix = isset($suffix) && '' !== $suffix ? $suffix : '';
         }
@@ -579,12 +670,32 @@ class XmlOrderListTable extends \WP_List_Table
         /**
          * Invoice suffix filter
          */
-        $suffix = apply_filters('wc_el_inv-suffix_invoice', $suffix, $order);
+        $suffix          = apply_filters('wc_el_inv-suffix_number', $suffix, $order);
+        $formattedNumber = $order->get_meta("{$order->get_type()}_formatted_number_{$order->get_id()}") ?? null;
+        if ($formattedNumber) {
+            $number = apply_filters('wc_el_inv-normalize_formatted_number', $formattedNumber, $order);
+            // Update formatted if number invoice is numeric value
+            if (is_numeric($number) && ($prefix || $number)) {
+                $number = "{$prefix}{$number}{$suffix}";
+                $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
+                $order->save();
+            }
 
-        // Invoice number
-        $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
+            return $number;
+        } else {
+            $number = $item['invoice_number'] ?? '';
 
-        return isset($number) && 0 !== $number && '' !== $number ? "{$prefix}{$invNumber}{$suffix}" : '';
+            // Invoice number
+            $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
+
+            // Invoice number
+            $number = isset($number) && 0 !== $number && '' !== $number ? "{$prefix}{$invNumber}{$suffix}" : '';
+
+            $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
+            $order->save();
+        }
+
+        return apply_filters('wc_el_inv-list-table-invoice-number', $number, $order, $prefix);
     }
 
     /**
@@ -602,25 +713,32 @@ class XmlOrderListTable extends \WP_List_Table
             return '';
         }
 
-        // No UE
-        if (! in_array($item['billing']['country'], InvoiceFields::$euVatCountry, true)) {
-            return esc_html__('* Non-EU customer *', WC_EL_INV_FREE_TEXTDOMAIN);
-        }
-
         switch ($item['invoice_type']) {
             case 'company':
-                $type = esc_html__('Company', WC_EL_INV_FREE_TEXTDOMAIN);
+                $type = esc_html__('Company', WC_EL_INV_TEXTDOMAIN);
                 break;
             case 'freelance':
-                $type = esc_html__('Natural person with VAT number', WC_EL_INV_FREE_TEXTDOMAIN);
+                $type = esc_html__('Freelance', WC_EL_INV_TEXTDOMAIN);
                 break;
             case 'private':
-                $type = esc_html__('Private', WC_EL_INV_FREE_TEXTDOMAIN);
+                $type = esc_html__('Private', WC_EL_INV_TEXTDOMAIN);
                 break;
             default:
-                $type = esc_html__('(*) No data, set the data from the user profile before generating the xml invoice',
-                    WC_EL_INV_FREE_TEXTDOMAIN);;
+                $type = '';
                 break;
+        }
+
+        if ('' !== $item['invoice_type'] &&
+            ('company' !== strtolower($type) && 'freelance' !== strtolower($type) && 'private' !== strtolower($type))
+        ) {
+            // Sanitize custom invoice_type
+            $item['invoice_type'] = str_replace(array('_', '-'), ' ', $item['invoice_type']);
+            $type                 = esc_html__(ucfirst($item['invoice_type']), WC_EL_INV_TEXTDOMAIN);
+        }
+
+        // No UE
+        if (! in_array($item['billing']['country'], InvoiceFields::$euVatCountry, true)) {
+            return $type . esc_html__('* Non-EU customer *', WC_EL_INV_TEXTDOMAIN);
         }
 
         return $type;
@@ -637,30 +755,31 @@ class XmlOrderListTable extends \WP_List_Table
     {
         switch ($item['choice_type']) {
             case 'receipt':
-                if('shop_order_refund' === $item['order_type']) {
+                if ('shop_order_refund' === $item['order_type']) {
                     $type = sprintf('<span style="color:red;" class="dashicons dashicons-media-text" title="%s"></span>',
-                        esc_html_x('Refund', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                        esc_html_x('Refund', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
                     );
                 } else {
                     $type = sprintf('<span style="color:dodgerblue;" class="dashicons dashicons-media-text" title="%s"></span>',
-                        esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                        esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
                     );
                 }
+                break;
             case 'invoice':
             case '':
                 if ('shop_order' === $item['order_type']) {
                     $type = sprintf('<span style="color:green;" class="dashicons dashicons-media-text" title="%s"></span>',
-                        esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                        esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
                     );
                 } else {
                     $type = sprintf('<span style="color:red;" class="dashicons dashicons-media-text" title="%s"></span>',
-                        esc_html_x('Refund', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                        esc_html_x('Refund', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
                     );
                 }
                 break;
             default:
                 $type = sprintf('<span style="color:green;" class="dashicons dashicons-media-text" title="%s"></span>',
-                    esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN)
+                    esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
                 );
                 break;
         }
@@ -695,11 +814,11 @@ class XmlOrderListTable extends \WP_List_Table
         }
 
         if (! $value && ! in_array($item['billing']['country'], InvoiceFields::$euVatCountry, true)) {
-            return esc_html__('Non-EU customer', WC_EL_INV_FREE_TEXTDOMAIN);
+            return esc_html__('Non-EU customer', WC_EL_INV_TEXTDOMAIN);
         }
 
         if (null === $value) {
-            return esc_html__('(*) No data', WC_EL_INV_FREE_TEXTDOMAIN);
+            return esc_html__('(*) No data', WC_EL_INV_TEXTDOMAIN);
         }
 
         return $value;
@@ -714,7 +833,6 @@ class XmlOrderListTable extends \WP_List_Table
      */
     private function sentInvoice($item)
     {
-
         if (! isset($item['invoice_sent'])) {
             return '';
         }
@@ -736,14 +854,17 @@ class XmlOrderListTable extends \WP_List_Table
      */
     public function reorder($a, $b)
     {
-        // If no sort, default to id
-        $orderby = (! empty($_GET['orderby'])) ? $_GET['orderby'] : 'id';
+        // If no sort, default to date_completed
+        $orderbyDefault = apply_filters('wc_el_inv-list-table-invoice-orderby_default', 'date_completed');
+        $orderby        = (! empty($_GET['orderby'])) ? $_GET['orderby'] : $orderbyDefault;
         // If no order, default to asc
         $order = (! empty($_GET['order'])) ? $_GET['order'] : 'desc';
         // Determine sort order
 
         if (isset($orderby) && '' !== $orderby) {
-            $result = strcmp($a[$orderby], $b[$orderby]);
+            $aOrder = $a[$orderby] ?? null;
+            $bOrder = $b[$orderby] ?? null;
+            $result = strcmp($aOrder, $bOrder);
 
             // Send final sort direction to usort
             return ($order === 'asc') ? $result : -$result;
@@ -753,7 +874,7 @@ class XmlOrderListTable extends \WP_List_Table
     /**
      * Data Order
      *
-     * @param $order
+     * @param OrderAbstract $order
      *
      * @return array
      * @since 1.0.0
@@ -763,29 +884,30 @@ class XmlOrderListTable extends \WP_List_Table
     {
         // Customer ID
         $customerID = $order->get_user_id();
-        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
+        \WcElectronInvoice\Functions\setCustomerLocation($customerID);
 
         // Initialize Orders data and type.
-        $orderType   = $order->get_type();
-        $orderData   = $order->get_data();
+        $orderType = $order->get_type();
+        $orderData = $order->get_data();
+
         $invoiceMeta = array(
-            'vat_number'   => $order->get_meta('_billing_vat_number'),
-            'tax_code'     => $order->get_meta('_billing_tax_code'),
-            'invoice_type' => $order->get_meta('_billing_invoice_type'),
-            'sdi_type'     => $order->get_meta('_billing_sdi_type'),
-            'choice_type'  => $order->get_meta('_billing_choice_type'),
+            'vat_number'   => $order->get_vat_number(),
+            'tax_code'     => $order->get_billing_tax_code(),
+            'invoice_type' => $order->get_invoice_type(),
+            'sdi_type'     => $order->get_sdi_type(),
+            'choice_type'  => $order->get_billing_choice_type(),
         );
 
         // Order Invoice number.
-        $invoiceNumber = $order->get_meta('order_number_invoice');
-        $invoiceSent   = \WcElectronInvoiceFree\Functions\getPostMeta('_invoice_sent', '', $order->get_id());
+        $invoiceNumber = $order->get_order_number_invoice();
+        $invoiceSent   = $order->get_invoice_sent();
 
         $refundedData = array(
             'remaining_amount'        => $order->get_remaining_refund_amount(),
             'remaining_items'         => $order->get_remaining_refund_items(),
             'total_qty_refunded'      => $order->get_total_qty_refunded(),
             'total_refunded'          => $order->get_total_refunded(),
-            'refunded_payment_method' => $order->get_meta('refund_payment_method'),
+            'refunded_payment_method' => $order->get_refund_payment_method(),
         );
 
         // Initialize Order Items
@@ -800,26 +922,21 @@ class XmlOrderListTable extends \WP_List_Table
         $refundedItem       = array();
 
         foreach ($orderItems as $item) {
-            if ($item instanceof \WC_Order_Item_Product) {
-                $product = wc_get_product($item->get_product_id());
-                $sku     = null;
-                if ($product instanceof \WC_Product) {
-                    $sku = $product->get_sku();
-                }
-                $itemsData[] = array_merge(
-                    $item->get_data(),
-                    isset($sku) ? array('sku' => $sku) : array()
-                );
 
-                if (0 !== $order->get_qty_refunded_for_item($item->get_id())) {
-                    $refundedItem[] = array(
-                        'product_id'            => $item->get_product_id(),
-                        'name'                  => $item->get_name(),
-                        'total_price'           => $item->get_total(),
-                        'total_tax'             => $item->get_total_tax(),
-                        'qty_refunded_for_item' => $order->get_qty_refunded_for_item($item->get_id()),
-                    );
-                }
+            $sku         = $item->get_product()->get_sku();
+            $itemsData[] = array_merge(
+                $item->get_data(),
+                isset($sku) ? array('sku' => $sku) : array()
+            );
+
+            if (0 !== $order->get_qty_refunded_for_item($item->get_id())) {
+                $refundedItem[] = array(
+                    'product_id'            => $item->get_product_id(),
+                    'name'                  => $item->get_name(),
+                    'total_price'           => $item->get_total(),
+                    'total_tax'             => $item->get_total_tax(),
+                    'qty_refunded_for_item' => $order->get_qty_refunded_for_item($item->get_id()),
+                );
             }
         }
 
@@ -836,9 +953,9 @@ class XmlOrderListTable extends \WP_List_Table
             $refundShip = $refundShipTax = 0;
             foreach ($dataShip as $key => $data) {
                 if ('id' === $key) {
-                    $taxRates = isset($dataShip['tax_class']) ? \WC_Tax::get_rates($dataShip['tax_class']) : array();
+                    $taxRates = isset($dataShip['tax_class']) ? $order->get_tax_provider()->get_rates($dataShip['tax_class']) : array();
                     if (empty($taxRates)) {
-                        $taxRates = \WC_Tax::get_base_tax_rates();
+                        $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                     }
                     if (! empty($taxRates)) {
                         $id            = array_keys($taxRates);
@@ -864,9 +981,9 @@ class XmlOrderListTable extends \WP_List_Table
             $refundFee = $refundFeeTax = 0;
             foreach ($dataFee as $key => $data) {
                 if ('id' === $key) {
-                    $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                    $taxRates = $order->get_tax_provider()->get_rates($dataFee['tax_class']);
                     if (empty($taxRates)) {
-                        $taxRates = \WC_Tax::get_base_tax_rates();
+                        $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                     }
                     if (! empty($taxRates)) {
                         $id           = array_keys($taxRates);
@@ -900,7 +1017,7 @@ class XmlOrderListTable extends \WP_List_Table
     /**
      * Data Refund Order
      *
-     * @param $order
+     * @param OrderAbstract $order
      *
      * @return array
      * @since 1.0.0
@@ -908,34 +1025,37 @@ class XmlOrderListTable extends \WP_List_Table
      */
     public function getDataRefundOrder($order)
     {
-        $parentOrder = wc_get_order($order->get_parent_id());
+
+        $parentOrder = OrderQuery::instance()->getOrder($order->get_parent_id(), $order->get_provider());
+
         $parentOrder->get_user_id();
 
         // Customer ID
         $customerID = $parentOrder->get_user_id();
-        \WcElectronInvoiceFree\Functions\setCustomerLocation($customerID);
+        \WcElectronInvoice\Functions\setCustomerLocation($customerID);
         $refundID = $order->get_id();
 
         // Initialize Orders data and type.
-        $orderType    = $order->get_type();
-        $orderData    = $order->get_data();
+        $orderType = $order->get_type();
+        $orderData = $order->get_data();
+
         $invoiceMeta  = array(
-            'vat_number'   => $parentOrder->get_meta('_billing_vat_number'),
-            'tax_code'     => $parentOrder->get_meta('_billing_tax_code'),
-            'invoice_type' => $parentOrder->get_meta('_billing_invoice_type'),
-            'sdi_type'     => $parentOrder->get_meta('_billing_sdi_type'),
-            'choice_type'  => $parentOrder->get_meta('_billing_choice_type'),
+            'vat_number'   => $parentOrder->get_vat_number(),
+            'tax_code'     => $parentOrder->get_billing_tax_code(),
+            'invoice_type' => $parentOrder->get_invoice_type(),
+            'sdi_type'     => $parentOrder->get_sdi_type(),
+            'choice_type'  => $parentOrder->get_billing_choice_type(),
         );
         $refundedData = array(
             'remaining_amount'        => $parentOrder->get_remaining_refund_amount(),
             'remaining_items'         => $parentOrder->get_remaining_refund_items(),
             'total_qty_refunded'      => $parentOrder->get_total_qty_refunded(),
             'total_refunded'          => $parentOrder->get_total_refunded(),
-            'refunded_payment_method' => $parentOrder->get_meta('refund_payment_method'),
+            'refunded_payment_method' => $parentOrder->get_refund_payment_method(),
         );
         // Order Refund Invoice number.
         $invoiceNumber = $order->get_meta("refund_number_invoice-{$refundID}");
-        $invoiceSent   = \WcElectronInvoiceFree\Functions\getPostMeta('_invoice_sent', '', $order->get_id());
+        $invoiceSent   = $order->get_invoice_sent();
 
         // Parent billing data.
         $billingParentData = array(
@@ -965,7 +1085,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         // Current order refund item data
         // Product line
-        $refundOrder      = wc_get_order($refundID);
+        $refundOrder      = OrderQuery::instance()->getOrder($refundID, $order->get_provider());
         $refundOrderItems = $refundOrder->get_items();
         $currentRefund    = array();
         // Items refunded
@@ -1011,9 +1131,9 @@ class XmlOrderListTable extends \WP_List_Table
                 $refundFee = $refundFeeTax = $rate = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                        $taxRates = $order->get_tax_provider()->get_rates($dataFee['tax_class']);
                         if (empty($taxRates)) {
-                            $taxRates = \WC_Tax::get_base_tax_rates();
+                            $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                         }
                         if (! empty($taxRates)) {
                             $taxRate      = reset($taxRates);
@@ -1037,14 +1157,11 @@ class XmlOrderListTable extends \WP_List_Table
         }
 
         foreach ($orderItems as $item) {
-            if ($item instanceof \WC_Order_Item_Product) {
-                $varID   = $item->get_variation_id();
-                $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                $product = wc_get_product($id);
-                $sku     = null;
-                if ($product instanceof \WC_Product) {
-                    $sku = $product->get_sku();
-                }
+
+            if (is_subclass_of($item, '\WcElectronInvoice\Providers\OrderItemAbstract')) {
+                $varID               = $item->get_variation_id();
+                $id                  = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                $sku                 = $item->get_sku();
                 $itemsRefundedData[] = array_merge(
                     $item->get_data(),
                     isset($sku) ? array('sku' => $sku) : array()
@@ -1074,9 +1191,9 @@ class XmlOrderListTable extends \WP_List_Table
             $refundFee = $refundFeeTax = 0;
             foreach ($dataFee as $key => $data) {
                 if ('id' === $key) {
-                    $taxRates = \WC_Tax::get_rates($dataFee['tax_class']);
+                    $taxRates = $order->get_tax_provider()->get_rates($dataFee['tax_class']);
                     if (empty($taxRates)) {
-                        $taxRates = \WC_Tax::get_base_tax_rates();
+                        $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                     }
                     if (! empty($taxRates)) {
                         $id           = array_keys($taxRates);
@@ -1101,9 +1218,9 @@ class XmlOrderListTable extends \WP_List_Table
             $refundShip = $refundShipTax = 0;
             foreach ($dataShip as $key => $data) {
                 if ('id' === $key) {
-                    $taxRates = \WC_Tax::get_rates($itemShip->get_tax_class());
+                    $taxRates = $order->get_tax_provider()->get_rates($itemShip->get_tax_class());
                     if (empty($taxRates)) {
-                        $taxRates = \WC_Tax::get_base_tax_rates();
+                        $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                     }
                     if (! empty($taxRates)) {
                         $id            = array_keys($taxRates);
@@ -1145,8 +1262,146 @@ class XmlOrderListTable extends \WP_List_Table
      */
     public function getOrders($onlyCount = false)
     {
-        $status    = array('processing', 'completed', 'refunded');
-        $paramData = 'date_created';
+        // @codingStandardsIgnoreLine
+        $provider      = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_provider', FILTER_UNSAFE_RAW);
+        $state         = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_state', FILTER_UNSAFE_RAW);
+        $type          = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_type', FILTER_UNSAFE_RAW);
+        $dateIN        = \WcElectronInvoice\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
+        $dateOUT       = \WcElectronInvoice\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
+        $orderToSearch = \WcElectronInvoice\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
+
+        // prepare query args
+        $args = $this->prepareQueryArgs($state, $type, $dateIN, $dateOUT);
+
+        /**
+         * Add filter for get receipt order
+         */
+        add_filter('woocommerce_order_data_store_cpt_get_orders_query',
+            function ($query, $queryVars) use ($type, $orderToSearch) {
+                if ('receipt' === $type && empty($queryVars['_billing_choice_type'])) {
+                    $query['meta_query'][] = array(
+                        'key'   => '_billing_choice_type',
+                        'value' => esc_attr($type),
+                    );
+                }
+
+                if ('invoice' === $type && empty($queryVars['_billing_choice_type'])) {
+                    $query['meta_query'][] = array(
+                        'key'   => '_billing_choice_type',
+                        'value' => esc_attr($type),
+                    );
+                }
+
+                return $query;
+            }, 10, 2);
+
+        $ordersList = array();
+        try {
+
+            $orders = OrderQuery::instance()->getOrders($args);
+
+            // filter the order based on some criteria
+            $orders = $this->filterOrders($orders, $state, $type, $dateIN, $dateOUT, $orderToSearch, $provider);
+
+            foreach ($orders as $index => $order) {
+                self::$listIds[$order->get_id()] = $order;
+            }
+
+            foreach (self::$listIds as $id => $order) {
+                $orderID = (int)$order->get_id();
+                if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+                    $uid   = (int)get_option('pop_account_user_id', false);
+                    $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+                    if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
+                        $ordersList[$orderID] = $this->getDataRefundOrder($order);
+                    }
+                } else {
+                    $ordersList[$orderID] = $this->getDataOrder($order);
+                }
+            }
+
+            // Store current filtered document
+            if ($dateIN || $dateOUT || $type || $state) {
+                // Store
+                update_option('temp_order_filtered', $ordersList);
+            } else {
+
+                if (count($ordersList) > 0) {
+                    // Store
+                    update_option('temp_order_filtered', $ordersList);
+                } else {
+                    update_option('temp_order_filtered', array());
+                }
+            }
+
+            if ($onlyCount) {
+                return count($ordersList);
+            } else {
+                return $ordersList;
+            }
+        } catch (\Exception $e) {
+            echo esc_html__("No orders found: ", WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage());
+
+            return $ordersList;
+        }
+    }
+
+    /**
+     * Set orders for list
+     *
+     * @param $orders
+     *
+     * @return mixed
+     */
+    public function filterOrders(
+        $orders,
+        $state = '',
+        $type = '',
+        $dateIN = '',
+        $dateOUT = '',
+        $orderToSearch = '',
+        $provider = ''
+    ) {
+
+        // search an order by order id or invoice number
+        // and return the result
+        if ($orderToSearch) {
+            return $this->filterOrderToSearch($orders, $orderToSearch);
+        }
+
+        $orders = $this->filterNormalOrders($orders, $state, $type, $dateIN, $dateOUT, $orderToSearch, $provider);
+        $orders = $this->filterRefundedOrders($orders, $state, $type, $dateIN, $dateOUT, $orderToSearch, $provider);
+
+        return $orders;
+    }
+
+    /**
+     * Prepare query args
+     *
+     * @param $state
+     * @param $type
+     * @param $dateIN
+     * @param $dateOUT
+     *
+     * @return array|mixed|null
+     * @throws \Exception
+     */
+    private function prepareQueryArgs($state, $type, $dateIN, $dateOUT)
+    {
+
+        // Order state
+        if ($state) {
+            $status = array($state); // completed, processing, refunded
+            if ('completed' === $state) {
+                $paramData = 'date_completed';
+            } else {
+                $paramData = 'date_created';
+            }
+        } else {
+            // Default status
+            $status    = array('processing', 'completed', 'refunded');
+            $paramData = 'date_created';
+        }
 
         $args = array(
             'status'  => $status,
@@ -1156,38 +1411,15 @@ class XmlOrderListTable extends \WP_List_Table
             'return'  => 'ids',
         );
 
-        // Invoice last 30 days
-        try {
-            $timeZone = new TimeZone();
-            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $now      = new \DateTime('now');
-            $now->setTimezone($timeZone);
+        // Order data
+        $ordersData = array();
 
-            $before = $now->getTimestamp();
-            $now->modify(apply_filters('wc_el_inv-orders_days_range', "-14 days"));
-            $after                = $now->getTimestamp();
-            $args['date_created'] = "{$after}...{$before}";
-        } catch (\Exception $e) {
-        }
-
-        // Order Class
-        $ordersData         = array();
-
-        // @codingStandardsIgnoreLine
-        $customer      = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
-        $type          = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
-        $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
-        $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
-        $orderToSearch = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
-
-        if ($customer && isset($customer) && '' !== $customer) {
-            $args['customer_id'] = intval($customer);
-        }
-
-        if ($type && isset($type) && '' !== $type && 'receipt' !== $type) {
+        // Set args type
+        if ($type && '' !== $type && 'receipt' !== $type && 'invoice' !== $type) {
             $args['type'] = "{$type}";
         }
 
+        // Set dates args
         if ($dateIN || $dateOUT) {
             $timeZone = new TimeZone();
             $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
@@ -1195,11 +1427,16 @@ class XmlOrderListTable extends \WP_List_Table
             $nowOut   = new \DateTime('now');
             $nowIn->setTimezone($timeZone);
             $nowOut->setTimezone($timeZone);
-            $dateIN  = $nowIn->setTimestamp($dateIN);
-            $dateOUT = $nowOut->setTimestamp($dateOUT);
 
-            $dateINTime  = $dateIN->getTimestamp() ?: 0;
-            $dateOUTTime = $dateOUT->getTimestamp() ?: 0;
+            if ('NaN' !== $dateIN) {
+                $dateIN = $nowIn->setTimestamp($dateIN);
+            }
+            if ('NaN' !== $dateOUT) {
+                $dateOUT = $nowOut->setTimestamp($dateOUT);
+            }
+
+            $dateINTime  = $dateIN instanceof \DateTime ? $dateIN->getTimestamp() : 0;
+            $dateOUTTime = $dateOUT instanceof \DateTime ? $dateOUT->getTimestamp() : 0;
 
             if (isset($dateINTime) && 0 !== $dateINTime && ! $dateOUTTime) {
                 $args[$paramData] = ">{$dateINTime}";
@@ -1216,244 +1453,294 @@ class XmlOrderListTable extends \WP_List_Table
             }
         }
 
-        $query  = new \WC_Order_Query($args);
-        $orders = $query->get_orders();
-
-        // Get single order to search
-        if ($orderToSearch) {
-            $order = wc_get_order($orderToSearch);
-            $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
-            $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
-
-            if ($order instanceof $wcOrderClass || $order instanceof $wcOrderRefundClass) {
-                switch ($order) {
-                    // Shop Order
-                    case $order instanceof $wcOrderClass:
-                        $ordersData[] = $this->getDataOrder($order);
-                        break;
-                    // Order Refunded
-                    case $order instanceof $wcOrderRefundClass:
-                        $ordersData[] = $this->getDataRefundOrder($order);
-                        break;
-                    default:
-                        $ordersData[] = array();
-                        break;
-                }
-            }
-
-            if ($onlyCount) {
-                return count($ordersData);
-            } else {
-                return $ordersData;
-            }
-        }
-
-        if ($onlyCount) {
-            return count($orders);
+        // Last 25 Invoice
+        if (! $dateIN || ! $dateOUT) {
+            $args['limit'] = 25;
         }
 
         /**
-         * Add filter for get receipt order
+         * Filters $args
          */
-        add_filter('woocommerce_order_data_store_cpt_get_orders_query', function ($query, $queryVars) use ($type) {
-            if ('receipt' === $type && empty($queryVars['_billing_choice_type'])) {
-                $query['meta_query'][] = array(
-                    'key'   => '_billing_choice_type',
-                    'value' => esc_attr($type),
-                );
+        $args = apply_filters('wc_el_inv-xml_list_query_args', $args);
+
+        return $args;
+    }
+
+    /**
+     * Filters order by order id or invoice number
+     *
+     * @param OrderAbstract[] $orders
+     * @param                 $orderToSearch
+     *
+     * @return array
+     */
+    private function filterOrderToSearch($orders, $orderToSearch)
+    {
+
+        $ordersResult = [];
+
+        if (empty($orderToSearch)) {
+            return $orders;
+        }
+
+        $orderToSearch = is_numeric($orderToSearch) ? intval($orderToSearch) : $orderToSearch;
+
+        // ordersToSearch is order id or invoice number
+        foreach ($orders as $index => $order) {
+
+            // search by order id
+            if ((int)$order->get_id() === $orderToSearch) {
+                $ordersResult[] = $order;
+                continue;
             }
 
-            return $query;
-        }, 10, 2);
+            // search by invoice number
+            if ((int)$order->get_order_number_invoice() === $orderToSearch) {
+                $ordersResult[] = $order;
+                continue;
+            }
 
-        // Set order for list
-        try {
-            $incrementRefund = 0;
-            foreach ($orders as $index => $orderID) {
-                $order = wc_get_order($orderID);
-                $wcOrderClass       = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order');
-                $wcOrderRefundClass = \WcElectronInvoiceFree\Functions\wcOrderClassName($order, '\WC_Order_Refund');
+            // search by meta refund_number_invoice-$orderToSearch
+            if ((int)$order->get_meta("refund_number_invoice-{$orderToSearch}") === $orderToSearch) {
+                $ordersResult[] = $order;
+                continue;
+            }
 
-                if ($order instanceof $wcOrderClass) {
-                    $data      = $order->get_data();
-                    $checkSent = getPostMeta('_invoice_sent', null, $order->get_id());
-                    $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
+            // search by wfc-issued_invoice_number
+            if ((int)$order->get_meta('wfc-issued_invoice_number') === $orderToSearch) {
+                $ordersResult[] = $order;
+                continue;
+            }
 
-                    if ($type && '' !== $type && 'receipt' === $type) {
-                        // Remove receipt if filter meta choice_type is't receipt
-                        // Get meta order choice type
-                        $meta = $order->get_meta('_billing_choice_type');
-                        if ('receipt' !== $meta) {
-                            unset($orders[$index]);
-                        }
-                    } elseif ($type && '' !== $type && 'shop_order' === $type) {
-                        // Remove receipt if filter choice_type is't invoice
-                        // Get meta order choice type
-                        $meta = $order->get_meta('_billing_choice_type');
-                        if ('invoice' !== $meta) {
-                            unset($orders[$index]);
-                        }
-                    }
+            unset($orders[$index]);
+        }
 
-                    if (! $checkSent &&
-                        (floatval($order->get_total()) === floatval(0) ||
-                         floatval($order->get_total()) === floatval($order->get_total_refunded()))
-                    ) {
-                        // Unset order
-                        // Invoice order not sent and order total is equal total refunded or order total is zero
+        return $ordersResult;
+    }
+
+    /**
+     * Filter Orders subclass of Order
+     *
+     * @param $orders
+     * @param $state
+     * @param $type
+     * @param $dateIN
+     * @param $dateOUT
+     * @param $orderToSearch
+     *
+     * @return mixed
+     * @throws \Exception
+     */
+    private function filterNormalOrders(
+        $orders,
+        $state = '',
+        $type = '',
+        $dateIN = '',
+        $dateOUT = '',
+        $orderToSearch = '',
+        $provider = ''
+    ) {
+
+        foreach ($orders as $index => $order) {
+            if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order')) {
+                // Remove different provider from list
+                if (! empty($provider) && 'all' !== $provider && $provider !== $order->get_provider()) {
+                    unset($orders[$index]);
+                }
+                $data      = $order->get_data();
+                $checkSent = $order->get_invoice_sent() === 'sent' ? true : false;
+                // Remove receipt if filter meta choice_type is't receipt
+                // Get meta order choice type
+                if ('receipt' === $type) {
+                    $meta = $order->get_billing_choice_type();
+                    if ('receipt' !== $meta) {
                         unset($orders[$index]);
-                    }
-
-                    // Unset refund
-                    // Check for remove order refund from list
-                    if (method_exists($order, 'get_refunds')) {
-                        $refunds = $order->get_refunds();
-                        if (! empty($refunds)) {
-                            foreach ($refunds as $indexRefund => $refund) {
-
-                                if (! $checkSent) {
-                                    // No sent Invoice remove refund from list
-                                    unset($refunds[$indexRefund]);
-                                }
-
-                                if (! $checkSent &&
-                                    floatval(0) === (abs($order->get_total()) - abs($refund->get_total()))
-                                ) {
-                                    // No sent and zero is diff from order total and total refunded
-                                    // Order totally refunded and not sent
-                                    unset($refunds[$indexRefund]);
-                                } elseif (! $checkSent && $refund->get_parent_id() === $order->get_id()) {
-                                    // No sent Invoice and order id equal refund id
-                                    unset($refunds[$indexRefund]);
-                                }
-
-                                if (isset($args['customer_id'])) {
-                                    if (! empty($refunds)) {
-                                        // Merge order and refund if filter by customers
-                                        $orders = array_merge($orders, array($refund));
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // Force date completed for filter invoice
-                    if (null === $data['date_completed']) {
-                        $timeZone = new TimeZone();
-                        $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-                        $date     = new \DateTime($data['date_modified']);
-                        $date->setTimezone($timeZone);
-
-                        $order->set_date_completed($date->getTimestamp());
-                        $order->save();
                     }
                 }
 
-                // Unset order refund
+                // Remove receipt if filter choice_type is't invoice
+                // Get meta order choice type
+                elseif ('invoice' === $type) {
+                    $meta = $order->get_billing_choice_type();
+                    $meta = empty($meta) ? 'invoice' : $meta;
+                    if ('invoice' !== $meta) {
+                        unset($orders[$index]);
+                    }
+                }
+
+                // Remove if disable choice type
+                $choiceTypeCheck = OptionPage::init()->getOptions('invoice_choice_type');
+                if ('on' !== $choiceTypeCheck) {
+                    $meta = $order->get_billing_choice_type();
+                    if ('receipt' === $meta) {
+                        unset($orders[$index]);
+                    }
+                }
+
+                // Disable invoice order whit total zero
+                if (! $checkSent && disableInvoiceOnOrderTotalZero($order)) {
+                    // Unset order
+                    // Invoice order total is zero
+                    unset($orders[$index]);
+                }
+
+                // Unset order
+                // Invoice order not sent and order total is equal total refunded
+                if (! $checkSent &&
+                    floatval($order->get_total()) === floatval($order->get_total_refunded()) &&
+                    'refunded' === $order->get_status()
+                ) {
+                    unset($orders[$index]);
+                }
+
+                // Unset refund
                 // Check for remove order refund from list
-                if ($order instanceof $wcOrderRefundClass) {
+                if (method_exists($order, 'get_refunds')) {
+                    $refunds = $order->get_refunds();
+                    if (! empty($refunds)) {
+                        foreach ($refunds as $indexRefund => $refund) {
 
-                    // Get check order sent meta time
-                    $checkOrderSentTime = getPostMeta('_invoice_sent_timestamp', null, $order->get_parent_id());
-                    $checkOrderSentTime = isset($checkOrderSentTime) && '' !== $checkOrderSentTime ? $checkOrderSentTime : false;
-                    // Get check order sent meta
-                    $checkSent   = getPostMeta('_invoice_sent', null, $order->get_parent_id());
-                    $checkSent   = isset($checkSent) && 'sent' === $checkSent ? true : false;
-                    $parentOrder = wc_get_order($order->get_parent_id());
-                    // Get refund sent meta
-                    $checkRefundSent = getPostMeta('_invoice_sent', null, $order->get_id());
-                    $checkRefundSent = isset($checkRefundSent) && 'sent' === $checkRefundSent ? true : false;
-                    // Get refund sent meta time
-                    $invoiceRefundSentTime = getPostMeta('_invoice_sent_timestamp', null, $order->get_id());
-                    $invoiceRefundSentTime = isset($invoiceRefundSentTime) && '' !== $invoiceRefundSentTime ? $invoiceRefundSentTime : false;
-
-                    if (! $checkSent) {
-                        // No sent Invoice remove refund from list
-                        unset($orders[$index]);
-                    }
-
-                    // If the invoice time stamp is greater than the repayment time, it means that the
-                    // refund was generated before the invoice was sent.
-                    if ($checkSent && (intval($checkOrderSentTime) > intval($invoiceRefundSentTime))) {
-                        unset($orders[$index]);
-                    }
-
-                    $totalRefund = abs($parentOrder->get_total_refunded());
-                    $refunds     = $parentOrder->get_refunds();
-                    if (! $checkSent && floatval(0) === (abs($parentOrder->get_total()) - $totalRefund)) {
-                        // No sent Invoice and zero is diff from order total and total refunded
-                        unset($orders[$index]);
-                    } elseif (! $checkSent && $order->get_parent_id() === $order->get_id()) {
-                        // No sent Invoice and order id equal refund id
-                        unset($orders[$index]);
-                    } elseif ((! $checkSent && ! $checkRefundSent) && floatval(0) === (abs($parentOrder->get_total()) - $totalRefund)) {
-                        // No sent Invoice and Refund Total refund order
-                        unset($orders[$index]);
-                    } elseif ($checkSent && ! $checkRefundSent) {
-                        // If invoice sent and current refund not sent refund isset multi refund
-                        $numberRefund = count($refunds);
-                        if ($numberRefund > 1) {
-                            // Last refund
-                            $sent = getPostMeta('_invoice_sent', null, $order->get_id());
-                            // If last refund not sent and isset other refunds continue else unset order
-                            if ('no_sent' === $sent && isset($refunds[$index - $incrementRefund]) && $refunds[$index - $incrementRefund] instanceof $wcOrderRefundClass) {
-                                continue;
-                            } else {
-                                unset($orders[$index]);
+                            if (! $checkSent) {
+                                // No sent Invoice remove refund from list
+                                unset($refunds[$indexRefund]);
                             }
-                        } elseif ($numberRefund === 1) {
-                            // Refund
-                            $sent = getPostMeta('_invoice_sent', null, $order->get_id());
-                            // Invoice
-                            $sentParent = getPostMeta('_invoice_sent', null, $parentOrder->get_id());
-                            if (! $sentParent && 'no_sent' === $sent &&
-                                isset($refunds[$index - $incrementRefund]) && $refunds[$index - $incrementRefund] instanceof $wcOrderRefundClass
+
+                            // No sent and zero is diff from order total and total refunded
+                            // Order totally refunded and not sent
+                            if (! $checkSent &&
+                                0.00 === (abs($order->get_total()) - abs($refund->get_total()))
                             ) {
-                                unset($orders[$index]);
+                                unset($refunds[$indexRefund]);
+                            } // No sent Invoice and order id equal refund id
+                            elseif (! $checkSent && $refund->get_parent_id() === $order->get_id()) {
+                                unset($refunds[$indexRefund]);
                             }
                         }
                     }
                 }
-            }
-        } catch (\Exception $e) {
-            echo esc_html__("No orders found: ", WC_EL_INV_FREE_TEXTDOMAIN) . $e->getMessage();
 
-            return $ordersData;
-        }
+                // Force date completed for filter invoice
+                if (null === $data['date_completed']) {
+                    $timeZone = new TimeZone();
+                    $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+                    $date     = new \DateTime($data['date_modified']);
+                    $date->setTimezone($timeZone);
 
-        if (! empty($orders)) {
-            // Set list ids
-            foreach ($orders as $orderID) {
-                $order           = wc_get_order($orderID);
-                self::$listIds[] = $order->get_id();
-            }
-            self::$listIds = array_unique(self::$listIds);
+                    // Save date completed
+                    $order->set_date_completed($date->getTimestamp());
 
-            foreach ($orders as $orderID) {
-                $order = wc_get_order($orderID);
-                switch ($order) {
-                    // Shop Order
-                    case $order instanceof $wcOrderClass:
-                        $ordersData[] = $this->getDataOrder($order);
-                        break;
-                    // Order Refunded
-                    case $order instanceof $wcOrderRefundClass:
-                        $ordersData[] = $this->getDataRefundOrder($order);
-                        break;
-                    default:
-                        break;
+                    // Save
+                    $order->save();
                 }
             }
         }
 
-        // Store current filtered document
-        if ($dateIN || $dateOUT || $customer || $type) {
-            update_option('temp_order_filtered', $ordersData);
-        } else {
-            update_option('temp_order_filtered', array());
+        return $orders;
+    }
+
+    /**
+     * Filter Orders subclass of OrderRefund
+     *
+     * @param $orders
+     * @param $state
+     * @param $type
+     * @param $dateIN
+     * @param $dateOUT
+     * @param $orderToSearch
+     *
+     * @return mixed
+     */
+    private function filterRefundedOrders(
+        $orders,
+        $state = '',
+        $type = '',
+        $dateIN = '',
+        $dateOUT = '',
+        $orderToSearch = '',
+        $provider = ''
+    ) {
+
+        $incrementRefund = 0;
+        foreach ($orders as $index => $order) {
+            // Unset order refund
+            // Check for remove order refund from list
+            if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+                // Remove different provider from list
+                if (! empty($provider) && 'all' !== $provider && $provider !== $order->get_provider()) {
+                    unset($orders[$index]);
+                }
+                // Get check order sent meta time
+                $checkOrderSentTime = $order->get_invoice_timestamp($order->get_parent_id());
+                $checkOrderSentTime = isset($checkOrderSentTime) && '' !== $checkOrderSentTime ? $checkOrderSentTime : false;
+                // Get check order sent meta
+                $checkSent   = $order->get_invoice_sent($order->get_parent_id());
+                $checkSent   = isset($checkSent) && 'sent' === $checkSent ? true : false;
+                $parentOrder = $order->get_parent_order();
+                // Get refund sent meta
+                $checkRefundSent = $order->get_invoice_sent($order->get_id());
+                $checkRefundSent = isset($checkRefundSent) && 'sent' === $checkRefundSent ? true : false;
+                // Get refund sent meta time
+                $invoiceRefundSentTime = $order->get_invoice_timestamp($order->get_id());
+                $invoiceRefundSentTime = isset($invoiceRefundSentTime) && '' !== $invoiceRefundSentTime ? $invoiceRefundSentTime : false;
+
+                // Remove refund when search invoice
+                if ('invoice' === $type) {
+                    unset($orders[$index]);
+                }
+
+                if (! $checkSent) {
+                    // No sent Invoice remove refund from list
+                    unset($orders[$index]);
+                }
+
+                // If the invoice time stamp is greater than the repayment time, it means that the
+                // refund was generated before the invoice was sent.
+                if ($checkSent && (intval($checkOrderSentTime) > intval($invoiceRefundSentTime))) {
+                    unset($orders[$index]);
+                }
+
+                $totalRefund = abs($parentOrder->get_total_refunded());
+                $refunds     = $parentOrder->get_refunds();
+                if (! $checkSent && floatval(0) === (abs($parentOrder->get_total()) - $totalRefund)) {
+                    // No sent Invoice and zero is diff from order total and total refunded
+                    unset($orders[$index]);
+                } elseif (! $checkSent && $order->get_parent_id() === $order->get_id()) {
+                    // No sent Invoice and order id equal refund id
+                    unset($orders[$index]);
+                } elseif ((! $checkSent && ! $checkRefundSent) && floatval(0) === (abs($parentOrder->get_total()) - $totalRefund)) {
+                    // No sent Invoice and Refund Total refund order
+                    unset($orders[$index]);
+                } elseif ($checkSent && ! $checkRefundSent) {
+                    // If invoice sent and current refund not sent refund isset multi refund
+                    $numberRefund = count($refunds);
+                    if ($numberRefund > 1) {
+                        // Last refund
+                        $sent = $order->get_invoice_sent($order->get_id());
+
+                        // If last refund not sent and isset other refunds continue else unset order
+                        if ('no_sent' === $sent && isset($refunds[$index - $incrementRefund]) && is_subclass_of($refunds[$index - $incrementRefund],
+                                '\WcElectronInvoice\Providers\OrderRefund')) {
+                            continue;
+                        } else {
+                            unset($orders[$index]);
+                        }
+                    } elseif ($numberRefund === 1) {
+                        // Refund
+                        $sent = $order->get_invoice_sent($order->get_id());
+                        // Invoice
+                        $sentParent = $order->get_invoice_sent($parentOrder->get_id());
+                        if (! $sentParent && 'no_sent' === $sent &&
+                            isset($refunds[$index - $incrementRefund]) && is_subclass_of($refunds[$index - $incrementRefund],
+                                '\WcElectronInvoice\Providers\OrderRefund')
+                        ) {
+                            unset($orders[$index]);
+                        }
+                    }
+                }
+            }
         }
 
-        return $ordersData;
+        return $orders;
     }
 
     /**
@@ -1461,9 +1748,15 @@ class XmlOrderListTable extends \WP_List_Table
      */
     public function column_cb($item)
     {
+        if (is_subclass_of($item['provider'], 'WcElectronInvoice\Providers\OrdersProviderAbstract')) {
+            $provider = $item['provider']->name();
+        } else {
+            $provider = $item['provider'];
+        }
+
         return sprintf('<input type="checkbox" name="%1$s[]" value="%2$s" />',
             $this->_args['singular'],
-            $item['id']
+            sprintf('%1$d,%2$s', $item['id'], $provider)
         );
     }
 
@@ -1474,7 +1767,7 @@ class XmlOrderListTable extends \WP_List_Table
     {
         if (isset($_POST['woopop-invoice'])) {
 
-            $action = \WcElectronInvoiceFree\Functions\filterInput($_POST, 'bulk-sent', FILTER_UNSAFE_RAW);
+            $action = \WcElectronInvoice\Functions\filterInput($_POST, 'bulk-sent', FILTER_UNSAFE_RAW);
 
             $args['woopop-invoice'] = array(
                 'filter' => array(FILTER_UNSAFE_RAW),
@@ -1486,18 +1779,26 @@ class XmlOrderListTable extends \WP_List_Table
             if (! empty($invoice)) {
                 foreach ($invoice as $cbs) {
                     foreach ($cbs as $cbIndex => $id) {
-                        if ($id) {
+
+                        $id = explode(',', $id);
+                        if (isset($id[0]) && isset($id[1])) {
+                            $order_id = intval($id[0]);
+                            $provider = $id[1];
+
+                            $order = OrderQuery::instance()->getOrder($order_id, $provider);
+                            if (! $order) {
+                                continue;
+                            }
+
                             switch ($action) {
                                 case 'sent':
-                                    $order = wc_get_order(intval($id));
-                                    $order->update_meta_data('_invoice_sent', 'sent');
+                                    $order->set_invoice_sent('sent');
 
                                     // Save
                                     $order->save();
                                     break;
                                 case 'no_sent':
-                                    $order = wc_get_order(intval($id));
-                                    $order->update_meta_data('_invoice_sent', 'no_sent');
+                                    $order->set_invoice_sent('no_sent');
 
                                     // Save
                                     $order->save();
@@ -1519,19 +1820,18 @@ class XmlOrderListTable extends \WP_List_Table
     {
         $columns = array(
             'cb'             => '<input type="checkbox" />',
-            'id'             => esc_html__('Order', WC_EL_INV_FREE_TEXTDOMAIN),
-            'total'          => esc_html__('Order Total', WC_EL_INV_FREE_TEXTDOMAIN),
-            'invoice_number' => esc_html__('Number', WC_EL_INV_FREE_TEXTDOMAIN),
-            'choice_type'    => esc_html__('Doc. required', WC_EL_INV_FREE_TEXTDOMAIN),
-            'invoice_type'   => esc_html__('Customer Type', WC_EL_INV_FREE_TEXTDOMAIN),
-            'data_order'     => esc_html__('Order data', WC_EL_INV_FREE_TEXTDOMAIN),
-            'invoice_sent'   => esc_html__('Sent', WC_EL_INV_FREE_TEXTDOMAIN),
-            'actions'        => esc_html__('Actions', WC_EL_INV_FREE_TEXTDOMAIN),
+            'id'             => esc_html__('Order', WC_EL_INV_TEXTDOMAIN),
+            'total'          => esc_html__('Order Total', WC_EL_INV_TEXTDOMAIN),
+            'invoice_number' => esc_html__('Number', WC_EL_INV_TEXTDOMAIN),
+            'provider_label' => esc_html__('Provider', WC_EL_INV_TEXTDOMAIN),
+            'choice_type'    => esc_html__('Doc. required', WC_EL_INV_TEXTDOMAIN),
+            'invoice_type'   => esc_html__('Customer Type', WC_EL_INV_TEXTDOMAIN),
+            'data_order'     => esc_html__('Order data', WC_EL_INV_TEXTDOMAIN),
+            'invoice_sent'   => esc_html__('Sent', WC_EL_INV_TEXTDOMAIN),
+            'actions'        => esc_html__('Actions', WC_EL_INV_TEXTDOMAIN),
         );
 
-        $columns = apply_filters('wc_el_inv-xml_list_columns', $columns);
-
-        return $columns;
+        return apply_filters('wc_el_inv-xml_list_columns', $columns);
     }
 
     /**
@@ -1540,11 +1840,13 @@ class XmlOrderListTable extends \WP_List_Table
     public function get_sortable_columns()
     {
         $sortableColumns = array(
-            'id'           => array('id', false),
-            'total'        => array('total', false),
-            'choice_type'  => array('choice_type', true),
-            'invoice_type' => array('invoice_type', true),
-            'invoice_sent' => array('invoice_sent', true),
+            'id'             => array('id', false),
+            'total'          => array('total', false),
+            'invoice_number' => array('invoice_number', true),
+            'provider_label' => array('provider_label', true),
+            'choice_type'    => array('choice_type', true),
+            'invoice_type'   => array('invoice_type', true),
+            'invoice_sent'   => array('invoice_sent', true),
         );
 
         $sortableColumns = apply_filters('wc_el_inv-xml_list_sortable_columns', $sortableColumns);
@@ -1570,9 +1872,44 @@ class XmlOrderListTable extends \WP_List_Table
         $foundData = array_slice($this->data, (($currentPage - 1) * $perPage), $perPage);
         $this->set_pagination_args(array(
             'total_items' => $totalItems, //WE have to calculate the total number of items
-            'per_page'    => $perPage     //WE have to determine how many items to show on a page
+            'per_page'    => $perPage,     //WE have to determine how many items to show on a page
         ));
         $this->items = $foundData;
+
+        // add index to the items
+        foreach ($this->items as $index => $item) {
+            $this->items[$index]['index'] = $index;
+        }
+    }
+
+    /**
+     * Generates the table navigation above or below the table
+     *
+     * @param string $which
+     *
+     * @since 3.1.0
+     */
+    protected function display_tablenav($which)
+    {
+        if ('top' === $which) {
+            wp_nonce_field('bulk-' . $this->_args['plural']);
+        }
+        ?>
+        <div class="tablenav <?php echo esc_attr($which); ?>">
+
+            <?php if ($this->has_items()) : ?>
+                <div class="alignleft actions bulkactions">
+                    <?php XmlOrdersList::buttonBulkAction(); ?>
+                </div>
+            <?php
+            endif;
+            $this->extra_tablenav($which);
+            $this->pagination($which);
+            ?>
+
+            <br class="clear"/>
+        </div>
+        <?php
     }
 
     /**
@@ -1591,21 +1928,23 @@ class XmlOrderListTable extends \WP_List_Table
                 return $this->customerType($item);
             case 'choice_type':
                 return isset($item[$columnName]) ? $this->choiceType($item) : '';
+            case 'provider_label':
+                return isset($item[$columnName]) ? $item[$columnName] : ' - ';
             case 'data_order':
                 $data = sprintf('<strong>%s:</strong> %s<br>',
-                    esc_html__('VAT number', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('VAT number', WC_EL_INV_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'vat_number')
                 );
                 $data .= sprintf('<strong>%s:</strong> %s<br>',
-                    esc_html__('Tax Code', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('Tax Code', WC_EL_INV_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'tax_code')
                 );
                 $data .= sprintf('<strong>%s:</strong> %s<br>',
-                    esc_html__('Recipient code or PEC', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('SDI or PEC', WC_EL_INV_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'sdi_type')
                 );
                 $data .= sprintf('<hr><strong>%s:</strong> %s',
-                    esc_html__('Payment method', WC_EL_INV_FREE_TEXTDOMAIN),
+                    esc_html__('Payment method', WC_EL_INV_TEXTDOMAIN),
                     paymentMethodCode((object)$item)
                 );
 

@@ -1,0 +1,96 @@
+/* STYLE */
+
+.wfc_user_info .products h4 {
+  margin:         5px 0 2px;
+  font-size:      20px;
+  text-transform: uppercase;
+}
+
+.wfc_user_info .products .products-list-action {
+  margin-top: 15px;
+}
+
+.wfc_user_info .products .products-list-action .update_time {
+  margin-top: 10px;
+}
+
+#woocommerce-product-data ul.wc-tabs li.wfc_ms-product_options a {
+  background: #0085ba;
+  color:      #fff;
+}
+
+#woocommerce-product-data ul.wc-tabs li.wfc_ms-product_options a::before {
+  content: "\f481";
+}
+
+#woocommerce-product-data ul.wc-tabs li.wfc_ms-product_options:hover a,
+#woocommerce-product-data ul.wc-tabs li.wfc_ms-product_options.active a {
+  background: #008ec2;
+}
+
+#manage_stock-product-data.manage_stock_options_panel .wfc_ms--wc_fields_manage_product_stock .panel-title,
+#manage_stock-product-data.woocommerce_options_panel fieldset.form-field, .woocommerce_options_panel .panel-title {
+  color:     #0085ba;
+  font-size: 16px !important;
+}
+
+#inventory_product_data #manage_stock-product-data.woocommerce_options_panel fieldset.form-field, .woocommerce_options_panel .panel-title {
+  padding: 0 12px !important;
+  margin:  1em 0 0 0 !important;
+}
+
+.woocommerce_variation #manage_stock-product-data.manage_stock_options_panel .wfc_ms--wc_fields_manage_product_stock .panel-title {
+  padding: 0 !important;
+  margin:  0 !important;
+}
+
+.woocommerce_variation #manage_stock-product-data.manage_stock_options_panel .wfc_ms--wc_fields_manage_product_stock .wc_el_inv_woo_custom_fields {
+  border-bottom:  1px solid #eee;
+  padding-bottom: 1rem !important;
+  margin:         0 !important;
+}
+
+#manage_stock-product-data.manage_stock_options_panel,
+#manage_stock-product-data.woocommerce_options_panel {
+  border-top: 1px solid #eee;
+}
+
+.woocommerce_variation #manage_stock-product-data.manage_stock_options_panel {
+  padding-top: 16px;
+}
+
+#manage_stock-product-data.woocommerce_options_panel fieldset.form-field,
+.woocommerce_options_panel .manage_stock_options_panel p.form-field.wc_el_inv_woo_custom_fields {
+  border-bottom: 1px solid #eee;
+  padding:       0 12px 12px !important;
+  margin:        0 !important;
+}
+
+.woocommerce_options_panel .manage_stock_options_panel p.form-field.wc_el_inv_woo_custom_fields label {
+  float:   none;
+  width:   100%;
+  padding: 0;
+  margin:  0;
+}
+
+select.select_manage_product_stock,
+select.select_manage_product_stock + .select2 {
+  width: 100% !important;
+}
+
+.wfc_ajax_modal .modal_content .modal_card .state_list.fic_product_list {
+  width: calc(100% - 3%);
+}
+
+.wfc_ajax_modal .modal_content .modal_card .state_list.fic_product_list li code.light {
+  display: block;
+}
+
+.wfc_ajax_modal .modal_content .modal_card .state_list.fic_product_list li {
+  border-bottom:  1px solid #dcdcde;
+  padding-bottom: 10px;
+}
+
+.wfc_ajax_modal .modal_content .modal_card .state_list.fic_product_list li:last-of-type {
+  border: none !important;
+}

@@ -1,0 +1,875 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: POP to Fattureincloud\n"
+"POT-Creation-Date: 2024-11-29 09:31+0100\n"
+"PO-Revision-Date: 2024-11-29 09:31+0100\n"
+"Last-Translator: Alfio <alfio.piccione@gmail.com>\n"
+"Language-Team: \n"
+"Language: it_IT\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Generator: Poedit 3.5\n"
+"X-Poedit-Basepath: ..\n"
+"X-Poedit-KeywordsList: __;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;"
+"_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;"
+"esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
+"X-Poedit-SearchPathExcluded-3: assets\n"
+"X-Poedit-SourceCharset: UTF-8\n"
+"X-Poedit-SearchPath-0: .\n"
+"X-Poedit-SearchPathExcluded-0: node_modules\n"
+"X-Poedit-SearchPathExcluded-1: assets\n"
+
+#: inc/filters.php:322
+msgid "Slack integration is active!"
+msgstr "Notifiche Slack attive!"
+
+#: inc/filtersAdmin.php:135 src/Filters.php:699 src/Filters.php:745
+msgid "Fattureincloud actions"
+msgstr "Azioni Fatture in Cloud"
+
+#: inc/filtersAdmin.php:195
+msgid "Click to sync with Invoices in Cloud"
+msgstr "Clicca per sincronizzare con Fatture in Cloud"
+
+#: inc/filtersAdmin.php:202
+msgid "Upload to Invoices in the Cloud to synchronize the invoice number"
+msgstr "Caricare su Fatture in Cloud per sincronizzare il numero di fattura"
+
+#: inc/localizeScripts.php:40 src/Functions/Api.php:1230
+#: src/Functions/Api.php:2542
+msgid "Message:"
+msgstr "Messaggio:"
+
+#: inc/localizeScripts.php:41
+msgid "Response of the request :"
+msgstr "Risposta della richiesta: "
+
+#: inc/localizeScripts.php:42
+msgid "Do not close this tab, please wait..."
+msgstr "Non chiudere questa scheda, attendere..."
+
+#: inc/localizeScripts.php:43
+msgid "Time out, click Connect again to generate another verification code"
+msgstr ""
+"Tempo scaduto, fare di nuovo click su Connetti per generare un altro codice "
+"di verificawhi"
+
+#: src/Api.php:347 src/Api.php:408 src/Api.php:554 src/Functions/Api.php:473
+#: src/Functions/Api.php:2355 src/Functions/Api.php:2514
+#: src/Functions/Api.php:2644 src/Functions/Api.php:2916 src/Jobs.php:473
+msgid "Unauthorized: the Token seems to be invalid, update it!"
+msgstr "Non autorizzato: il Token sembra non essere valido, aggiornalo!"
+
+#: src/Filters.php:94
+msgid "Api URL"
+msgstr ""
+
+#: src/Filters.php:95
+msgid "Client ID"
+msgstr ""
+
+#: src/Filters.php:96
+msgid "Client secret"
+msgstr ""
+
+#: src/Filters.php:97
+msgid "Connect"
+msgstr "Connetti"
+
+#: src/Filters.php:99
+msgid "Fatture In Cloud"
+msgstr ""
+
+#: src/Filters.php:100
+msgid "Fatture In Cloud Login"
+msgstr "Accedi"
+
+#: src/Filters.php:163 src/Filters.php:323
+msgid "Company Permissions:"
+msgstr "Autorizzazioni:"
+
+#: src/Filters.php:167
+msgid ""
+"Permissions allow you to create invoices or orders, *credit notes, *clients "
+"and  *receipts (optionals) on Fatture in Cloud"
+msgstr ""
+"I permessi permettono di creare fatture oppure ordini, *note di credito, "
+"*clienti e *ricevute (opzionali) su Fatture in Cloud"
+
+#: src/Filters.php:172 src/Filters.php:293
+msgid "Invoices"
+msgstr "Fatture"
+
+#: src/Filters.php:176
+msgid "Or"
+msgstr "Oppure"
+
+#: src/Filters.php:180 src/Filters.php:294
+msgid "Orders"
+msgstr "Ordini"
+
+#: src/Filters.php:184 src/Filters.php:295
+msgid "Credit Note"
+msgstr "Nota di Credito"
+
+#: src/Filters.php:187 src/Filters.php:291
+msgid "Issued Receipts"
+msgstr "Ricevute"
+
+#: src/Filters.php:188 src/Filters.php:290
+msgid "Receipts"
+msgstr "Corrispettivi"
+
+#: src/Filters.php:191 src/Filters.php:289
+msgid "Clients"
+msgstr "Clienti"
+
+#: src/Filters.php:197 src/Filters.php:292
+msgid "Stock"
+msgstr "Magazzino"
+
+#: src/Filters.php:205
+msgid "Logout"
+msgstr "Esci"
+
+#: src/Filters.php:212
+msgid "Click to get the access token"
+msgstr "Fare clic per ottenere il token di accesso"
+
+#: src/Filters.php:213
+msgid "Get Token"
+msgstr "Ottieni il token"
+
+#: src/Filters.php:234
+msgid "Expiration"
+msgstr "Scadenza"
+
+#: src/Filters.php:243
+msgid "Access Token:"
+msgstr "Token di accesso:"
+
+#: src/Filters.php:247
+msgid "Refresh Token."
+msgstr "Aggiorna token"
+
+#: src/Filters.php:251
+msgid "Fatture In Cloud Connected!"
+msgstr "Fatture In Cloud Connesso!"
+
+#: src/Filters.php:264
+msgid "Account data"
+msgstr "Dati account"
+
+#: src/Filters.php:266
+msgid "Name:"
+msgstr "Nome:"
+
+#: src/Filters.php:267 src/Functions/Utils.php:363
+msgid "Email:"
+msgstr "Email:"
+
+#: src/Filters.php:271
+msgid "Set the company to link"
+msgstr "Imposta l’azienda da collegare"
+
+#: src/Filters.php:273
+msgid "- Select company -"
+msgstr "-- Seleziona --"
+
+#: src/Filters.php:283
+msgid "Company set - ID:"
+msgstr "ID azienda impostato:"
+
+#: src/Filters.php:302
+msgid "error"
+msgstr "errore"
+
+#: src/Filters.php:328
+msgid ""
+"(*) If you do not connect the company you will not be able to send invoices "
+"through the Fatture In Cloud API"
+msgstr ""
+"(*) Se non colleghi l’azienda non potrai inviare fatture tramite l’API "
+"Fatture In Cloud "
+
+#: src/Filters.php:351 src/Filters.php:364
+msgid "Set the global payment account:"
+msgstr "Impostare il conto di pagamento globale:"
+
+#: src/Filters.php:354 src/Filters.php:367
+msgid "- Select account -"
+msgstr "- Seleziona account -"
+
+#: src/Filters.php:377
+msgid "Payment methods active on Fatture in Cloud:"
+msgstr "Metodi di pagamento attivi su Fatture in Cloud:"
+
+#: src/Filters.php:380
+msgid "select the payment gateway and a payment account for each method"
+msgstr ""
+"selezionare il gateway di pagamento e un conto di pagamento per ciascun "
+"metodo"
+
+#: src/Filters.php:405
+#, php-format
+msgid "- Select the WC method to connect to the FIC method \"%s\""
+msgstr "- Selezionare il metodo WC da collegare al metodo FIC \"%s\""
+
+#: src/Filters.php:415
+msgid "Map the gateway to the method"
+msgstr "Mappare il Gateway al metodo"
+
+#: src/Filters.php:424
+msgid "- Select account for method -"
+msgstr "- Selezionare il conto per il metodo -"
+
+#: src/Filters.php:448
+msgid "Associate a payment account to the method"
+msgstr "Associare un conto di pagamento al metodo"
+
+#: src/Filters.php:515
+msgid "Order"
+msgstr "Ordine"
+
+#: src/Filters.php:517
+#, fuzzy
+#| msgid "Receipts"
+msgid "Receipt"
+msgstr "Corrispettivi"
+
+#: src/Filters.php:519
+msgid "Invoice"
+msgstr "Fattura"
+
+#: src/Filters.php:523
+msgid "Credit note"
+msgstr "Nota di credito"
+
+#: src/Filters.php:526
+msgid "Upload"
+msgstr "Carica"
+
+#: src/Filters.php:527
+msgid "Uploaded"
+msgstr "Caricato"
+
+#: src/Filters.php:528
+msgid "Send"
+msgstr "Invia"
+
+#: src/Filters.php:529
+msgid "Sended"
+msgstr "Inviato"
+
+#: src/Filters.php:530
+msgid "Verify"
+msgstr "Verifica"
+
+#: src/Filters.php:531
+msgid "Delete"
+msgstr "Elimina"
+
+#: src/Filters.php:532
+msgid "Download PDF"
+msgstr "Scarica PDF"
+
+#: src/Filters.php:552 src/Filters.php:607
+msgid "See document on Fatture in Cloud"
+msgstr "Vedi documento su Fatture in Cloud"
+
+#: src/Filters.php:558
+msgid "Credit note sent to the SDI"
+msgstr "Nota di credito inviata allo SDI"
+
+#: src/Filters.php:559 src/Filters.php:613
+msgid "invoice sent to the SDI"
+msgstr "Fattura inviata allo SDI"
+
+#: src/Filters.php:566 src/Filters.php:621
+msgid "Pro forma invoice sent"
+msgstr "Fattura pro forma inviata"
+
+#: src/Filters.php:570
+msgid "Pro forma invoice not sent"
+msgstr "Fattura pro forma non inviata"
+
+#: src/Filters.php:625
+msgid "invoice not sent to The SDI"
+msgstr "Fattura non inviata allo SDI"
+
+#: src/Filters.php:633
+msgid "Receipt uploaded"
+msgstr "Ricevuta caricata"
+
+#: src/Filters.php:640 src/Filters.php:661
+msgid "Customer record created"
+msgstr "Anagrafica cliente creata"
+
+#: src/Filters.php:654
+msgid "Error uploading. check the data and try again"
+msgstr "Errore nel caricamento. controllare i dati e riprovare"
+
+#: src/Functions/Api.php:170 src/Functions/Api.php:233
+#: src/Functions/Api.php:366 src/Functions/Api.php:398
+#: src/Functions/Api.php:472 src/Functions/Api.php:487
+#: src/Functions/Api.php:541 src/Functions/Api.php:570
+#: src/Functions/Api.php:602 src/Functions/Api.php:721
+#: src/Functions/Api.php:791 src/Functions/Api.php:804
+#: src/Functions/Api.php:816 src/Functions/Api.php:997
+#: src/Functions/Api.php:1014 src/Functions/Api.php:1069
+#: src/Functions/Api.php:1084 src/Functions/Api.php:1103
+#: src/Functions/Api.php:1163 src/Functions/Api.php:1177
+#: src/Functions/Api.php:1218 src/Functions/Api.php:1226
+#: src/Functions/Api.php:1463 src/Functions/Api.php:1470
+#: src/Functions/Api.php:1486 src/Functions/Api.php:2060
+#: src/Functions/Api.php:2080 src/Functions/Api.php:2203
+#: src/Functions/Api.php:2295 src/Functions/Api.php:2354
+#: src/Functions/Api.php:2369 src/Functions/Api.php:2393
+#: src/Functions/Api.php:2406 src/Functions/Api.php:2513
+#: src/Functions/Api.php:2528 src/Functions/Api.php:2538
+#: src/Functions/Api.php:2643 src/Functions/Api.php:2658
+#: src/Functions/Api.php:2733 src/Functions/Api.php:2915
+#: src/Functions/Api.php:2930 src/Functions/Api.php:3111
+msgid "Oops, something is wrong!"
+msgstr "Ops, qualcosa non va!"
+
+#: src/Functions/Api.php:234
+msgid "OAuth Request error: Invalid params"
+msgstr "Errore di richiesta OAuth: parametri non validi"
+
+#: src/Functions/Api.php:314 src/Functions/Api.php:348
+msgid "Request the Authorization Code:"
+msgstr "Richiedi il Codice di Autorizzazione: "
+
+#: src/Functions/Api.php:316 src/Functions/Api.php:350
+msgid "click here"
+msgstr "clicca qui"
+
+#: src/Functions/Api.php:317
+msgid "You will ask for permission to Create, delete and send invoices."
+msgstr "Richiederai l’autorizzazione per creare, eliminare e inviare fatture."
+
+#: src/Functions/Api.php:351
+msgid "A page will open where you are asked to enter this code"
+msgstr "Si aprirà una pagina in cui ti verrà chiesto di inserire questo codice"
+
+#: src/Functions/Api.php:353
+msgid "Copy code"
+msgstr "Copia codice"
+
+#: src/Functions/Api.php:399
+msgid "Invalid Settings Company ID request"
+msgstr "ID azienda non valido nella richiesta"
+
+#: src/Functions/Api.php:418
+msgid "none"
+msgstr "nessuno"
+
+#: src/Functions/Api.php:420
+msgid "write"
+msgstr "scrittura"
+
+#: src/Functions/Api.php:488
+msgid "Exception when calling CompaniesApi->getCompanyInfo:"
+msgstr ""
+
+#: src/Functions/Api.php:508
+msgid "Company id set successfully! "
+msgstr "ID azienda impostato correttamente!"
+
+#: src/Functions/Api.php:542
+msgid "Invalid Settings Payment account request"
+msgstr "Impostazioni non valide Richiesta di conto di pagamento"
+
+#: src/Functions/Api.php:565
+msgid "Payment account set successfully! "
+msgstr "Conto di pagamento impostato correttamente! "
+
+#: src/Functions/Api.php:571
+msgid "Payment account error"
+msgstr "Errore nell’account di pagamento"
+
+#: src/Functions/Api.php:603
+msgid "Invalid Settings for Mapping Payment account whit method"
+msgstr ""
+"Impostazioni non valide per la mappatura del conto di pagamento e del metodo "
+"di pagamento"
+
+#: src/Functions/Api.php:630
+msgid "Mapping Payment account whit method set successfully!"
+msgstr "Mappatura del conto di pagamento e metodo impostato con successo!"
+
+#: src/Functions/Api.php:681
+msgid "Mapping Payment Gateway whit method ID set successfully!"
+msgstr ""
+"Mappatura del Gateway di pagamento con l’ID del metodo impostato con "
+"successo!"
+
+#: src/Functions/Api.php:722 src/Functions/Api.php:792
+msgid "Invalid OAuth Exchange request"
+msgstr "Richiesta di scambio OAuth non valida"
+
+#: src/Functions/Api.php:762 src/Functions/Api.php:858
+msgid "Access Token successful!"
+msgstr "Token di accesso riuscito!"
+
+#: src/Functions/Api.php:777 src/Functions/Api.php:877
+msgid " oAuthExchange Response : "
+msgstr " Risposta Scambio OAuth : "
+
+#: src/Functions/Api.php:805
+msgid "Error, The token is expired."
+msgstr "Errore, il token è scaduto."
+
+#: src/Functions/Api.php:817 src/Functions/Api.php:1015
+msgid "GuzzleException Exception Message:"
+msgstr ""
+
+#: src/Functions/Api.php:970
+msgid "Refreshing Access Token successful!"
+msgstr "Aggiornamento del token di accesso riuscito!"
+
+#: src/Functions/Api.php:979
+msgid " Refreshing token Response : "
+msgstr " Risposta Aggiornamento token : "
+
+#: src/Functions/Api.php:998
+msgid "Invalid Refreshing token request"
+msgstr "Richiesta aggiornamento token non valida"
+
+#: src/Functions/Api.php:1071
+#, php-format
+msgid "OrderID %s - wp_verify_nonce error"
+msgstr ""
+
+#: src/Functions/Api.php:1086
+#, php-format
+msgid "OrderID %s - not completed or not processing status."
+msgstr ""
+
+#: src/Functions/Api.php:1105
+msgid "The order total is 0 (zero) you cannot send the invoice"
+msgstr "Il totale dell'ordine è 0 (zero), non è possibile inviare la fattura"
+
+#: src/Functions/Api.php:1165
+msgid ""
+"You cannot send the credit note because the reference to the linked document "
+"is\n"
+"                    missing. (NB: before sending the credit note, the "
+"invoice must be sent)."
+msgstr ""
+"Non è possibile inviare la nota di credito perché manca il riferimento al "
+"documento collegato\n"
+"                    (NB: prima di inviare la nota di credito, è necessario "
+"inviare la fattura)."
+
+#: src/Functions/Api.php:1179
+msgid "You cannot send a credit note from an order set to receive a receipt"
+msgstr ""
+"Non è possibile inviare una nota di credito da un ordine impostato per "
+"ricevere una ricevuta"
+
+#: src/Functions/Api.php:1221
+msgid "Request error: xml not valid"
+msgstr "Errore di richiesta: xml non valido"
+
+#: src/Functions/Api.php:1227 src/Functions/Api.php:2296
+#: src/Functions/Api.php:2394 src/Functions/Api.php:2539
+msgid "Order: "
+msgstr "Ordine: "
+
+#: src/Functions/Api.php:1228 src/Functions/Api.php:2297
+#: src/Functions/Api.php:2395 src/Functions/Api.php:2540
+msgid ""
+"The invoice could not be created, we recommend that you check your order "
+"data and try again"
+msgstr ""
+"Non è stato possibile creare la fattura, si consiglia di controllare i dati "
+"dell'ordine e riprovare"
+
+#: src/Functions/Api.php:1231 src/Functions/Api.php:2299
+#: src/Functions/Api.php:2397
+msgid "Errors:"
+msgstr "Errori:"
+
+#: src/Functions/Api.php:1287
+msgid "Shipping: "
+msgstr "Spedizione: "
+
+#: src/Functions/Api.php:1342
+msgid "Payment method excluded for sending."
+msgstr "Metodo di pagamento escluso per l'invio."
+
+#: src/Functions/Api.php:1345
+msgid ""
+"The payment method of the order has been excluded from sending to Fatture in "
+"Cloud"
+msgstr ""
+"Il metodo di pagamento dell'ordine è stato escluso dall'invio a Fatture in "
+"Cloud"
+
+#: src/Functions/Api.php:1355
+#, fuzzy
+#| msgid "Payment method excluded for sending."
+msgid "Payment method excluded for sending"
+msgstr "Metodo di pagamento escluso per l'invio."
+
+#: src/Functions/Api.php:1472 src/Functions/Api.php:1488
+msgid "Error: Payments Account and Method is null"
+msgstr "Errore: l’account e il metodo di pagamento sono nulli"
+
+#: src/Functions/Api.php:1848
+msgid "Shipping cost"
+msgstr "Spese di spedizione"
+
+#: src/Functions/Api.php:2061
+msgid "You don't have permission to create a receipt"
+msgstr "Non si ha l'autorizzazione a creare una ricevuta"
+
+#: src/Functions/Api.php:2081
+msgid "The document has already been created"
+msgstr "Il documento è già stato creato"
+
+#: src/Functions/Api.php:2191
+msgid "Customer master data created successfully!"
+msgstr "Anagrafica cliente creata con successo!"
+
+#: src/Functions/Api.php:2204
+msgid "Exception when calling createClient"
+msgstr ""
+
+#: src/Functions/Api.php:2216
+msgid "Error: Customer master data not created"
+msgstr "Errore: Anagrafica cliente non creata"
+
+#: src/Functions/Api.php:2229
+msgid "Customer master changed successfully!"
+msgstr "Anagrafica cliente aggiornata con successo!"
+
+#: src/Functions/Api.php:2285
+msgid "Issued Document created successfully!"
+msgstr "Documento creato con successo!"
+
+#: src/Functions/Api.php:2371
+msgid "Exception when calling create:"
+msgstr ""
+
+#: src/Functions/Api.php:2408
+msgid "CreateInvoice request error"
+msgstr "Errore nella richiesta di CreateInvoice "
+
+#: src/Functions/Api.php:2477
+msgid "The data in the document are formally correct."
+msgstr "I dati nel documento sono formalmente corretti."
+
+#: src/Functions/Api.php:2530
+msgid "verifyEInvoice ApiException Message:"
+msgstr ""
+
+#: src/Functions/Api.php:2607
+msgid "Invoice number synchronized"
+msgstr "Numero di fattura sincronizzato"
+
+#: src/Functions/Api.php:2659 src/Functions/Api.php:2931
+msgid "IssuedEInvoicesApi ApiException Message:"
+msgstr ""
+
+#: src/Functions/Api.php:2734
+msgid "The document has already been sent"
+msgstr "Il documento è già stato inviato"
+
+#: src/Functions/Api.php:2762
+msgid "Invoices taken over for sending to the SDI"
+msgstr "Fatture prese in consegna per l'invio allo SDI"
+
+#: src/Functions/Api.php:2821
+msgid ""
+"Error in generating the PDF, download it from your reserved area, or ask the "
+"seller for it"
+msgstr ""
+"Errore nel generare il PDF, scaricarlo dalla propria area riservata o "
+"richiederlo al venditore"
+
+#: src/Functions/Api.php:2861
+msgid "Sent PDF Pro Forma"
+msgstr "Inviato PDF Pro Forma"
+
+#: src/Functions/Api.php:3025 src/Functions/Api.php:3046
+#, php-format
+msgid "Document ID %s successfully deleted"
+msgstr "Documento ID %s cancellato correttamente"
+
+#: src/Functions/Api.php:3112
+msgid "Exception when calling delete:"
+msgstr ""
+
+#: src/Functions/Utils.php:257
+msgid "WooPOP Addon: You do not have the permissions to manage the add-on"
+msgstr ""
+"WooPOP Addon: Non si dispone dei permessi per gestire il componente "
+"aggiuntivo"
+
+#: src/Functions/Utils.php:285
+msgid "WooPOP Addon: Fatture In Cloud"
+msgstr "Componente aggiuntivo WooPOP: Fatture in Cloud"
+
+#: src/Functions/Utils.php:294
+msgid "How to connect Fatture In Cloud with WooPOP "
+msgstr "Come connettere Fatture In Cloud con WooPOP"
+
+#: src/Functions/Utils.php:296
+msgid "Preliminary settings:"
+msgstr "Impostazioni preliminari: "
+
+#: src/Functions/Utils.php:297
+msgid "Make sure that they have been created in your Fatture In Cloud account"
+msgstr "Assicurati che siano stati creati nel tuo account Fatture In Cloud"
+
+#: src/Functions/Utils.php:299
+msgid ""
+"Go to <b>settings > balance account</b> and create a balance account, eg: "
+"<b>\"Standard account\"</b>"
+msgstr ""
+"Vai su <b>impostazioni > conto saldo</b> e crea un conto saldo, ad esempio: "
+"<b>”Conto standard”</b> "
+
+#: src/Functions/Utils.php:301
+msgid ""
+"Go to <b>settings > payment methods</b> and create these basic methods: "
+"<b>(Wire transfer, Check, Cash, Payment card)</b>"
+msgstr ""
+"Vai su <b>impostazioni > metodi di pagamento</b> e crea questi metodi di "
+"base: <b>(Bonifico, Assegno, Contanti, Carta di pagamento)</b>"
+
+#: src/Functions/Utils.php:306
+msgid "Connect WooPOP to Fatture In Cloud:"
+msgstr "Collega WooPOP a Fatture in Cloud:"
+
+#: src/Functions/Utils.php:308
+#, fuzzy
+#| msgid ""
+#| "<b>By clicking on Connect</b>, a popup will appear with a <b>code and a "
+#| "link</b> to authorize the connection. When you click, a page will open "
+#| "where you will have to authorize the connection by entering the code in "
+#| "the popup <u>(do not close the popup until the procedure is complete)<u>"
+msgid ""
+"<b>By clicking on Connect</b>, a popup will appear with a <b>code and a "
+"link</b> to authorize the connection. When you click, a page will open where "
+"you will have to authorize the connection by entering the code in the popup "
+"<u>(do not close the popup until the procedure is complete)</u>"
+msgstr ""
+"<b>Facendo clic su Connetti</b>, apparirà un popup con un <b>codice e un "
+"link</b> per autorizzare la connessione. Facendo clic, si aprirà una pagina "
+"in cui si dovrà autorizzare la connessione inserendo il codice presente nel "
+"popup <u>(non chiudere il popup fino al completamento della procedura)</u>"
+
+#: src/Functions/Utils.php:310
+msgid ""
+"Once the connection procedure with Fatture In Cloud is finished, <b>go back "
+"to this page</b> where you will find the answer of <b>\"Access Token "
+"successful!\"</b>"
+msgstr ""
+"Una volta terminata la procedura di connessione con Fatture In Cloud, "
+"<b>torna in questa pagina</b> dove troverai la risposta di <b>”Token di "
+"accesso riuscito!”</b>"
+
+#: src/Functions/Utils.php:316
+msgid ""
+"Si consiglia di verificare con molta attenzione che i dati per la "
+"Fatturazione elettronica inviati a\n"
+"                        Fattura in Cloud siano corretti. L'autore del plugin "
+"declina ogni responsabilità per errori o mancanze nella generazione della "
+"Fattura elettronica."
+msgstr ""
+
+#: src/Functions/Utils.php:324
+msgid "Fatture In Cloud Authentication data:"
+msgstr "Fatture In Cloud  dati di autenticazione:"
+
+#: src/Functions/Utils.php:326
+msgid ""
+"Every time the plugin is deactivated, the authentication data is removed."
+msgstr ""
+"Ogni volta che il plugin viene disattivato, i dati di autenticazione vengono "
+"rimossi."
+
+#: src/Functions/Utils.php:328
+msgid "Do you want to keep data in memory?"
+msgstr "Si desidera mantenere i dati in memoria?"
+
+#: src/Functions/Utils.php:329
+msgid "Place this code in your wp-config.php file"
+msgstr "Inserire questo codice nel file wp-config.php"
+
+#: src/Functions/Utils.php:334
+msgid "Automations:"
+msgstr "Automazioni:"
+
+#: src/Functions/Utils.php:339
+msgid "Enable automatic sending (completed order only)"
+msgstr "Abilita l'invio automatico (solo per gli ordini completati)"
+
+#: src/Functions/Utils.php:343
+msgid ""
+"Enable automatic sending of invoices for completed orders not sent in the "
+"last 7 days. (work 2 times a day)"
+msgstr ""
+"Abilita l'invio automatico delle fatture per gli ordini completati e non "
+"inviati negli ultimi 7 giorni. (invia 2 volte al giorno)"
+
+#: src/Functions/Utils.php:348
+msgid "Disables the automatic sending of invoices to the SDI"
+msgstr "Disabilita l'invio automatico delle fatture allo SDI"
+
+#: src/Functions/Utils.php:349
+msgid ""
+"if active, the invoice / receipt documents will be created but the invoices "
+"will not be sent to the SDI"
+msgstr ""
+"se attivo, i documenti fattura/ricevuta saranno creati ma le fatture non "
+"verranno inviate allo SDI"
+
+#: src/Functions/Utils.php:355
+msgid "Time in hours for automatic sending of the invoice"
+msgstr "Tempo in ore per l'invio automatico della fattura"
+
+#: src/Functions/Utils.php:368
+msgid "Send an email to the WordPress installation administrator"
+msgstr "Invia un’e-mail all’amministratore dell’installazione di WordPress"
+
+#: src/Functions/Utils.php:370
+msgid "to report the failure to create the document on Fatture in Cloud"
+msgstr "per segnalare la mancata creazione del documento su Fatture in Cloud"
+
+#: src/Functions/Utils.php:376
+msgid ""
+"Use the \"Fatture in Cloud\" PDF document as an attachment to the Invoice "
+"email"
+msgstr ""
+"Utilizza il documento PDF di “Fatture in Cloud” come allegato all’e-mail di "
+"Fatturazione"
+
+#: src/Functions/Utils.php:382
+msgid "Invoice notes:"
+msgstr "Note in fattura:"
+
+#: src/Functions/Utils.php:387
+msgid ""
+"Enables the insertion of the notes inserted during the checkout phase on the "
+"invoice"
+msgstr ""
+"Abilita inserimento in fattura delle note inserite durante la fase di "
+"checkout"
+
+#: src/Functions/Utils.php:393
+msgid "Shipping address:"
+msgstr "indirizzo di spedizione:"
+
+#: src/Functions/Utils.php:398
+msgid "Enable the inclusion of the shipping address in the PDF invoice"
+msgstr "Abilita inserimento dell’indirizzo di spedizione nella fattura PDF"
+
+#: src/Functions/Utils.php:404
+msgid "Revenue center:"
+msgstr "Centro di ricavo:"
+
+#: src/Functions/Utils.php:408
+msgid ""
+"Revenue centers can be used to group revenue related to a particular "
+"activity. (for example \"e-commerce\")"
+msgstr ""
+"I centri di ricavo possono essere utilizzati per raggruppare le entrate "
+"relative a una particolare attività. (ad esempio \"e-commerce\")"
+
+#: src/Functions/Utils.php:415
+msgid "Vat kind:"
+msgstr "Esigibilità IVA:"
+
+#: src/Functions/Utils.php:423
+msgid "Not defined (default)"
+msgstr "Non definito (default)"
+
+#: src/Functions/Utils.php:424
+msgid "Immediate"
+msgstr "Immediata"
+
+#: src/Functions/Utils.php:425
+msgid "Deferred"
+msgstr "Differito"
+
+#: src/Functions/Utils.php:426
+msgid "Split payment"
+msgstr "Split payment"
+
+#: src/Functions/Utils.php:434 src/Functions/Utils.php:446
+msgid "Event log "
+msgstr "Registro degli eventi"
+
+#: src/Functions/Utils.php:435
+msgid "Activated"
+msgstr "Attivato"
+
+#: src/Functions/Utils.php:441
+msgid "View the event log "
+msgstr "Visualizzare il registro degli eventi"
+
+#: src/Functions/Utils.php:448
+msgid "Enter this code in wp-config.php to activate the event log."
+msgstr ""
+"Inserisci questo codice nel wp-config.php per attivare il registro degli "
+"eventi."
+
+#: src/Functions/Utils.php:457
+msgid "Slack configuration:"
+msgstr "Configurazione Slack:"
+
+#: src/Functions/Utils.php:459
+msgid "Create Slack APP and set OAuth & Permissions Scopes"
+msgstr "Crea APP Slack e imposta Ambiti OAuth e autorizzazioni"
+
+#: src/Functions/Utils.php:460
+msgid "Required scopes: chat:write - chat:write.customize - incoming-webhook"
+msgstr "Ambiti richiesti: chat:write - chat:write.customize - incoming-webhook"
+
+#: src/Functions/Utils.php:465
+msgid "Enable slack integration notify"
+msgstr "Abilita notifiche Slack"
+
+#: src/Functions/Utils.php:468
+msgid "Slack API Token"
+msgstr "Token API Slack"
+
+#: src/Functions/Utils.php:471
+msgid "Slack Channel"
+msgstr "Canale Slack"
+
+#: src/Functions/Utils.php:576
+msgid "Contanti"
+msgstr ""
+
+#: src/Functions/Utils.php:577
+msgid "Assegno"
+msgstr ""
+
+#: src/Functions/Utils.php:578
+msgid "Assegno circolare"
+msgstr ""
+
+#: src/Functions/Utils.php:579 src/Functions/Utils.php:584
+msgid "Bonifico"
+msgstr ""
+
+#: src/Functions/Utils.php:580
+msgid "Carta di pagamento"
+msgstr ""
+
+#: src/Functions/Utils.php:1090
+#, php-format
+msgid "Error creating invoice for order: #%s"
+msgstr "Errore nella creazione della fattura per l'ordine: #%s"
+
+#: src/Init.php:87 src/Init.php:99 src/Loader.php:132 src/Loader.php:144
+msgid "Cheatin&#8217; huh?"
+msgstr "Vuoi imbrogliare eh?"

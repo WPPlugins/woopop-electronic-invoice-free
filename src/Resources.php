@@ -3,12 +3,12 @@
  * Resurces.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree
+ * @package    WcElectronInvoice
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,7 +25,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree;
+namespace WcElectronInvoice;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -52,14 +52,15 @@ final class Resources
     private function getFile($args, $ext)
     {
         $pathInfo  = pathinfo($args['file']);
-        $extension = isset($pathInfo['extension']) ? $pathInfo['extension'] : $ext;
+        $extension = $pathInfo['extension'] ?? $ext;
 
         if('dev' === WC_EL_INV_ENV) {
             return $args['file'];
         }
 
-        if (file_exists(Plugin::getPluginDirPath("/assets/{$ext}") . '/' . $pathInfo['filename'] . '.min.' . $extension)) {
-            $file = Plugin::getPluginDirUrl("/assets/{$ext}") . '/' . $pathInfo['filename'] . '.min.' . $pathInfo['extension'];
+        $dirPath = isset($args['dir']) ? "{$args['dir']}/" : '';
+        if (file_exists(Plugin::getPluginDirPath("/assets/{$ext}") . "/{$dirPath}" . $pathInfo['filename'] . '.min.' . $extension)) {
+            $file = Plugin::getPluginDirUrl("/assets/{$ext}") . "/{$dirPath}" . $pathInfo['filename'] . '.min.' . $pathInfo['extension'];
         } else {
             $file = $args['file'];
         }
@@ -75,7 +76,7 @@ final class Resources
     public function register()
     {
         // Styles
-        $styles = include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/styles.php');
+        $styles = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/styles.php');
 
         if (is_array($styles) && ! empty($styles)) {
             foreach ($styles as $style) {
@@ -93,7 +94,7 @@ final class Resources
         }
 
         // Scripts
-        $scripts = include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/scripts.php');
+        $scripts = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/scripts.php');
 
         if (is_array($scripts) && ! empty($scripts)) {
             foreach ($scripts as $script) {
@@ -119,7 +120,7 @@ final class Resources
     public function enqueue()
     {
         // Styles
-        $styles = include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/styles.php');
+        $styles = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/styles.php');
 
         if (is_array($styles) && ! empty($styles)) {
             foreach ($styles as $style) {
@@ -144,7 +145,7 @@ final class Resources
         }
 
         // Scripts
-        $scripts = include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/scripts.php');
+        $scripts = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/scripts.php');
 
         if (is_array($scripts) && ! empty($scripts)) {
             foreach ($scripts as $script) {
@@ -184,7 +185,7 @@ final class Resources
     public function localizeScript()
     {
         // Localized Scripts
-        $scripts = include \WcElectronInvoiceFree\Plugin::getPluginDirPath('/inc/localizeScripts.php');
+        $scripts = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/localizeScripts.php');
 
         if (is_array($scripts) && ! empty($scripts)) {
             foreach ($scripts as $handle => $data) {

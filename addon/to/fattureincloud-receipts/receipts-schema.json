@@ -1,0 +1,33 @@
+{
+  "data": {
+    "date": "2022-11-24",
+    "numeration": "REC",
+    "amount_net": 28.4,
+    "amount_gross": 28.4,
+    "use_gross_prices": false,
+    "type": "till_receipt",
+    "payment_account": {
+      "type": "standard",
+      "name": "Conto standard",
+      "id": 841409
+    },
+    "items_list": [
+      {
+        "vat": {
+          "id": 0
+        },
+        "not_taxable": false,
+        "apply_withholding_taxes": false,
+        "discount_highlight": false,
+        "in_ddt": true,
+        "product_id": 23898532,
+        "code": "PRODUCT-CODE",
+        "name": "PRODUCT NAME",
+        "net_price": 18,
+        "gross_price": 18,
+        "qty": 1
+      }
+    ]
+  },
+  "autocomplete_number": true
+}

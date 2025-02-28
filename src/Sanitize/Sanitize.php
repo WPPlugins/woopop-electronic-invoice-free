@@ -4,7 +4,6 @@
  *
  * @since      1.0.0
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2017, alfiopiccione
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2017 alfiopiccione <alfio.piccione@gmail.com>
@@ -24,7 +23,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Sanitize;
+namespace WcElectronInvoice\Sanitize;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.

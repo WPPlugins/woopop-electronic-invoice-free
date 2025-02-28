@@ -3,12 +3,12 @@
  * XmlOrdersList.php
  *
  * @since      1.0.0
- * @package    WcElectronInvoiceFree\Admin\Settings\Fields
+ * @package    WcElectronInvoice\Admin\Settings\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
- * @copyright  Copyright (c) 2018, alfiopiccione
+
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
- * Copyright (C) 2018 alfiopiccione <alfio.piccione@gmail.com>
+ * Copyright (C) 2025 POP
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License
@@ -25,15 +25,17 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-namespace WcElectronInvoiceFree\Admin\Settings\Fields;
+namespace WcElectronInvoice\Admin\Settings\Fields;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoiceFree\Admin\XmlOrderListTable;
-use WcElectronInvoiceFree\Utils\TimeZone;
-use function WcElectronInvoiceFree\Functions\getPostMeta;
+use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\Admin\XmlOrderListTable;
+use WcElectronInvoice\EndPoint\Endpoints;
+use WcElectronInvoice\Plugin;
+use WcElectronInvoice\Utils\TimeZone;
 
 /**
  * Class XmlOrdersList
@@ -82,8 +84,8 @@ final class XmlOrdersList
         $noSentCount = 0;
 
         if (! empty(XmlOrderListTable::$listIds)) {
-            foreach (XmlOrderListTable::$listIds as $postID) {
-                $sent = getPostMeta('_invoice_sent', null, $postID);
+            foreach (XmlOrderListTable::$listIds as $order) {
+                $sent = $order->get_invoice_sent();
                 switch ($sent) {
                     case 'sent':
                         $sentCount++;
@@ -106,58 +108,67 @@ final class XmlOrdersList
     /**
      * Filter customer
      *
+     * @return string
      * @since 1.0.0
      */
     private function filterSelects()
     {
         // @codingStandardsIgnoreLine
-        $customer    = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
-        $type        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
-        $current     = null;
+        $type        = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_type', FILTER_UNSAFE_RAW);
         $currentType = null;
-        if (isset($customer) && '' !== $customer) {
-            $current = intval($customer);
-        }
 
         if (isset($type) && '' !== $type) {
             $currentType = $type;
         }
 
         $selectOptions = array(
-            'shop_order'        => esc_html__('Invoice', WC_EL_INV_FREE_TEXTDOMAIN),
-            'shop_order_refund' => esc_html__('Refund', WC_EL_INV_FREE_TEXTDOMAIN),
-            'receipt'           => esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_FREE_TEXTDOMAIN),
+            'invoice'           => esc_html__('Invoice', WC_EL_INV_TEXTDOMAIN),
+            'shop_order_refund' => esc_html__('Credit note', WC_EL_INV_TEXTDOMAIN),
         );
 
-        echo '<label for="filter_type">';
-        echo esc_html__('Type:', WC_EL_INV_FREE_TEXTDOMAIN);
-        echo '<select id="filter_type" name="filter_type">';
-        echo "<option value=''>" . esc_html__('All', WC_EL_INV_FREE_TEXTDOMAIN) . "</option>";
+        // Choice type
+        $choiceTypeCheck = OptionPage::init()->getOptions('invoice_choice_type');
+        if ('on' === $choiceTypeCheck) {
+            $selectOptions['receipt'] = esc_html_x('Receipt', 'invoice_choice', WC_EL_INV_TEXTDOMAIN);
+        }
+
+        $output = '<label for="filter_type">';
+        $output .= '<select id="filter_type" name="filter_type">';
+        $output .= "<option value=''>" . esc_html__('All type', WC_EL_INV_TEXTDOMAIN) . "</option>";
         foreach ($selectOptions as $key => $option) {
             $selected = $currentType === $key ? 'selected="selected"' : '';
-            echo "<option {$selected} value={$key}>{$option}</option>";
+            $output   .= "<option {$selected} value={$key}>{$option}</option>";
         }
-        echo '</select>';
-        echo '</label>';
+        $output .= '</select>';
+        $output .= '</label>';
+
+        return $output;
     }
 
     /**
+     * Bulk Action
+     *
      * @return string
      */
-    public function buttonBulkAction()
+    public static function buttonBulkAction()
     {
-        $output = '<div class="actions-sent-bulk">';
-        $output .= sprintf('<h4>%s <strong style="color:red;">%s</strong></h4>',
-            esc_html__('Bulk Actions', WC_EL_INV_FREE_TEXTDOMAIN), WC_EL_INV_PREMIUM);
-        $output .= sprintf('<button id="mark_as_sent-bulk-undo" name="bulk-sent" value="no_sent" title="%s" class="mark_bulk_trigger disabled mark_undo button button-secondary" type="submit">' .
-                           '%s <span class="dashicons dashicons-undo"></span></button>',
-            WC_EL_INV_PREMIUM, esc_html__('Mark as Not Sent', WC_EL_INV_FREE_TEXTDOMAIN));
-        $output .= sprintf('<button id="mark_as_sent-bulk-sent" name="bulk-sent" value="sent" title="%s" class="mark_bulk_trigger disabled mark_as_sent button button-secondary" type="submit">' .
-                           '%s <span class="dashicons dashicons-yes"></span></button>',
-            WC_EL_INV_PREMIUM, esc_html__('Mark as Sent', WC_EL_INV_FREE_TEXTDOMAIN));
-        $output .= '</div>';
+        // Filter by state
+        $actions = array(
+            'sent'    => esc_html__('Mark as Sent', WC_EL_INV_TEXTDOMAIN),
+            'no_sent' => esc_html__('Mark as Not Sent', WC_EL_INV_TEXTDOMAIN),
+        );
 
-        echo wp_kses_post($output);
+        $output = '<label class="actions_bulk_label" for="actions_bulk">';
+        $output .= '<select id="action_bulk" name="action_bulk">';
+        $output .= "<option value=''>" . esc_html__('Bulk Action', WC_EL_INV_TEXTDOMAIN) . "</option>";
+        foreach ($actions as $key => $actionName) {
+            $output .= "<option value='{$key}'>{$actionName}</option>";
+        }
+        $output .= '</select>';
+        $output .= '</label>';
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $output;
     }
 
     /**
@@ -171,9 +182,27 @@ final class XmlOrdersList
     private function bulkActions($orders)
     {
         // @codingStandardsIgnoreLine
-        $customer = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'customer_id', FILTER_UNSAFE_RAW);
-        $dateIN   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
-        $dateOUT  = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
+        $state    = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_state', FILTER_UNSAFE_RAW);
+        $provider = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_provider', FILTER_UNSAFE_RAW);
+        $dateIN   = \WcElectronInvoice\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
+        $dateOUT  = \WcElectronInvoice\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
+
+        // State options
+        $selectOptionsState = array(
+            'completed'  => esc_html__('Completed', WC_EL_INV_TEXTDOMAIN),
+            'processing' => esc_html__('Processing', WC_EL_INV_TEXTDOMAIN),
+            'refunded'   => esc_html__('Refunded', WC_EL_INV_TEXTDOMAIN),
+        );
+
+        $currentState = null;
+        if (isset($state) && '' !== $state) {
+            $currentState = $state;
+        }
+
+        $currentProvider = null;
+        if (isset($provider) && '' !== $provider) {
+            $currentProvider = $provider;
+        }
 
         // Js error not set date value
         $dateIN  = 'NaN' !== $dateIN ? $dateIN : time();
@@ -183,71 +212,103 @@ final class XmlOrdersList
         // DatePicker scripts.
         wp_script_is('wc_el_inv_datepicker', 'registered') ? wp_enqueue_script('wc_el_inv_datepicker') : null;
         wp_script_is('datepicker-lang', 'registered') ? wp_enqueue_script('datepicker-lang') : null;
-
+        $licenseKey = OptionPage::getK();
         // Admin page
         $adminUrl = admin_url() . "admin.php?page=wc_el_inv-options-page&tab=xml";
 
         $output .= ' <div class="bulk-actions">';
-
-        $output .= sprintf('<label class="bulk-actions-label">%s<small>%s</small></label>',
-            esc_html__('Filter by date: ',
-                WC_EL_INV_FREE_TEXTDOMAIN),
-            esc_html__('(Corresponds to orders created between 11:59 PM on the first date and 11:59 PM on the second date)',
-                WC_EL_INV_FREE_TEXTDOMAIN)
-        );
-
-        $output .= sprintf('<span> %s <input type="text" value="%s" id="date_in" class="wc_el_inv-datepicker"></span>',
-            esc_html__('From: ', WC_EL_INV_FREE_TEXTDOMAIN),
+        // Filter date
+        $output .= sprintf('<span><input placeholder="%s" type="text" value="%s" id="date_in" class="wc_el_inv-datepicker"></span>',
+            esc_html__('From: ', WC_EL_INV_TEXTDOMAIN),
             isset($dateIN) && false !== $dateIN ? date('Y-m-d', $dateIN) : ''
         );
-        $output .= sprintf('<span> %s <input type="text" value="%s" id="date_out" class="wc_el_inv-datepicker"></span>',
-            esc_html__('To: ', WC_EL_INV_FREE_TEXTDOMAIN),
+        $output .= sprintf('<span><input placeholder="%s" type="text" value="%s" id="date_out" class="wc_el_inv-datepicker"></span>',
+            esc_html__('To: ', WC_EL_INV_TEXTDOMAIN),
             isset($dateOUT) && false !== $dateOUT ? date('Y-m-d', $dateOUT) : ''
         );
 
+        // Filter by type
+        $output .= $this->filterSelects();
+
+        // Filter by state
+        $output .= '<label for="filter_state">';
+        $output .= '<select id="filter_state" name="filter_state">';
+        $output .= "<option value=''>" . esc_html__('All state', WC_EL_INV_TEXTDOMAIN) . "</option>";
+        foreach ($selectOptionsState as $key => $option) {
+            $selected = $currentState === $key ? 'selected="selected"' : '';
+            $output   .= "<option {$selected} value={$key}>{$option}</option>";
+        }
+        $output .= '</select>';
+        $output .= '</label>';
+
+        // Filter by provider
+        $ordersProviderQuery = \WcElectronInvoice\Providers\OrderQuery::instance();
+        $providers           = $ordersProviderQuery->get_providers();
+        if(count($providers) > 1) {
+            $output .= '<label for="filter_provider">';
+            $output .= '<select id="filter_provider" name="filter_provider">';
+            $output .= "<option value='all'>" . esc_html__('All provider', WC_EL_INV_TEXTDOMAIN) . "</option>";
+            foreach ($providers as $provider) {
+                if(method_exists($provider, 'name')) {
+                    $providerName =  ucfirst($provider->name());
+                    $selected = $currentProvider === $provider->name() ? 'selected="selected"' : '';
+                    $output   .= "<option {$selected} value={$provider->name()}>{$providerName}</option>";
+                }
+            }
+            $output .= '</select>';
+            $output .= '</label>';
+        }
+
+        // Filter button
         $output .= '<span class="actions-button">';
-        // Filter
         $output .= sprintf(
             '<a class="button button-secondary filter" href="%1$s" title="%2$s">' .
             '<span class="dashicons dashicons-filter"></span> %2$s</a>',
             esc_url($adminUrl),
-            esc_html__('Filter', WC_EL_INV_FREE_TEXTDOMAIN)
+            esc_html__('Filter', WC_EL_INV_TEXTDOMAIN)
         );
 
-        if (0 !== $orders && (isset($dateIN) && false !== $dateIN || isset($dateOUT) && false !== $dateOUT)) {
-            $output .= sprintf(
-                '<a class="button button-secondary disabled get-all" target="_blank" href="#" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-editor-ul"></span></a>',
-                esc_html__('Get all Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
+        if (0 !== $orders) {
+            $output   .= "<span class='sep'></span>";
+            $filtered = (isset($dateIN) && false !== $dateIN || isset($dateOUT) && false !== $dateOUT) ? 'yes' : 'no';
+            $urlXml   = esc_url_raw(add_query_arg([
+                self::LIST_TYPE => 'all',
+                'key'           => $licenseKey,
+                'format'        => 'xml',
+                'save'          => 'true',
+                'all'           => 'true',
+                'filtered'      => $filtered,
+                'v'             => time(),
+            ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+            $output   .= sprintf(
+                '<a class="button button-secondary button-save save-all" target="_blank" href="%1$s" title="%2$s">' .
+                '<span class="dashicons dashicons-media-archive"></span> %2$s</a>',
+                $urlXml,
+                esc_html__('Download XML', WC_EL_INV_TEXTDOMAIN)
             );
 
+            $urlCsv = esc_url_raw(add_query_arg([
+                self::LIST_TYPE => 'all',
+                'key'           => $licenseKey,
+                'format'        => 'xml',
+                'save'          => 'true',
+                'all'           => 'true',
+                'type'          => 'csv',
+                'filtered'      => $filtered,
+                'v'             => time(),
+            ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
             $output .= sprintf(
-                '<a class="button button-primary disabled view-all" target="_blank" href="#" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-visibility"></span></a>',
-                esc_html__('View all Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
-            );
-
-            $output .= sprintf(
-                '<a class="button button-secondary disabled button-save save-all" target="_blank" href="#" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-media-code"></span></a>',
-                esc_html__('Save all Xml', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
-            );
-
-            $output .= sprintf(
-                '<a class="button button-secondary button-csv disabled save-all-csv" target="_blank" href="#" title="%1$s %2$s">' .
-                '<span class="dashicons dashicons-list-view"></span></a>',
-                esc_html__('Save Csv', WC_EL_INV_FREE_TEXTDOMAIN),
-                WC_EL_INV_PREMIUM
+                '<a class="button button-secondary button-csv save-all-csv" target="_blank" href="%1$s" title="%2$s">' .
+                '<span class="dashicons dashicons-list-view"></span> %2$s</a>',
+                $urlCsv,
+                esc_html__('Download CSV orders', WC_EL_INV_TEXTDOMAIN)
             );
         }
-
-        $output .= '<span>';
+        $output .= '</span>';
 
         $output .= '</div>';
 
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo $output;
     }
 
@@ -259,26 +320,38 @@ final class XmlOrdersList
     private function notice()
     {
         // Notice no found or disabled view
-        $foundOrder   = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'found_order', FILTER_UNSAFE_RAW);
-        $disabledView = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'disabled_view', FILTER_UNSAFE_RAW);
+        $createdZip   = \WcElectronInvoice\Functions\filterInput($_GET, 'created_zip', FILTER_UNSAFE_RAW);
+        $foundOrder   = \WcElectronInvoice\Functions\filterInput($_GET, 'found_order', FILTER_UNSAFE_RAW);
+        $disabledView = \WcElectronInvoice\Functions\filterInput($_GET, 'disabled_view', FILTER_UNSAFE_RAW);
 
         if (isset($foundOrder) && 'no' === $foundOrder) : ?>
-            <div class="notice notice-error is-dismissible">
+            <div class="pop-notice notice-error is-dismissible">
                 <p><span class="dashicons dashicons-no"></span>
                     <?php esc_html_e(
                         'No order found!',
-                        WC_EL_INV_FREE_TEXTDOMAIN
+                        WC_EL_INV_TEXTDOMAIN
                     ); ?>
                 </p>
             </div>
         <?php endif;
 
         if (isset($disabledView) && 'yes' === $disabledView) : ?>
-            <div class="notice notice-error is-dismissible">
+            <div class="pop-notice notice-error is-dismissible">
                 <p><span class="dashicons dashicons-no"></span>
                     <?php esc_html_e(
-                        'TThe display of all XML is disabled. First filter orders by user and/or dates.',
-                        WC_EL_INV_FREE_TEXTDOMAIN
+                        'The display of all xml is disabled. First filter orders by user and / or dates.',
+                        WC_EL_INV_TEXTDOMAIN
+                    ); ?>
+                </p>
+            </div>
+        <?php endif;
+
+        if (isset($createdZip) && 'error' === $createdZip) : ?>
+            <div class="pop-notice notice-error is-dismissible">
+                <p><span class="dashicons dashicons-no"></span>
+                    <?php esc_html_e(
+                        'Error: .zip file not created',
+                        WC_EL_INV_TEXTDOMAIN
                     ); ?>
                 </p>
             </div>
@@ -292,72 +365,77 @@ final class XmlOrdersList
      */
     public function template()
     {
-        $xmlOrdersListTable = new XmlOrderListTable(array());
-        $orders             = $xmlOrdersListTable->getOrders(true);
+        // Get key
+        $key = OptionPage::getK();
+        if (\WcElectronInvoice\Functions\noKey($key)) {
+            return;
+        }
 
-        $dateIN        = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_in', FILTER_UNSAFE_RAW);
-        $dateOUT       = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'date_out', FILTER_UNSAFE_RAW);
-        $orderToSearch = \WcElectronInvoiceFree\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
+        $xmlOrdersListTable = new XmlOrderListTable(array());
+        $orders             = $xmlOrdersListTable->getOrdersData();
+
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        $orderToSearch = \WcElectronInvoice\Functions\filterInput($_GET, 'order_search', FILTER_SANITIZE_NUMBER_INT);
 
         // Notice
         $this->notice();
         // List table.
         echo '<div class="wrap">';
         echo '<form id="wp-list-table-invoice-form" method="post">';
-        if (! $dateIN && ! $dateOUT) {
-            try {
-                $timeZone = new TimeZone();
-                $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-                $now      = new \DateTime('now');
-                $now->setTimezone($timeZone);
+        echo '<!-- filters_wrap --><div class="filters_wrap">';
 
-                $before = date_i18n('d, M Y', $now->getTimestamp());
-                $now->modify(apply_filters('wc_el_inv-orders_days_range', "-14 days"));
-                $after = date_i18n('d, M Y', $now->getTimestamp());
-                echo sprintf('<h4 class="invoice_range">(*) %s <strong>%s</strong> %s <strong>%s</strong></h4>',
-                    esc_html__('You are viewing invoices after', WC_EL_INV_FREE_TEXTDOMAIN),
-                    $after,
-                    esc_html__('until', WC_EL_INV_FREE_TEXTDOMAIN),
-                    $before
-                );
-            } catch (\Exception $e) {
-            }
-        }
-
-        echo '<div class="filter-line">';
+        echo '<!-- date_type_state --><div class="filter-line date_type_state">';
         echo '<div class="filter-selects">';
-        $this->filterSelects();
-        echo '</div>';
-        echo '<hr>';
-        echo '<div class="search">';
-        $searchLabel  = esc_html__('Search order number:', WC_EL_INV_FREE_TEXTDOMAIN);
-        $searchButton = esc_html__('Search', WC_EL_INV_FREE_TEXTDOMAIN);
-        $adminUrl     = admin_url() . "admin.php?page=wc_el_inv-options-page&tab=xml";
-        echo "<label id='wc_el_inv_order_search_label' for='wc_el_inv_order_search'>{$searchLabel}<br>";
-        echo "<input id='wc_el_inv_order_search' type='search' name='wc_el_inv_order_search' value='{$orderToSearch}'>";
-        echo "<a href='{$adminUrl}' class='wc_el_inv_order_search_trigger button button-secondary'><span class='dashicons dashicons-search'></span> {$searchButton}</a></label>";
-        echo '</div>';
         $this->bulkActions($orders);
-        $this->buttonBulkAction();
         echo '</div>';
+        echo '</div><!-- /date_type_state -->';
 
-        echo '<div class="summary-data">';
-        $summaryTitle = esc_html__('Summary', WC_EL_INV_FREE_TEXTDOMAIN);
+        echo '<!-- search --><div class="filter-line search">';
+        $searchButton      = esc_html__('Search', WC_EL_INV_TEXTDOMAIN);
+        $searchPlaceholder = esc_html__('Order or invoice number', WC_EL_INV_TEXTDOMAIN);
+        $adminUrl          = admin_url() . "admin.php?page=wc_el_inv-options-page&tab=xml";
+        echo "<label id='wc_el_inv_order_search_label' for='wc_el_inv_order_search'>";
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo "<input id='wc_el_inv_order_search' type='search' name='wc_el_inv_order_search' value='{$orderToSearch}' title='{$searchPlaceholder}' placeholder='{$searchPlaceholder}'>";
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo "<a href='{$adminUrl}' class='wc_el_inv_order_search_trigger button button-secondary'><span class='dashicons dashicons-search'></span> {$searchButton}</a></label>";
+        echo '</div><!-- /search -->';
+
+        echo '</div><!-- /filters_wrap -->';
+
+        // Summary
+        echo '<!-- summary-data --><div class="summary-data">';
+        $summaryTitle = esc_html__('Summary', WC_EL_INV_TEXTDOMAIN);
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo "<h3>{$summaryTitle}</h3>";
         $data        = $this->summaryData();
-        $labelLines  = esc_html__('Totals:', WC_EL_INV_FREE_TEXTDOMAIN);
-        $labelSent   = esc_html__('Sent:', WC_EL_INV_FREE_TEXTDOMAIN);
-        $labelNoSent = esc_html__('Not Sent:', WC_EL_INV_FREE_TEXTDOMAIN);
+        $labelLines  = esc_html__('Totals:', WC_EL_INV_TEXTDOMAIN);
+        $labelSent   = esc_html__('Sent:', WC_EL_INV_TEXTDOMAIN);
+        $labelNoSent = esc_html__('No Sent:', WC_EL_INV_TEXTDOMAIN);
         $lineCount   = count(XmlOrderListTable::$listIds);
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo "<p class='count-sent'>{$labelLines}<strong>{$lineCount}</strong></p>";
-        echo "<p class='count-sent'>{$labelSent}<strong style='color:red;'>" . WC_EL_INV_PREMIUM . "</strong></p>";
-        echo "<p class='count-no-sent'>{$labelNoSent}<strong style='color:red;'>" . WC_EL_INV_PREMIUM . "</strong></p>";
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo "<p class='count-sent'>{$labelSent}<strong>{$data->sent}</strong></p>";
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo "<p class='count-no-sent'>{$labelNoSent}<strong>{$data->noSent}</strong></p>";
 
-        $label    = esc_html__('Last Download', WC_EL_INV_FREE_TEXTDOMAIN);
-        echo "<hr><strong>{$label}:</strong> <a class='last-download disabled' href='javascript:;'>".
-             "<span><i class='dashicons dashicons-media-code'></i> <strong style='color:red;'>" . WC_EL_INV_PREMIUM . "</strong></span></a>";
+        $tempZip = glob(
+            Plugin::getPluginDirPath('/') . '/tempZip/*'
+        );
+        if (! empty($tempZip)) {
+            $fileInfo = pathinfo($tempZip[0]);
+            if ('zip' === $fileInfo['extension']) {
+                $url       = Plugin::getPluginDirUrl('/tempZip') . "/{$fileInfo['filename']}.{$fileInfo['extension']}";
+                $label     = esc_html__('Last Download', WC_EL_INV_TEXTDOMAIN);
+                $filename  = esc_attr($fileInfo['filename']);
+                $extension = esc_attr($fileInfo['extension']);
+                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                echo "<hr><strong>{$label}:</strong> <a class='last-download' href='{$url}'><span><i class='dashicons dashicons-media-archive'></i> {$filename}.{$extension}</span></a>";
+            }
+        }
+        echo '</div><!-- /summary-data -->';
 
-        echo '</div>';
         $xmlOrdersListTable->prepare_items();
         $xmlOrdersListTable->display();
         echo '</form>';
