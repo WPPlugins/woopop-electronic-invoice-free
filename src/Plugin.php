@@ -86,15 +86,6 @@ final class Plugin
      *
      * @param $reset
      *
-     * [
-     *   ["order_id"]=> int
-     *   ["license_expired"]=> int timestamp
-     *   ["item_name"]=> "addon name"
-     *   ["item_code"]=> "Sku code"
-     *   ["item_data"]=> int timestamp
-     *   ["status"]=> "status" active/inactive
-     * ]
-     *
      * @return array
      */
     public static function allowedAddon($reset = false)
@@ -119,6 +110,7 @@ final class Plugin
 
         $licenseKey = OptionPage::init()->getOptions('license_key') ?: null;
         $response   = wp_remote_post(ALLOWED_ADDON_API_ROUTE, [
+            'timeout' => 3,
             'body'    => json_encode([
                 'plugin_version' => WC_EL_INV_VERSION,
                 'license_key'    => $licenseKey,
@@ -129,10 +121,16 @@ final class Plugin
             ],
         ]);
 
+        $responseCode = (int)wp_remote_retrieve_response_code($response);
+        if (($responseCode < 200 || $responseCode >= 300)) {
+            return $module;
+        }
+
         $addons = [];
         if (is_wp_error($response)) {
             $error_message = $response->get_error_message();
             error_log('API error: ' . $error_message);
+            return $module;
         } else {
             $body = wp_remote_retrieve_body($response);
             $data = json_decode($body, true);

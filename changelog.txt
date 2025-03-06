@@ -1,4 +1,12 @@
-== 6.0.0 - xx/xx/2024 ==
+= 6.0.2 - 03/03/2025 =
+* Fix: request api
+
+= 6.0.1 - 28/02/2025 =
+* Fix: getCurrentLanguage error
+
+= 6.0.0 - 27/02/2025 =
+* Starting from this version, the Pro version has been fully integrated into the core plugin.
+This means a single, more powerful solution with all features included by default.
 Added: Refactoring of provider-based invoice creation logic with document creation via API
 Fixed: flush_rewrite_rules
 Fixed: change home_url whit site_url

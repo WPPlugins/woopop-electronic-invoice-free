@@ -45,19 +45,32 @@ function popApi($url, array $args = array(), array $params = array(), string $re
     if (! empty($params)) {
         $paramArgs = \WcElectronInvoice\Functions\filterInput($_GET, 'param_args', FILTER_UNSAFE_RAW);
 
-        if (empty($params['uid']) || 0 === (int)$params['uid']) {
+        /**
+         * @since 6.0.0
+         * Having the user id, means the wizard has been completed.
+         *
+         * Some time in the future we can get rid of the user id and just check for a license_key.
+         * This is just a temporary solution to avoid breaking changes, since the license_key was there even before 6.0.0.
+         */
+        $uid = (int)get_option('pop_account_user_id', false);
+        if (empty($uid)) {
             $subject   = esc_html__('Complete Your Account Setup', WC_EL_INV_TEXTDOMAIN);
             $emailBody = esc_html__('To start generating electronic invoices (XML and PDF) using our plugin, you need to create an account on https://popapi.io.
-We’ve integrated a handy setup wizard directly into the plugin to guide you through the account creation process:
-1. Log in to your WordPress site.
-2. Go to the “General” section of the plugin and click on “Configure Account”, or navigate to the “Wizard Setup” section.
-3. Follow the wizard to complete the registration.
-Once the setup is complete, you’ll be able to generate electronic invoices without issues!
-For support inquiries, feel free to contact us at support@popapi.io.
-Thank you for choosing POP,
-The POP Team
-', WC_EL_INV_TEXTDOMAIN);
+				We’ve integrated a handy setup wizard directly into the plugin to guide you through the account creation process:
+				1. Log in to your WordPress site.
+				2. Go to the “General” section of the plugin and click on “Configure Account”, or navigate to the “Wizard Setup” section.
+				3. Follow the wizard to complete the registration.
+				Once the setup is complete, you’ll be able to generate electronic invoices without issues!
+				For support inquiries, feel free to contact us at support@popapi.io.
+				Thank you for choosing POP,
+				The POP Team
+				', WC_EL_INV_TEXTDOMAIN);
+
             sendEmailToAdminForError($subject, $emailBody);
+
+            if (empty($params['license_key'])) {
+                exit;
+            }
         }
 
         /**
@@ -72,7 +85,7 @@ The POP Team
         if ('true' === $paramArgs) {
             $params['url_request'] = $url;
             wp_send_json($params, 200);
-            die();
+            exit;
         }
     }
 
@@ -82,6 +95,7 @@ The POP Team
             'code' => 500,
         );
         wp_send_json($data, 200, JSON_PRETTY_PRINT);
+        exit;
     }
 
     // Get the base directory of uploads
@@ -105,11 +119,11 @@ The POP Team
     $pdf_dir = trailingslashit($upload_dir['basedir']) . "pop-pdf/{$year}/{$month}/";
 
     // File paths based on the requested name
-    $wp_content_path = trailingslashit(WP_CONTENT_DIR);
+    $wp_content_path  = trailingslashit(WP_CONTENT_DIR);
     $relative_xml_dir = str_replace($wp_content_path, 'wp-content/', $xml_dir);
     $relative_pdf_dir = str_replace($wp_content_path, 'wp-content/', $pdf_dir);
-    $xml_file_path = $relative_xml_dir . $fileName . '.xml';
-    $pdf_file_path = $relative_pdf_dir . $fileName . '.pdf';
+    $xml_file_path    = $relative_xml_dir . $fileName . '.xml';
+    $pdf_file_path    = $relative_pdf_dir . $fileName . '.pdf';
 
     $xml_invoice_file     = $order->get_meta('pop_invoice_file_xml') ?: null;
     $pdf_invoice_file     = $order->get_meta('pop_invoice_file_pdf') ?: null;
@@ -124,18 +138,18 @@ The POP Team
             $xml_path = $xml_invoice_file;
         }
         if ($xml_path) {
-            $file_url      = esc_url(home_url("/{$xml_path}"));
+            $file_url = esc_url(home_url("/{$xml_path}"));
             wp_redirect($file_url);
             exit;
         }
-    } elseif ('pdf' === $return && (file_exists(ABSPATH. $pdf_invoice_file) || file_exists(ABSPATH . $pdf_credit_note_file))) {
+    } elseif ('pdf' === $return && (file_exists(ABSPATH . $pdf_invoice_file) || file_exists(ABSPATH . $pdf_credit_note_file))) {
         if ('shop_order_refund' === $type) {
             $pdf_path = $pdf_credit_note_file;
         } else {
             $pdf_path = $pdf_invoice_file;
         }
-        if($pdf_path) {
-            $file_url      = esc_url(home_url("/{$pdf_path}"));
+        if ($pdf_path) {
+            $file_url = esc_url(home_url("/{$pdf_path}"));
             wp_redirect($file_url);
             exit;
         }
@@ -154,41 +168,67 @@ The POP Team
      */
     $args = apply_filters('wc_el_inv-args_filter_before_api_request', $args);
 
-    $result = null;
-    $args   = wp_parse_args($args, array(
+    // Initialize retry data
+    $maxAttempts = 3;
+    $attempt     = 0;
+    $delay       = 1;
+
+    // Initialize response data
+    $result   = null;
+    $response = null;
+    $code     = 0;
+    $body     = null;
+
+    // Request args
+    $args = wp_parse_args($args, array(
         'headers'     => array('Content-Type' => 'application/json; charset=UTF-8'),
-        'timeout'     => 20,
-        'redirection' => array(),
+        'timeout'     => 6,
+        'redirection' => 5,
         'sslverify'   => true,
         'compress'    => true,
         'cookies'     => array(),
     ));
 
-    $response = wp_remote_request($url, $args);
+    while ($attempt < $maxAttempts) {
+        $response = wp_remote_request($url, $args);
 
-    // Error set ssl verify true
-    if (is_wp_error($response)) {
-        $args['sslverify'] = false;
-        $response          = wp_remote_request($url . "?time=" . time(), $args);
-    }
-
-    if (! is_wp_error($response)) {
-        $code = wp_remote_retrieve_response_code($response);
-        $body = wp_remote_retrieve_body($response);
-
-        // Unauthorized error
-        // @see allowedUserAction "pop-cloud-api" or WP_Error from api
-        if (200 !== $code) {
-            // POP api error
-            $subject = esc_html__('POP Api error', WC_EL_INV_TEXTDOMAIN);
-            sendEmailToAdminForError($subject, $body . "\n\n");
-
-            @header('Content-Type: application/json; charset=' . get_option('blog_charset'));
-            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-            echo $body;
-            die();
+        if (! is_wp_error($response)) {
+            $code = (int)wp_remote_retrieve_response_code($response);
+            $body = wp_remote_retrieve_body($response);
+            if ($code === 404 || ($code >= 200 && $code < 300)) {
+                break;
+            }
         }
 
+        $attempt++;
+        sleep($delay);
+        $delay += 1;
+    }
+
+    // API Error
+    if (is_wp_error($response) || ($code < 200 || $code >= 300)) {
+        if (json_decode($body) === null && json_last_error() !== JSON_ERROR_NONE) {
+            $body = json_encode([
+                'error' => is_wp_error($response) ? $response->get_error_message() : esc_html__('POP Api error',
+                    WC_EL_INV_TEXTDOMAIN),
+            ]);
+        }
+
+        error_log("POP Api error: " . $body);
+        // Unauthorized error
+        // @see allowedUserAction "pop-cloud-api" or WP_Error from api
+        // POP api error
+        $subject = esc_html__('POP Api error', WC_EL_INV_TEXTDOMAIN);
+        sendEmailToAdminForError($subject, $body . "\n\n");
+
+        @header('Content-Type: application/json; charset=' . get_option('blog_charset'));
+        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+        echo $body;
+        die();
+    }
+
+    // Render response
+    if ($body) {
         // Save xml file
         if (isset($params['data']['save']) && true === $params['data']['save'] && false === $params['data']['save_bulk']) {
             // Set header for open dialog and save xml file.
@@ -239,17 +279,6 @@ The POP Team
                 }
             }
         }
-    } else {
-        $errors = array();
-        if (is_wp_error($response)) {
-            $errors = $response->errors;
-        }
-        $data = array(
-            'msg'   => __('Error: Response error', WC_EL_INV_TEXTDOMAIN),
-            'error' => $errors,
-            'code'  => 500,
-        );
-        wp_send_json($data, 200, JSON_PRETTY_PRINT);
     }
 
     return $result;

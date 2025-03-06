@@ -68,11 +68,10 @@ $filtersAdmin = array(
             array(
                 'filter'   => 'admin_init',
                 'callback' => function () {
-                    $licenseKey    = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
-                    $uidOption     = (int)get_option('pop_account_user_id', false);
-                    $proConnection = get_option('pop_account_pro_connect_user_id', false);
+                    //$licenseKey    = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
+                    //$proConnection = get_option('pop_account_pro_connect_user_id', false);
                     //\WcElectronInvoice\Wizard::proConnect($uidOption, $proConnection, $licenseKey);
-                    \WcElectronInvoice\Wizard::popGetUserLevel($uidOption);
+                    \WcElectronInvoice\Wizard::popGetUserLevel();
                 },
                 'priority' => 10,
             ),

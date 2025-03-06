@@ -181,8 +181,7 @@ add_action('wc_el_inv-page_setting_provider_integration_nav', function () {
             \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries()
         )
     ) {
-        $uid   = (int)get_option('pop_account_user_id', false);
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
         if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
             echo sprintf('<li><a href="#reverse-charge">%s</a></li>',
                 esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN)
@@ -207,8 +206,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
         )
     ) {
 
-        $uid   = (int)get_option('pop_account_user_id', false);
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
         if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
             // Reverse Charge help Link for woocommerce
             echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> ' .

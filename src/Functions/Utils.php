@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -306,7 +305,7 @@ function getCurrentLanguage()
         $lang = $locale;
     }
 
-    if (isWpmlActive() && defined('ICL_LANGUAGE_CODE') && ! empty( ICL_LANGUAGE_CODE )) {
+    if (isWpmlActive() && defined('ICL_LANGUAGE_CODE') && ! empty(ICL_LANGUAGE_CODE)) {
         $lang = ICL_LANGUAGE_CODE;
     }
 
@@ -1253,6 +1252,7 @@ function getSessionCookieArgs()
 
     if (! empty($cookies)) {
         $args = [
+            'timeout' => 15,
             'cookies' => $cookies,
         ];
     }
@@ -1317,14 +1317,14 @@ function notifications()
     $data           = get_transient($transient_name);
 
     if ($data === false || 'dev' === WC_EL_INV_ENV) {
-        $response = wp_remote_get(WC_EL_INV_POP_NOTIFICATIONS_JSON);
+        $response = wp_remote_get(WC_EL_INV_POP_NOTIFICATIONS_JSON, ['timeout' => 3]);
 
         if (is_wp_error($response)) {
             return;
         }
 
-        $responseCode = wp_remote_retrieve_response_code($response);
-        if(404 === (int)$responseCode) {
+        $responseCode = (int)wp_remote_retrieve_response_code($response);
+        if (($responseCode < 200 || $responseCode >= 300)) {
             return;
         }
 
@@ -1492,8 +1492,9 @@ function compareValues($a, $operator, $b)
  *
  * @return bool
  */
-function containsNumber($string, $number) {
-    $number = (string) $number;
+function containsNumber($string, $number)
+{
+    $number = (string)$number;
 
     $pattern = '/(^|[^0-9])0*' . preg_quote($number, '/') . '([^0-9]|$)/';
 

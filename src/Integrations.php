@@ -162,8 +162,7 @@ class Integrations
         $ficReceiptActive = boolval(get_option('wc_el_inv-addon-fattureincloud-receipts'));
         $ficStockActive   = boolval(get_option('wc_el_inv-addon-fattureincloud-stock'));
 
-        $uid   = (int)get_option('pop_account_user_id', false);
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
 
         if ($statusFic) {
             if (! $arubaActive && ! $sdiPecActive && $ficActive) {

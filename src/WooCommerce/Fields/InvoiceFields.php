@@ -1001,8 +1001,7 @@ final class InvoiceFields
      */
     public function editInvoiceDataOrderRefund($orderID)
     {
-        $uid   = (int)get_option('pop_account_user_id', false);
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
         if (!\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             return;
         }

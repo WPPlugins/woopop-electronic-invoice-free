@@ -134,50 +134,75 @@ class Wizard
     /**
      * Get user Level
      *
-     * @param $uid
-     *
      * @return false|mixed|void
      */
-    public static function popGetUserLevel($uid, $update = false)
+    public static function popGetUserLevel($update = false)
     {
-        if ($uid) {
-            $cachedLevel = get_option('pop_user_level');
-            $expiration  = get_option('pop_user_level_expiration', 0);
+	    $cachedLevel = get_option( 'pop_user_level' );
+	    $expiration  = get_option( 'pop_user_level_expiration', 0 );
 
-            if(! $update) {
-                if ($cachedLevel && $expiration > time()) {
-                    return $cachedLevel;
-                }
-            }
+	    /**
+	     * @since 6.0.0
+	     * Having the user id, means the wizard has been completed.
+	     *
+	     * Some time in the future we can get rid of the user id and just check for a license_key.
+	     * This is just a temporary solution to avoid breaking changes, since the license_key was there even before 6.0.0.
+	     */
+	    $uid = (int) get_option( 'pop_account_user_id', false );
+	    if ( ! $uid ) {
+		    // If the user id is not set, we can't get the user level, they have to complete the wizard first.
+		    return $cachedLevel;
+	    }
 
-            $licenseKey = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
-            $userLevel  = wp_remote_post(WC_EL_INV_POP_API_URL . 'user-level', [
-                'body'    => json_encode([
-                    'license_key' => $licenseKey,
-                ]),
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                ],
-            ]);
-            if (! is_wp_error($userLevel)) {
-                $responseCode = wp_remote_retrieve_response_code($userLevel);
-                if (404 === $responseCode) {
-                    return;
-                }
+	    $licenseKey = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions( 'license_key' );
+	    if ( ! $licenseKey ) {
+		    // If the license key is not set, we can't get the user level, they have to complete the wizard first.
+		    return $cachedLevel;
+	    }
 
-                $body = wp_remote_retrieve_body($userLevel);
-                $data = json_decode($body, true);
+	    if ( ! $update && $cachedLevel && $expiration > time() ) {
+		    // we have a cached level and it's not expired, also the refresh is not forced.
+		    return $cachedLevel;
+	    }
 
-                if (isset($data['user_level']) && $data['user_level']) {
-                    update_option('pop_user_level', $data['user_level'], false);
-                    update_option('pop_user_level_expiration', time() + HOUR_IN_SECONDS * 6, false);
+		// make the remote request
+	    $userLevelResponse = wp_remote_post( WC_EL_INV_POP_API_URL . 'user-level', [
+            'timeout' => 3,
+            'body'    => json_encode( [
+			    'license_key' => $licenseKey,
+		    ] ),
+		    'headers' => [
+			    'Content-Type' => 'application/json',
+		    ],
+	    ] );
+		
+		// handle errors
+	    if ( ! is_wp_error( $userLevelResponse ) ) {
+		    return $cachedLevel;
+	    }
 
-                    return $data['user_level'];
-                }
-            }
-        }
+		// handle bad response
+	    $responseCode = wp_remote_retrieve_response_code( $userLevelResponse );
+	    if ( 404 === $responseCode ) {
+		    return $cachedLevel;
+	    }
 
-        return false;
+		// fetch the body
+	    $body = wp_remote_retrieve_body( $userLevelResponse );
+	    $data = json_decode( $body, true );
+
+		// handle wrong or empty data
+	    if ( empty( $data['user_level'] ) ) {
+		    return $cachedLevel;
+	    }
+
+		// update the options
+	    update_option( 'pop_user_level', $data['user_level'], false );
+	    update_option( 'pop_user_level_expiration', time() + DAY_IN_SECONDS, false );
+
+	    $cachedLevel = $data['user_level'];
+
+	    return $cachedLevel;
     }
 
     /**
@@ -210,6 +235,7 @@ class Wizard
     {
         if (! $uid && ! $proConnection) {
             $license    = wp_remote_post(WC_EL_INV_POP_API_URL . 'get-customer-by-license', [
+                'timeout' => 15,
                 'body'    => json_encode([
                     'license_key' => $licenseKey,
                 ]),
@@ -251,6 +277,7 @@ class Wizard
                         "general_store_email_transmitter"      => get_option('wc_el_inv-general_store_email_transmitter'),
                     ];
                     $config         = wp_remote_post(WC_EL_INV_POP_API_URL . 'wizard-config-setup', [
+                        'timeout' => 15,
                         'body'    => json_encode([
                             'configurations' => $configurations,
                             'plugin_version' => WC_EL_INV_VERSION,
@@ -267,8 +294,8 @@ class Wizard
                         if (! empty($data['user_data']) && true === $data['user_data']['success']) {
                             // Set configuration
                             if (! empty($data['user_data']['configurations'])) {
-                                // Store user level
-                                \WcElectronInvoice\Wizard::popGetUserLevel($userID, true);
+                                // Fetch and store user level
+                                \WcElectronInvoice\Wizard::popGetUserLevel(true);
                                 // Store account user ID
                                 update_option('pop_account_user_id', $userID);
                                 update_option('pop_account_pro_connect_user_id', true);
@@ -411,7 +438,7 @@ class Wizard
             $license_key = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
         }
         $response   = wp_remote_post(WC_EL_INV_API_DOMAIN . '/wp-json/wp-pop/v1/wizard-config-get', [
-            'timeout' => 10,
+            'timeout' => 15,
             'body'    => json_encode([
                 'license_key' => $license_key,
                 'pv'          => esc_attr(WC_EL_INV_VERSION),
@@ -444,7 +471,8 @@ class Wizard
                         }
                     }
 
-                    \WcElectronInvoice\Wizard::popGetUserLevel($user_id, true);
+					// Fetch and store user level
+                    \WcElectronInvoice\Wizard::popGetUserLevel(true);
                 }
             } else {
                 error_log('method updateConfig: response error code' . $responseCode);

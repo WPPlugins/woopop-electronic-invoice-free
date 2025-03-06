@@ -1,21 +1,21 @@
 # POP – Electronic Invoices & Legal Documents Generator for eCommerce (ex-WooPop)
 * **Contributors:** popdev, Picaland, mirkolofio
-* **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing
+* **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
 * **Tested up to:** 6.7
-* **Stable tag:** 6.0.1
+* **Stable tag:** 6.0.2
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
 
-POP automatically configures your e-commerce to comply with European tax regulations. Your e-commerce can generate electronic invoices in XML format and, thanks to our APIs, automatically transmit them to your accounting software and tax authorities.
+POP simplifies electronic e-invoicing: generate XML/PDF tax docs from WooCommerce, ready for tax authorities, accountants, or external integrations.
 
 ## Description
 POP is the ideal API plugin to manage electronic invoicing directly from your WooCommerce and WordPress e-commerce.
 With POP, you can automatically generate electronic invoices in XML format, ready to be sent to the tax authorities, your accountant, or integrated with external accounting and automation services.
 Designed to simplify the tax management process for your e-commerce, POP supports sales worldwide, ensuring full compliance with European regulations.
 
-### What can POP do for you? 
+### What can POP do for you?
 Features available in the free version of POP:
 
 ### Electronic Invoicing
@@ -130,12 +130,15 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.0.2 - 03/03/2025 =
+* Fix: request api
+
 = 6.0.1 - 28/02/2025 =
 * Fix: getCurrentLanguage error
 
-= 6.0.0 - 27/02/2025 = 
+= 6.0.0 - 27/02/2025 =
 * Starting from this version, the Pro version has been fully integrated into the core plugin.
-This means a single, more powerful solution with all features included by default.
+  This means a single, more powerful solution with all features included by default.
 
 = 3.3.4 - 23/01/2025 =
 * Add: POP customer notifications
@@ -200,7 +203,7 @@ This means a single, more powerful solution with all features included by defaul
 = 3.0.1 - 15/07/2022 =
 * Fix: create pdf
 * Fix: create pdf generate limit
- 
+
 = 3.0.0 - 24/06/2022 =
 * Add: support for WordPress 6.0.x
 * Add: support for WooCommerce 6.6.x

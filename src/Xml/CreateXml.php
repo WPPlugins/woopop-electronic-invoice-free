@@ -1256,8 +1256,7 @@ final class CreateXml
      */
     public static function createXMLOnOrderCompleted($orderID, $from = null, $to = null)
     {
-        $uid   = (int)get_option('pop_account_user_id', false);
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
 	    if (!\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             return;
         }
@@ -2013,7 +2012,6 @@ final class CreateXml
      */
     public function createFromCloud($ordersData, $returnFile = 'xml')
     {
-        $uid = (int)get_option('pop_account_user_id', false);
         $obj = (object)$ordersData[0];
         // If receipt invoice_type is private
         if ('receipt' === $obj->choice_type) {
@@ -2082,7 +2080,7 @@ final class CreateXml
             $suffix = isset($suffix) && '' !== $suffix ? $suffix : '';
         }
 
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
         if ('credit_note' === $docType && !\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             wp_die(esc_html__('Error: The free plan does not allow credit note creation.', WC_EL_INV_TEXTDOMAIN));
         }
@@ -2091,7 +2089,6 @@ final class CreateXml
          * Init params data
          */
         $params['license_key']    = OptionPage::init()->getOptions('license_key');
-        $params['uid']            = $uid;
         $params['plugin_version'] = WC_EL_INV_VERSION;
         $params['data']           = array(
             'id'                     => $obj->id,

@@ -148,9 +148,8 @@ switch ($section) {
                     $accountData = array_filter($accountData);
 
                     if (! empty($accountData)) {
-                        $uid        = (int)get_option('pop_account_user_id', false);
-                        $level      = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
-                        $level      = strtoupper($level);
+                        $level      = \WcElectronInvoice\Wizard::popGetUserLevel();
+                        $level      = ucfirst($level);
                         $levelLabel = esc_html__('User level:', WC_EL_INV_TEXTDOMAIN);
 
                         echo '<ul class="pop_account_panel">';
@@ -697,8 +696,7 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
-        $uid   = (int)get_option('pop_account_user_id', false);
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
         if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             // Save xml dir
             $this->fieldsArgs[] = array(
@@ -1235,8 +1233,7 @@ switch ($section) {
                     in_array(\WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState(),
                         \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries())
                 ) {
-                    $uid   = (int)get_option('pop_account_user_id', false);
-                    $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+                    $level = \WcElectronInvoice\Wizard::popGetUserLevel();
                     if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
                         add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                             if ('ES' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {

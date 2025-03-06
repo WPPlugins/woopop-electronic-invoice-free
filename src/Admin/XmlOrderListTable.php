@@ -1310,8 +1310,7 @@ class XmlOrderListTable extends \WP_List_Table
             foreach (self::$listIds as $id => $order) {
                 $orderID = (int)$order->get_id();
                 if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
-                    $uid   = (int)get_option('pop_account_user_id', false);
-                    $level = \WcElectronInvoice\Wizard::popGetUserLevel($uid);
+                    $level = \WcElectronInvoice\Wizard::popGetUserLevel();
                     if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
                         $ordersList[$orderID] = $this->getDataRefundOrder($order);
                     }

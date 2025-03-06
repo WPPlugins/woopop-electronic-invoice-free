@@ -1,14 +1,14 @@
 === POP – European electronic invoicing for e-commerce (ex-WooPop) ===
 Contributors: popdev, Picaland, mirkolofio
-Tags: electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing
+Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica, fatturazione elettronica
 Requires at least: 4.6
 Tested up to: 6.7
-Stable tag: 6.0.1
+Stable tag: 6.0.2
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
 
-POP automatically configures your e-commerce to comply with European tax regulations. Your e-commerce can generate electronic invoices in XML format and, thanks to our APIs, automatically transmit them to your accounting software and tax authorities.
+POP simplifies electronic e-invoicing: generate XML/PDF tax docs from WooCommerce, ready for tax authorities, accountants, or external integrations.
 
 == Description ==
 POP is the ideal API plugin to manage electronic invoicing directly from your WooCommerce and WordPress e-commerce.
@@ -125,12 +125,19 @@ This section describes how to install and run the plugin.
 
 == Screenshots ==
 
+1. POP Account Connection
+2. Plugin Options
+3. Third-party integrations
+
 == Requirements ==
 
 PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.0.2 - 03/03/2025 =
+* Fix: request api
+
 = 6.0.1 - 28/02/2025 =
 * Fix: getCurrentLanguage error
 
