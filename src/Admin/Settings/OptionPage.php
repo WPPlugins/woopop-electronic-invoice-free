@@ -1279,13 +1279,6 @@ final class OptionPage extends OptionFields
                 if ($licenseKey !== $Lkey) {
                     update_option('wc_el_inv-license_check', null);
                 }
-
-                $dataWooPop = License::control($Lkey);
-                if (! empty($dataWooPop)) {
-                    $secretApiKey = base64_encode(md5($Lkey . site_url()));
-                    $secretApiKey = str_replace('=', '0', $secretApiKey);
-                    update_option('wc_el_inv-secret-api-key', $secretApiKey);
-                }
             } else {
                 setcookie('woopop_license_check', 'license_ok', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH,
                     COOKIE_DOMAIN, is_ssl());

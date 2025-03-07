@@ -93,7 +93,7 @@ final class Plugin
         $lastCheck = get_option('pop_plugin_last_check', 0);
         $oneMonths = strtotime('+1 months', $lastCheck);
 
-        if ($oneMonths > time()) {
+        if (! $reset && $oneMonths > time()) {
             return get_option('pop_plugin_module_data', []);
         }
 

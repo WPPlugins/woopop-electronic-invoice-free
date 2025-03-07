@@ -29,6 +29,9 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+$uidOption = (int)get_option('pop_account_user_id', false);
+$key = WcElectronInvoice\Admin\Settings\OptionPage::getK();
+
 $tabs = array(
     // General tab.
     'general'     => array(
@@ -37,7 +40,7 @@ $tabs = array(
             esc_html__('General', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_general',
-        'submit'     => false,
+        'submit'     => ($uidOption && $key),
     ),
     // Provider Integration.
     'provider-integration' => array(
