@@ -223,6 +223,20 @@ function setInvoiceNumberOnOrderCompleted($orderID, $from, $to)
             $order->save();
         }
 
+        // If order/invoice sent on processing status, update completed date with created date
+        if ('sent' === $checkSent && 'processing' === $from && 'completed' === $to) {
+            $processingDate = $order->get_meta('_date_processing_set');
+            if (is_null($processingDate) || $processingDate === '') {
+                $processingDate = current_time('mysql');
+                $order->update_meta_data('_date_processing_set', $processingDate);
+                $order->save();
+            }
+            if($processingDate) {
+                $order->set_date_completed($processingDate);
+                $order->save();
+            }
+        }
+
         try {
             $timeZone = new TimeZone();
             $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
@@ -324,15 +338,28 @@ function setInvoiceNumberOnOrderAutoCompleted($orderID)
                 $order->update_meta_data('_invoice_sent_timestamp', $date->getTimestamp());
             }
 
-            // Save date completed
-            $wcDate = new \WC_DateTime($date->format('Y-m-d H:i:s'), $timeZone);
-            $order->set_date_completed($wcDate);
+            // If order/invoice sent on processing status, update completed date with created date
+            if ('sent' === $checkSent && 'processing' === $order->get_status()) {
+                $processingDate = $order->get_meta('_date_processing_set');
+                if (is_null($processingDate) || $processingDate === '') {
+                    $processingDate = current_time('mysql');
+                    $order->update_meta_data('_date_processing_set', $processingDate);
+                    $order->save();
+                }
+                if($processingDate) {
+                    $order->set_date_completed($processingDate);
+                }
+            } else {
+                // Save date completed
+                $wcDate = new \WC_DateTime($date->format('Y-m-d H:i:s'), $timeZone);
+                $order->set_date_completed($wcDate);
+            }
 
             // Save
             $order->save();
         } catch (\Exception $data_Exception) {
 
-        };
+        }
     }
 }
 

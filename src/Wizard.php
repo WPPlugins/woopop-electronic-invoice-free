@@ -177,7 +177,7 @@ class Wizard
 	    ] );
 		
 		// handle errors
-	    if ( ! is_wp_error( $userLevelResponse ) ) {
+	    if ( ! is_wp_error( $userLevelResponse ) && ! $update) {
 		    return $cachedLevel;
 	    }
 

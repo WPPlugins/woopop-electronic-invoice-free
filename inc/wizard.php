@@ -247,10 +247,9 @@ echo "/* ]]> */</script>\n";
                     <?php
                     $domain = esc_url_raw(WC_EL_INV_API_DOMAIN);
                     $pv = esc_attr(WC_EL_INV_VERSION);
-                    $uid = esc_attr($uidOption);
                     $code = esc_attr(\WcElectronInvoice\Wizard::randomCode());
                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                    let url = `<?php echo $domain; ?>/otp-login/?site=${encodeURIComponent(site)}&platform=wordpress&uid=<?php echo $uid; ?>&lang=<?php echo substr(get_locale(), 0, 2); ?>&pv=<?php echo $pv; ?>&v=<?php echo $code; ?>`;
+                    let url = `<?php echo $domain; ?>/otp-login/?site=${encodeURIComponent(site)}&platform=wordpress&lang=<?php echo substr(get_locale(), 0, 2); ?>&pv=<?php echo $pv; ?>&v=<?php echo $code; ?>`;
                     url = url.replace(/%3A/g, ":").replace(/%2F/g, "/");
                     openNewWindow(url);
                 }, 2000);

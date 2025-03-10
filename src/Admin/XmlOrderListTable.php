@@ -238,7 +238,7 @@ class XmlOrderListTable extends \WP_List_Table
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-secondary action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<a class="pop-action button button-secondary action-endpoint" %1$s href="%2$s" title="%3$s">' .
             '<span class="dashicons dashicons-editor-ul"></span></a>',
             false === $checkSent ? 'target="_blank"' : '',
             $urlXml,
@@ -255,7 +255,7 @@ class XmlOrderListTable extends \WP_List_Table
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-primary action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<a class="pop-action button button-primary action-endpoint" %1$s href="%2$s" title="%3$s">' .
             '<span class="dashicons dashicons-visibility"></span></a>',
             false === $checkSent ? 'target="_blank"' : '',
             $urlXml,
@@ -272,7 +272,7 @@ class XmlOrderListTable extends \WP_List_Table
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-secondary button-save action-endpoint" %1$s href="%2$s" title="%3$s" %4$s>' .
+            '<a class="pop-action button button-secondary button-save action-endpoint" %1$s href="%2$s" title="%3$s" %4$s>' .
             '<span class="dashicons dashicons-media-code"></span></a>',
             false === $checkSent ? 'target="_blank"' : '',
             false === $checkSent ? $urlXml : 'javascript:;',
@@ -292,7 +292,7 @@ class XmlOrderListTable extends \WP_List_Table
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-secondary button-pdf action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<a class="pop-action button button-secondary button-pdf action-endpoint" %1$s href="%2$s" title="%3$s">' .
             '<span class="dashicons dashicons-media-text"></span></a>',
             'target="_blank"',
             $urlPdf,

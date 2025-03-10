@@ -122,22 +122,55 @@ function popApi($url, array $args = array(), array $params = array(), string $re
     $wp_content_path  = trailingslashit(WP_CONTENT_DIR);
     $relative_xml_dir = str_replace($wp_content_path, 'wp-content/', $xml_dir);
     $relative_pdf_dir = str_replace($wp_content_path, 'wp-content/', $pdf_dir);
-    $xml_file_path    = $relative_xml_dir . $fileName . '.xml';
-    $pdf_file_path    = $relative_pdf_dir . $fileName . '.pdf';
 
-    $xml_invoice_file     = $order->get_meta('pop_invoice_file_xml') ?: null;
-    $pdf_invoice_file     = $order->get_meta('pop_invoice_file_pdf') ?: null;
-    $xml_credit_note_file = $order->get_meta('pop_credit_note_file_xml') ?: null;
-    $pdf_credit_note_file = $order->get_meta('pop_credit_note_file_pdf') ?: null;
+    $xml_file_path = $relative_xml_dir . $fileName . '.xml';
+    if ('xml' === $return && true === boolval($params['data']['view'])) {
+        $xml_file_path = $relative_xml_dir . $fileName . '_stylized.xml';
+    }
+    $pdf_file_path = $relative_pdf_dir . $fileName . '.pdf';
+
+    $xml_invoice_file              = $order->get_meta('pop_invoice_file_xml') ?: null;
+    $xml_credit_note_file          = $order->get_meta('pop_credit_note_file_xml') ?: null;
+    $xml_invoice_file_stylized     = $order->get_meta('pop_invoice_file_xml_stylized') ?: null;
+    $xml_credit_note_file_stylized = $order->get_meta('pop_credit_note_file_xml_stylized') ?: null;
+    $pdf_invoice_file              = $order->get_meta('pop_invoice_file_pdf') ?: null;
+    $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf') ?: null;
 
     // If the XML or PDF file already exists, redirect to its URL
-    if ('xml' === $return && (file_exists(ABSPATH . $xml_invoice_file) || file_exists(ABSPATH . $xml_credit_note_file))) {
-        if ('shop_order_refund' === $type) {
+    if ('xml' === $return &&
+        (file_exists(ABSPATH . $xml_invoice_file) ||
+         file_exists(ABSPATH . $xml_credit_note_file) ||
+         file_exists(ABSPATH . $xml_invoice_file_stylized) ||
+         file_exists(ABSPATH . $xml_credit_note_file_stylized)
+        )
+    ) {
+        $xml_path = null;
+
+        if (false === boolval($params['data']['view']) && 'shop_order_refund' === $type) {
             $xml_path = $xml_credit_note_file;
-        } else {
+        } elseif (false === boolval($params['data']['view']) && 'shop_order' === $type) {
             $xml_path = $xml_invoice_file;
         }
+        if (true === boolval($params['data']['view']) && 'shop_order_refund' === $type) {
+            $xml_path = $xml_credit_note_file_stylized;
+        } elseif (true === boolval($params['data']['view']) && 'shop_order' === $type) {
+            $xml_path = $xml_invoice_file_stylized;
+        }
+
         if ($xml_path) {
+
+            // Download file
+            if (isset($params['data']['save']) && true === boolval($params['data']['save'])) {
+                $full_path = ABSPATH . $xml_path;
+                if (file_exists($full_path)) {
+                    header('Content-Type: application/octet-stream');
+                    header('Content-Disposition: attachment; filename="' . basename($full_path) . '"');
+                    header('Content-Length: ' . filesize($full_path));
+                    readfile($full_path);
+                    exit;
+                }
+            }
+
             $file_url = esc_url(home_url("/{$xml_path}"));
             wp_redirect($file_url);
             exit;
@@ -257,13 +290,23 @@ function popApi($url, array $args = array(), array $params = array(), string $re
         if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order') ||
             is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
         ) {
-            if ('xml' === $return && false === $params['data']['view']) {
+            if ('xml' === $return && false === boolval($params['data']['view'])) {
                 if ($result = popSaveFileSafely($body, $fileName . '.xml', $xml_dir)) {
                     // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
                     if ('shop_order_refund' === $type) {
                         $order->update_meta('pop_credit_note_file_xml', $xml_file_path);
                     } else {
                         $order->update_meta('pop_invoice_file_xml', $xml_file_path);
+                    }
+                    $order->save();
+                }
+            } elseif ('xml' === $return && true === boolval($params['data']['view'])) {
+                if ($result = popSaveFileSafely($body, $fileName . '_stylized.xml', $xml_dir)) {
+                    // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
+                    if ('shop_order_refund' === $type) {
+                        $order->update_meta('pop_credit_note_file_xml_stylized', $xml_file_path);
+                    } else {
+                        $order->update_meta('pop_invoice_file_xml_stylized', $xml_file_path);
                     }
                     $order->save();
                 }

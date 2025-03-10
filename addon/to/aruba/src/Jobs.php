@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WooPoPToFattureAruba
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -177,11 +176,12 @@ class Jobs
         }
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
 
         // Check if order exist.
-        $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order', $provider);
+        $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order',
+            $provider);
 
         // Check if order exist.
         $wcOrderClass = \WooPoPToFattureAruba\Functions\wcOrderClassName($order, '\WC_Order');
@@ -202,7 +202,8 @@ class Jobs
         }
 
         // FROM completed or FROM equal TO or TO not completed return false
-        if ('completed' === $from || $from === $to || 'completed' !== $to) {
+        $valueOrderStatus = get_option('waf_scheduled_order_status', 'completed');
+        if ($valueOrderStatus === $from || $from === $to || $valueOrderStatus !== $to) {
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToFattureArubaJobsScheduledUpload',
                 [$order->get_id()]
@@ -269,7 +270,9 @@ class Jobs
         }
 
         // Check status.
-        if ('completed' === $order->get_status()) {
+        $valueOrderStatus = get_option('waf_scheduled_order_status', 'completed');
+        $orderStatus      = $order->get_status();
+        if ($valueOrderStatus === $orderStatus) {
             // Scheduled Upload
             $time          = self::jobTiming();
             $nextScheduled = wp_next_scheduled(
@@ -351,7 +354,8 @@ class Jobs
                             // it's useless but I'll check
                             // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
                             $provider  = null; //'woocommerce';
-                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order', $provider);
+                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true,
+                                'order', $provider);
                             if ('sent' === $checkSent) {
                                 continue;
                             }
@@ -379,8 +383,8 @@ class Jobs
     public static function uploadInvoice($id)
     {
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
 
         $orderType  = $order->get_type();
         $orderID    = $order->get_id();
@@ -391,7 +395,8 @@ class Jobs
         }
 
         // Return if document exist
-        $documentFileName = \WcElectronInvoice\Functions\getPostMeta("waf-upload_file_name", null, $id, true, 'order', $provider);
+        $documentFileName = \WcElectronInvoice\Functions\getPostMeta("waf-upload_file_name", null, $id, true, 'order',
+            $provider);
         if ($documentFileName) {
             return;
         }
@@ -413,7 +418,8 @@ class Jobs
             $nextScheduled->hook === current_action()
         ) {
             \WooPoPToFattureAruba\Functions\log(
-                "OrderID {$id} - Duplicate event!". "\nScheduled event: " . print_r($nextScheduled, true) . "\n");
+                "OrderID {$id} - Duplicate event!" . "\nScheduled event: " . print_r($nextScheduled, true) . "\n");
+
             return;
         }
 
@@ -503,7 +509,7 @@ class Jobs
             }
 
             // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-            $provider  = null; //'woocommerce';
+            $provider = null; //'woocommerce';
             // Refreshing access token or Force SignIn
             if ($forceSignIn = refreshOAuthToken(true)) {
                 // Set $_POST data for request
@@ -544,8 +550,8 @@ class Jobs
     /**
      * getDocumentState
      *
-     * @param int    $orderID    The order ID
-     * @param string $fileName   The invoice uploaded file name
+     * @param int    $orderID  The order ID
+     * @param string $fileName The invoice uploaded file name
      *
      * @return void
      */
@@ -558,9 +564,10 @@ class Jobs
             }
 
             // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-            $provider  = null; //'woocommerce';
+            $provider = null; //'woocommerce';
             // Has the email with the invoice been sent?
-            $sendingProforma = \WcElectronInvoice\Functions\getPostMeta("waf-sending_proforma", null, $orderID, true, 'order', $provider) ?: false;
+            $sendingProforma = \WcElectronInvoice\Functions\getPostMeta("waf-sending_proforma", null, $orderID, true,
+                'order', $provider) ?: false;
 
             // Refreshing access token or Force SignIn
             if ($forceSignIn = refreshOAuthToken(true) && false === $sendingProforma) {

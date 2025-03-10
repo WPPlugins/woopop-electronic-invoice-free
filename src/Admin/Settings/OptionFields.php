@@ -117,7 +117,9 @@ abstract class OptionFields
     public function sectionSettingsGeneralDescription()
     {
         $key = OptionPage::getK();
-        \WcElectronInvoice\Functions\noKey($key);
+        if (\WcElectronInvoice\Functions\noKey($key)) {
+            return '';
+        }
     }
 
     /**

@@ -99,6 +99,18 @@ return apply_filters('waf-filters', array(
 
                     if (isset($wafOptions) && '1' === $wafOptions) {
 
+                        // Active Cron Job (for status)
+                        if (! empty($data) &&
+                            isset($data['wc_el_inv-settings-waf_scheduled_order_status']) &&
+                            '' !== $data['wc_el_inv-settings-waf_scheduled_order_status']
+                        ) {
+                            update_option('waf_scheduled_order_status',
+                                $data['wc_el_inv-settings-waf_scheduled_order_status']);
+                        } else {
+                            // Default "completed"
+                            update_option('waf_scheduled_order_status', 'completed');
+                        }
+
                         // Active Cron Job (single event)
                         if (! empty($data) &&
                             isset($data['wc_el_inv-settings-waf_scheduled_events']) &&

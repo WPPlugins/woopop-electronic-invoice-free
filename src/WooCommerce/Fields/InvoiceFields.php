@@ -554,7 +554,7 @@ final class InvoiceFields
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-secondary action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<a class="pop-action button button-secondary action-endpoint" %1$s href="%2$s" title="%3$s">' .
             '<span class="dashicons dashicons-editor-ul"></span></a>',
             false === $checkSent ? 'target="_blank"' : '',
             $urlXml,
@@ -571,7 +571,7 @@ final class InvoiceFields
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-primary action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<a class="pop-action button button-primary action-endpoint" %1$s href="%2$s" title="%3$s">' .
             '<span class="dashicons dashicons-visibility"></span></a>',
             false === $checkSent ? 'target="_blank"' : '',
             $urlXml,
@@ -588,7 +588,7 @@ final class InvoiceFields
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-secondary button-save action-endpoint" %1$s href="%2$s" title="%3$s" %4$s>' .
+            '<a class="pop-action button button-secondary button-save action-endpoint" %1$s href="%2$s" title="%3$s" %4$s>' .
             '<span class="dashicons dashicons-media-code"></span></a>',
             false === $checkSent ? 'target="_blank"' : '',
             false === $checkSent ? $urlXml : 'javascript:;',
@@ -608,7 +608,7 @@ final class InvoiceFields
             'v'             => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
         $output .= sprintf(
-            '<a class="button button-secondary button-pdf action-endpoint" %1$s href="%2$s" title="%3$s">' .
+            '<a class="pop-action button button-secondary button-pdf action-endpoint" %1$s href="%2$s" title="%3$s">' .
             '<span class="dashicons dashicons-media-text"></span></a>',
             'target="_blank"',
             $urlPdf,
@@ -871,10 +871,7 @@ final class InvoiceFields
     public function editGeneralFieldsFilter($order, $fields = true, $docType = true)
     {
         $key = OptionPage::getK();
-        if(! $key) {
-            echo '<div class="wc_el_inv__general-order">';
-            \WcElectronInvoice\Functions\noKey($key);
-            echo '</div>';
+        if (\WcElectronInvoice\Functions\noKey($key)) {
             return;
         }
 
@@ -914,6 +911,10 @@ final class InvoiceFields
         $dateCompleted = isset($orderData['date_completed']) && '' !== $orderData['date_completed'] ?
             $orderData['date_completed'] : $orderData['date_modified'];
         $invoiceNumber = $order->get_meta('order_number_invoice');
+        $processingDate = $order->get_meta('_date_processing_set');
+        if (! is_null($processingDate) && '' !== $processingDate) {
+            $dateCompleted = new \DateTime($processingDate);
+        }
 
         $invoiceNumberView = null;
         if (0 !== preg_match("/<[^<]+>/", $this->invoiceNumber($order), $m)) {

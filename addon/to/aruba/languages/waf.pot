@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: POP to Aruba\n"
-"POT-Creation-Date: 2024-11-29 09:30+0100\n"
+"POT-Creation-Date: 2025-03-08 10:54+0100\n"
 "PO-Revision-Date: 2017-01-08 19:27+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -22,7 +22,7 @@ msgstr ""
 "X-Poedit-SearchPathExcluded-0: node_modules\n"
 "X-Poedit-SearchPathExcluded-1: assets\n"
 
-#: inc/filters.php:168
+#: inc/filters.php:180
 msgid " Slack integration is active!"
 msgstr ""
 
@@ -30,16 +30,16 @@ msgstr ""
 msgid "Aruba does not manage receipts, unable to send the xml"
 msgstr ""
 
-#: inc/filtersAdmin.php:124 src/Filters.php:352 src/Filters.php:402
+#: inc/filtersAdmin.php:124 src/Filters.php:369 src/Filters.php:425
 msgid "Fatture Aruba actions"
 msgstr ""
 
-#: inc/localizeScripts.php:40 src/Functions/Api.php:493
-#: src/Functions/Api.php:633
+#: inc/localizeScripts.php:40 src/Functions/Api.php:507
+#: src/Functions/Api.php:647
 msgid "Message:"
 msgstr ""
 
-#: inc/localizeScripts.php:41 src/Filters.php:269
+#: inc/localizeScripts.php:41 src/Filters.php:276
 msgid "Data: "
 msgstr ""
 
@@ -47,71 +47,71 @@ msgstr ""
 msgid "Response of the request :"
 msgstr ""
 
-#: src/Filters.php:80
+#: src/Filters.php:81
 msgid "Username"
 msgstr ""
 
-#: src/Filters.php:81
+#: src/Filters.php:82
 msgid "Password"
 msgstr ""
 
-#: src/Filters.php:82
+#: src/Filters.php:83
 msgid "Connect"
 msgstr ""
 
-#: src/Filters.php:84
+#: src/Filters.php:85
 msgid "Fatture Aruba:"
 msgstr ""
 
-#: src/Filters.php:118
+#: src/Filters.php:119
 msgid "Logout"
 msgstr ""
 
-#: src/Filters.php:143
+#: src/Filters.php:144
 msgid "Expiration"
 msgstr ""
 
-#: src/Filters.php:152
+#: src/Filters.php:153
 msgid "Access Token:"
 msgstr ""
 
-#: src/Filters.php:156
+#: src/Filters.php:157
 msgid "Refresh Token."
 msgstr ""
 
-#: src/Filters.php:160
+#: src/Filters.php:161
 msgid "Connessione Attiva!"
 msgstr ""
 
-#: src/Filters.php:198
+#: src/Filters.php:205
 msgid "State"
 msgstr ""
 
-#: src/Filters.php:200
+#: src/Filters.php:207
 msgid "Pro Forma"
 msgstr ""
 
-#: src/Filters.php:202
+#: src/Filters.php:209
 msgid "Notifications"
 msgstr ""
 
-#: src/Filters.php:204
+#: src/Filters.php:211
 msgid "Upload"
 msgstr ""
 
-#: src/Filters.php:206
+#: src/Filters.php:213
 msgid "Uploaded"
 msgstr ""
 
-#: src/Filters.php:253
+#: src/Filters.php:260
 msgid "Pro forma invoice sent"
 msgstr ""
 
-#: src/Filters.php:257
+#: src/Filters.php:264
 msgid "Pro forma invoice not sent"
 msgstr ""
 
-#: src/Filters.php:305
+#: src/Filters.php:317
 msgid "Delete"
 msgstr ""
 
@@ -147,196 +147,212 @@ msgstr ""
 msgid "Invalid Refreshing token request"
 msgstr ""
 
-#: src/Functions/Api.php:481 src/Functions/Api.php:489
-#: src/Functions/Api.php:629
+#: src/Functions/Api.php:409 src/Functions/Api.php:495
+#: src/Functions/Api.php:503 src/Functions/Api.php:643
 msgid "Oops, something is wrong!"
 msgstr ""
 
-#: src/Functions/Api.php:484
+#: src/Functions/Api.php:411
+msgid "Warning: the POP license expired"
+msgstr ""
+
+#: src/Functions/Api.php:498
 msgid "Request error: xml not valid"
 msgstr ""
 
-#: src/Functions/Api.php:490 src/Functions/Api.php:630
+#: src/Functions/Api.php:504 src/Functions/Api.php:644
 msgid "Order: "
 msgstr ""
 
-#: src/Functions/Api.php:491 src/Functions/Api.php:631
+#: src/Functions/Api.php:505 src/Functions/Api.php:645
 msgid ""
 "The invoice could not be created, we recommend that you check your "
 "order data and try again"
 msgstr ""
 
-#: src/Functions/Api.php:494 src/Functions/Api.php:634
+#: src/Functions/Api.php:508 src/Functions/Api.php:648
 msgid "Errors:"
 msgstr ""
 
-#: src/Functions/Api.php:553
+#: src/Functions/Api.php:567
 msgid "Invoice"
 msgstr ""
 
-#: src/Functions/Api.php:555
+#: src/Functions/Api.php:569
 msgid "Invoice uploaded successfully!"
 msgstr ""
 
-#: src/Functions/Api.php:566
+#: src/Functions/Api.php:580
 msgid "Invoice upload error!"
 msgstr ""
 
-#: src/Functions/Api.php:613 src/Functions/Api.php:803
-#: src/Functions/Api.php:1086 src/Jobs.php:463 src/Jobs.php:516
-#: src/Jobs.php:581
+#: src/Functions/Api.php:627 src/Functions/Api.php:817
+#: src/Functions/Api.php:1100 src/Jobs.php:474 src/Jobs.php:530
+#: src/Jobs.php:598
 msgid "Unauthorized: the Token seems to be invalid, update it!"
 msgstr ""
 
-#: src/Functions/Api.php:648
+#: src/Functions/Api.php:662
 msgid "uploadInvoice request error"
 msgstr ""
 
-#: src/Functions/Api.php:708
+#: src/Functions/Api.php:722
 msgid "Nessun stato trovato"
 msgstr ""
 
-#: src/Functions/Api.php:712
+#: src/Functions/Api.php:726
 msgid "Fattura: "
 msgstr ""
 
-#: src/Functions/Api.php:718
+#: src/Functions/Api.php:732
 msgid "State request"
 msgstr ""
 
-#: src/Functions/Api.php:727
+#: src/Functions/Api.php:741
 msgid "State request error"
 msgstr ""
 
-#: src/Functions/Api.php:771
+#: src/Functions/Api.php:785
 msgid "Sent PDF Pro Forma"
 msgstr ""
 
-#: src/Functions/Api.php:776
+#: src/Functions/Api.php:790
 msgid "Error Sending PDF Pro Forma - Order null"
 msgstr ""
 
-#: src/Functions/Api.php:959 src/Functions/Api.php:1002
+#: src/Functions/Api.php:973 src/Functions/Api.php:1016
 msgid "New schedule for the notification set"
 msgstr ""
 
-#: src/Functions/Api.php:1023
+#: src/Functions/Api.php:1037
 msgid "No notifications found"
 msgstr ""
 
-#: src/Functions/Api.php:1040
+#: src/Functions/Api.php:1054
 msgid "Notifications request"
 msgstr ""
 
-#: src/Functions/Api.php:1049
+#: src/Functions/Api.php:1063
 msgid "Notifications request error"
 msgstr ""
 
-#: src/Functions/Utils.php:259
+#: src/Functions/Utils.php:258
 msgid ""
 "WooPOP Addon: You do not have the permissions to manage the add-on"
 msgstr ""
 
-#: src/Functions/Utils.php:268
-msgid "WooPOP Addon: Fatture Aruba"
+#: src/Functions/Utils.php:267
+msgid "POP Addon: Fatture Aruba"
 msgstr ""
 
-#: src/Functions/Utils.php:276
+#: src/Functions/Utils.php:275
 msgid "Automations:"
 msgstr ""
 
 #: src/Functions/Utils.php:293
-msgid "Enable automatic sending (completed order only)"
+msgid "Completed"
+msgstr ""
+
+#: src/Functions/Utils.php:294
+msgid "Processing"
 msgstr ""
 
 #: src/Functions/Utils.php:298
+msgid "Enable auto-send for status:"
+msgstr ""
+
+#: src/Functions/Utils.php:310
+msgid "Enable automatic sending"
+msgstr ""
+
+#: src/Functions/Utils.php:315
 msgid ""
 "Enable automatic sending of invoices for completed orders not sent in "
 "the last 7 days. (work 2 times a day)"
 msgstr ""
 
-#: src/Functions/Utils.php:304
+#: src/Functions/Utils.php:321
 msgid "Time in hours for automatic sending of the invoice"
 msgstr ""
 
-#: src/Functions/Utils.php:311
+#: src/Functions/Utils.php:328
 msgid "Time in hours for automatic sending of the notifications request"
 msgstr ""
 
-#: src/Functions/Utils.php:320
+#: src/Functions/Utils.php:337
 msgid "Email:"
 msgstr ""
 
-#: src/Functions/Utils.php:325
+#: src/Functions/Utils.php:342
 msgid "Send an email to the WordPress installation administrator"
 msgstr ""
 
-#: src/Functions/Utils.php:327
+#: src/Functions/Utils.php:344
 msgid "to report the failure to create the document on Aruba"
 msgstr ""
 
-#: src/Functions/Utils.php:335 src/Functions/Utils.php:347
+#: src/Functions/Utils.php:352 src/Functions/Utils.php:364
 msgid "Event log "
 msgstr ""
 
-#: src/Functions/Utils.php:336
+#: src/Functions/Utils.php:353
 msgid "Activated"
 msgstr ""
 
-#: src/Functions/Utils.php:342
+#: src/Functions/Utils.php:359
 msgid "View the event log "
 msgstr ""
 
-#: src/Functions/Utils.php:350
+#: src/Functions/Utils.php:367
 msgid "Enter this code in wp-config.php to activate the event log."
 msgstr ""
 
-#: src/Functions/Utils.php:360
+#: src/Functions/Utils.php:377
 msgid "Slack configuration:"
 msgstr ""
 
-#: src/Functions/Utils.php:362
+#: src/Functions/Utils.php:379
 msgid "Create Slack APP and set OAuth & Permissions Scopes"
 msgstr ""
 
-#: src/Functions/Utils.php:363
+#: src/Functions/Utils.php:380
 msgid ""
 "Required scopes: chat:write - chat:write.customize - incoming-webhook"
 msgstr ""
 
-#: src/Functions/Utils.php:369
+#: src/Functions/Utils.php:386
 msgid "Enable slack integration notify"
 msgstr ""
 
-#: src/Functions/Utils.php:373
+#: src/Functions/Utils.php:390
 msgid "Slack API Token"
 msgstr ""
 
-#: src/Functions/Utils.php:377
+#: src/Functions/Utils.php:394
 msgid "Slack Channel"
 msgstr ""
 
-#: src/Functions/Utils.php:480
+#: src/Functions/Utils.php:498
 msgid "Contanti"
 msgstr ""
 
-#: src/Functions/Utils.php:481
+#: src/Functions/Utils.php:499
 msgid "Assegno"
 msgstr ""
 
-#: src/Functions/Utils.php:482
+#: src/Functions/Utils.php:500
 msgid "Assegno circolare"
 msgstr ""
 
-#: src/Functions/Utils.php:483 src/Functions/Utils.php:488
+#: src/Functions/Utils.php:501 src/Functions/Utils.php:506
 msgid "Bonifico"
 msgstr ""
 
-#: src/Functions/Utils.php:484
+#: src/Functions/Utils.php:502
 msgid "Carta di pagamento"
 msgstr ""
 
-#: src/Functions/Utils.php:579
+#: src/Functions/Utils.php:597
 #, php-format
 msgid "Error creating invoice for order: #%s"
 msgstr ""
@@ -345,6 +361,6 @@ msgstr ""
 msgid "Cheatin&#8217; huh?"
 msgstr ""
 
-#: src/Jobs.php:573
+#: src/Jobs.php:590
 msgid "The PDF invoice has already been sent manually"
 msgstr ""

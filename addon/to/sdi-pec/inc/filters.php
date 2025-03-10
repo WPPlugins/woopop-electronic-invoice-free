@@ -75,6 +75,18 @@ return apply_filters('woopopsdi-filters', array(
 
                     if (isset($addonOptions) && '1' === $addonOptions) {
 
+                        // Active Cron Job (for status)
+                        if (! empty($data) &&
+                            isset($data['wc_el_inv-settings-wsdipec_scheduled_order_status']) &&
+                            '' !== $data['wc_el_inv-settings-wsdipec_scheduled_order_status']
+                        ) {
+                            update_option('wsdipec_scheduled_order_status',
+                                $data['wc_el_inv-settings-wsdipec_scheduled_order_status']);
+                        } else {
+                            // Default "completed"
+                            update_option('wsdipec_scheduled_order_status', 'completed');
+                        }
+
                         // Active Cron Job (single event)
                         if (! empty($data) &&
                             isset($data['wc_el_inv-settings-wsdipec_scheduled_events']) &&

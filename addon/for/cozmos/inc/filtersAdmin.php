@@ -66,37 +66,42 @@ $filters = array(
             array(
                 'filter'        => 'pms_payment_edit_form_field',
                 'callback'      => function ($payment) {
-                    if ( ! $payment ) {
+                    if (! $payment) {
                         return;
                     }
 
                     // Get order obj
                     $order = OrderQuery::instance()->getOrder($payment->id, 'cozmoslabspms');
 
-                    $xml_file = $order->get_meta('pop_invoice_file_xml');
-                    $pdf_file = $order->get_meta('pop_invoice_file_pdf');
+                    $xml_file                  = $order->get_meta('pop_invoice_file_xml');
+                    $xml_file_stylized = $order->get_meta('pop_invoice_file_xml_stylized');
+                    $pdf_file                  = $order->get_meta('pop_invoice_file_pdf');
 
-                    // Get the base directory of uploads
-                    $upload_dir = wp_upload_dir();
-
-                    // Convert URL to file path
                     if ($xml_file && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
                         if (file_exists(ABSPATH . $xml_file)) {
                             unlink(ABSPATH . $xml_file); // delete file
+                            $order->delete_meta('pop_invoice_file_xml'); // delete meta
+                            $order->save();
                         }
-                        $order->delete_meta('pop_invoice_file_xml'); // delete meta
-                        $order->save();
+                    }
+
+                    if ($xml_file_stylized && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
+                        if (file_exists(ABSPATH . $xml_file_stylized)) {
+                            unlink(ABSPATH . $xml_file_stylized); // delete file
+                            $order->delete_meta('pop_invoice_file_xml_stylized'); // delete meta
+                            $order->save();
+                        }
                     }
 
                     if ($pdf_file && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
                         if (file_exists(ABSPATH . $pdf_file)) {
                             unlink(ABSPATH . $pdf_file); // delete file
+                            $order->delete_meta('pop_invoice_file_pdf'); // delete meta
+                            $order->save();
                         }
-                        $order->delete_meta('pop_invoice_file_pdf'); // delete meta
-                        $order->save();
                     }
 
-                    if(empty($_POST) && ($xml_file || $pdf_file)) {
+                    if (empty($_POST) && ($xml_file || $pdf_file)) {
                         echo "<style>.pop-cozmoslabs p {margin:0;width:100%}</style>";
                         echo sprintf('<div class="pop-cozmoslabs cozmoslabs-form-field-wrapper"><p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml:</label> %s</p><p><label class="cozmoslabs-form-field-label">pop_invoice_file_pdf:</label> %s</p></div>',
                             $xml_file,

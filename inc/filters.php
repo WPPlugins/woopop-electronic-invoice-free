@@ -45,18 +45,6 @@ $optionPage    = \WcElectronInvoice\Admin\Settings\OptionPage::init();
 $filters = array(
     'inc' => array(
         'action' => array(
-
-            /**
-             * Init retro compatibility
-             */
-            array(
-                'filter'   => 'init',
-                'callback' => function () {
-                    \WcElectronInvoice\Utils\Helpers::initRetroCompatibility();
-                },
-                'priority' => 10,
-            ),
-
             /**
              * Options
              *

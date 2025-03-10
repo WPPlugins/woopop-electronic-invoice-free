@@ -294,29 +294,4 @@ class Helpers
                 break;
         }
     }
-
-    /**
-     * initRetroCompatibility
-     *
-     * @return void
-     *
-     * @todo remove at version 6.0.0
-     */
-    public static function initRetroCompatibility()
-    {
-        /**
-         * Support for old value vies check
-         */
-        $invoiceViesCheck = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('invoice_vies_check');
-        $globalDisable    = \WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeDisable();
-        if ('on' === $invoiceViesCheck) {
-            update_option('wc_el_inv-invoice_vies_check', 'yes');
-            // Reset old option value
-            \WcElectronInvoice\Admin\Settings\OptionPage::init()->setOption('invoice_vies_check', null);
-        }
-
-        if ('yes' === $globalDisable) {
-            update_option('wc_el_inv-global_active_reverse_charge', '');
-        }
-    }
 }

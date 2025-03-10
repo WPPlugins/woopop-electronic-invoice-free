@@ -103,9 +103,10 @@ return apply_filters('wfc-filters', array(
                 'filter'        => 'wc_el_inv-allowed_email_id_for_attachment',
                 'callback'      => function ($allowedEmailID, $orderID) {
                     $order      = wc_get_order($orderID);
+                    $useFicPdf = get_option('wfc_use_fic_pdf');
                     $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID) || null;
 
-                    if ($order->has_status('completed') && ! $documentID) {
+                    if ($order->has_status('completed') && ! $documentID && 'on' === $useFicPdf) {
                         $allowedEmailID = array();
                     }
 
@@ -168,6 +169,9 @@ return apply_filters('wfc-filters', array(
                         $documentID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID) ?? null;
                         $documentPdfUrl = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_pdf_url', null, $orderID) ?? null;
                         if ($documentID && $documentPdfUrl) {
+                            if (! ini_get('allow_url_fopen')) {
+                                @ini_set('allow_url_fopen', '1');
+                            }
                             $pdfRemote = wp_remote_fopen(esc_url_raw($documentPdfUrl));
                             if ($pdfRemote) {
                                 $pdfOutput = $pdfRemote;
@@ -193,6 +197,18 @@ return apply_filters('wfc-filters', array(
                         FILTER_UNSAFE_RAW);
 
                     if (isset($wfcOptions) && '1' === $wfcOptions) {
+
+                        // Active Cron Job (for status)
+                        if (! empty($data) &&
+                            isset($data['wc_el_inv-settings-wfc_scheduled_order_status']) &&
+                            '' !== $data['wc_el_inv-settings-wfc_scheduled_order_status']
+                        ) {
+                            update_option('wfc_scheduled_order_status',
+                                $data['wc_el_inv-settings-wfc_scheduled_order_status']);
+                        } else {
+                            // Default "completed"
+                            update_option('wfc_scheduled_order_status', 'completed');
+                        }
 
                         // Active Cron Job (single event)
                         if (! empty($data) &&

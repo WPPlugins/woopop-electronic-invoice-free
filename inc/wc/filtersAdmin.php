@@ -54,6 +54,7 @@ $filters = array(
             /**
              * WooCommerce
              *
+             * - set _date_processing_set              @since 6.0.4
              * - set invoice number on order completed @since 1.0.0
              * - set invoice number on order refund    @since 1.0.0
              * - set initial invoice number            @since 1.0.0
@@ -62,6 +63,21 @@ $filters = array(
              * - save invoice meta                     @since 1.0.0
              * - remove sent invoice attachment        @since 1.0.0
              */
+            array(
+                'filter'        => 'woocommerce_order_status_changed',
+                'callback'      => function ($orderID, $from, $to) {
+                    if ('processing' === $to) {
+                        $order = wc_get_order($orderID);
+                        $processingDate = $order->get_meta('_date_processing_set');
+                        if (is_null($processingDate) || $processingDate === '') {
+                            $order->update_meta_data('_date_processing_set', current_time('mysql'));
+                            $order->save();
+                        }
+                    }
+                },
+                'priority'      => 1,
+                'accepted_args' => 3,
+            ),
             array(
                 'filter'        => 'woocommerce_order_status_changed',
                 'callback'      => 'WcElectronInvoice\\Functions\\setInvoiceNumberOnOrderCompleted',
@@ -196,36 +212,46 @@ $filters = array(
                     // Get order obj
                     $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, 'woocommerce');
 
-                    $xml_invoice_file     = $order->get_meta('pop_invoice_file_xml');
-                    $pdf_invoice_file     = $order->get_meta('pop_invoice_file_pdf');
-                    $xml_credit_note_file = $order->get_meta('pop_credit_note_file_xml');
-                    $pdf_credit_note_file = $order->get_meta('pop_credit_note_file_pdf');
+                    $xml_invoice_file              = $order->get_meta('pop_invoice_file_xml');
+                    $xml_credit_note_file          = $order->get_meta('pop_credit_note_file_xml');
+                    $xml_invoice_file_stylized     = $order->get_meta('pop_invoice_file_xml_stylized');
+                    $xml_credit_note_file_stylized = $order->get_meta('pop_credit_note_file_xml_stylized');
+                    $pdf_invoice_file              = $order->get_meta('pop_invoice_file_pdf');
+                    $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf');
 
-                    // Get the base directory of uploads
-                    $upload_dir = wp_upload_dir();
-
-                    // Convert URL to file path
-                    if ($xml_invoice_file) {
+                    if ($xml_invoice_file || $xml_credit_note_file) {
                         if (file_exists(ABSPATH . $xml_invoice_file)) {
                             unlink(ABSPATH . $xml_invoice_file); // delete file
+                            $order->delete_meta('pop_invoice_file_xml'); // delete meta
                         }
                         if (file_exists(ABSPATH . $xml_credit_note_file)) {
                             unlink(ABSPATH . $xml_credit_note_file); // delete file
+                            $order->delete_meta('pop_credit_note_file_xml'); // delete meta
                         }
-                        $order->delete_meta('pop_invoice_file_xml'); // delete meta
-                        $order->delete_meta('pop_credit_note_file_xml'); // delete meta
                         $order->save();
                     }
 
-                    if ($pdf_invoice_file) {
-                        if (file_exists(ABSPATH . $pdf_invoice_file)) {
+                    if ($xml_invoice_file_stylized || $xml_credit_note_file_stylized) {
+                        if (file_exists(ABSPATH . $xml_invoice_file_stylized)) {
+                            unlink(ABSPATH . $xml_invoice_file_stylized); // delete file
+                            $order->delete_meta('pop_invoice_file_xml_stylized'); // delete meta
+                        }
+                        if (file_exists(ABSPATH . $xml_credit_note_file_stylized)) {
+                            unlink(ABSPATH . $xml_credit_note_file_stylized); // delete file
+                            $order->delete_meta('pop_credit_note_file_xml_stylized'); // delete meta
+                        }
+                        $order->save();
+                    }
+
+                    if ($pdf_invoice_file || $pdf_credit_note_file) {
+                        if ($pdf_invoice_file && file_exists(ABSPATH . $pdf_invoice_file)) {
                             unlink(ABSPATH . $pdf_invoice_file); // delete file
+                            $order->delete_meta('pop_invoice_file_pdf'); // delete meta
                         }
-                        if (file_exists(ABSPATH . $pdf_credit_note_file)) {
+                        if ($pdf_credit_note_file && file_exists(ABSPATH . $pdf_credit_note_file)) {
                             unlink(ABSPATH . $pdf_credit_note_file); // delete file
+                            $order->delete_meta('pop_credit_note_file_pdf'); // delete meta
                         }
-                        $order->delete_meta('pop_invoice_file_pdf'); // delete meta
-                        $order->delete_meta('pop_credit_note_file_pdf'); // delete meta
                         $order->save();
                     }
                 },

@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WooPoPToSdIPec
  * @author     POP <info@popapi.io>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright 2025 POP <info@popapi.io>
@@ -166,11 +165,12 @@ class Jobs
         }
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
 
         // Check if order exist.
-        $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order', $provider);
+        $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order',
+            $provider);
 
         // Check if order exist.
         $wcOrderClass = \WooPoPToSdIPec\Functions\wcOrderClassName($order, '\WC_Order');
@@ -191,7 +191,8 @@ class Jobs
         }
 
         // FROM completed or FROM equal TO or TO not completed return false
-        if ('completed' === $from || $from === $to || 'completed' !== $to) {
+        $valueOrderStatus = get_option('wsdipec_scheduled_order_status', 'completed');
+        if ($valueOrderStatus === $from || $from === $to || $valueOrderStatus !== $to) {
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToSdIPecJobsScheduledUpload',
                 [$order->get_id()]
@@ -235,8 +236,8 @@ class Jobs
         }
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
 
         $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
 
@@ -259,7 +260,9 @@ class Jobs
         }
 
         // Check status.
-        if ('completed' === $order->get_status()) {
+        $valueOrderStatus = get_option('wsdipec_scheduled_order_status', 'completed');
+        $orderStatus      = $order->get_status();
+        if ($valueOrderStatus === $orderStatus) {
             // Scheduled Upload
             $time          = self::jobTiming();
             $nextScheduled = wp_next_scheduled(
@@ -338,10 +341,11 @@ class Jobs
                 try {
                     if (! empty($orders)) {
                         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-                        $provider  = null; //'woocommerce';
+                        $provider = null; //'woocommerce';
                         foreach ($orders as $orderID) {
                             // it's useless but I'll check
-                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order', $provider);
+                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true,
+                                'order', $provider);
                             if ('sent' === $checkSent) {
                                 continue;
                             }
@@ -369,8 +373,8 @@ class Jobs
     public static function uploadInvoice($ID)
     {
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($ID, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($ID, $provider);
 
         $orderType  = $order->get_type();
         $orderID    = $order->get_id();

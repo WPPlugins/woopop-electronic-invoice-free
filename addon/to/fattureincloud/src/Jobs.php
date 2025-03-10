@@ -183,8 +183,9 @@ class Jobs
             return false;
         }
 
+        $valueOrderStatus = get_option('wfc_scheduled_order_status', 'completed');
         // FROM completed or FROM equal TO or TO not completed return false
-        if ('completed' === $from || $from === $to || 'completed' !== $to) {
+        if ($valueOrderStatus === $from || $from === $to || $valueOrderStatus !== $to) {
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToFattureInCloudJobsScheduledImport',
                 [$order->get_id()]
@@ -265,7 +266,9 @@ class Jobs
         }
 
         // Check status.
-        if ('completed' === $order->get_status()) {
+        $valueOrderStatus = get_option('wfc_scheduled_order_status', 'completed');
+        $orderStatus      = $order->get_status();
+        if ($valueOrderStatus === $orderStatus) {
             // Scheduled Import
             $time          = self::jobTiming();
             $nextScheduled = wp_next_scheduled(

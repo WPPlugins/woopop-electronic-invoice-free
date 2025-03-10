@@ -1,15 +1,20 @@
+= 6.0.4 - 10/03/2025 =
+Fixed: code work flow for attachment PDF
+Improved: invoice date, added custom meta to set date for processing status
+Added: added select for order status selection for automations
+
 = 6.0.3 - 07/03/2025 =
-Fix: allowed addon request
-Add: button for update allowed addon data from level
+Fixed: allowed addon request
+Added: button for update allowed addon data from level
 
 = 6.0.2 - 03/03/2025 =
-* Fix: request api
+Fixed: request api
 
 = 6.0.1 - 28/02/2025 =
-* Fix: getCurrentLanguage error
+Fixed: getCurrentLanguage error
 
 = 6.0.0 - 27/02/2025 =
-* Starting from this version, the Pro version has been fully integrated into the core plugin.
+Starting from this version, the Pro version has been fully integrated into the core plugin.
 This means a single, more powerful solution with all features included by default.
 Added: Refactoring of provider-based invoice creation logic with document creation via API
 Fixed: flush_rewrite_rules

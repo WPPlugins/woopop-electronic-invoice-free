@@ -29,6 +29,7 @@ namespace WcElectronInvoice\Xml;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use WcElectronInvoice\Plugin;
+use WcElectronInvoice\Providers\DateTimeProvider;
 use WcElectronInvoice\Providers\OrderQuery;
 use WcElectronInvoice\Providers\ProductsQuery;
 use WcElectronInvoice\Providers\TaxesQuery;
@@ -292,6 +293,15 @@ final class CreateXml
         } elseif ('shop_order' === $order->order_type) {
             $order       = OrderQuery::instance()->getOrder($order->id, $provider);
             $dateInvoice = $order->get_date_completed();
+
+            $processingDate = $order->get_meta('_date_processing_set');
+            if (! is_null($processingDate) &&
+                '' !== $processingDate &&
+                'no_sent' === $order->get_invoice_sent() &&
+                'processing' === $order->get_status()
+            ) {
+                $dateInvoice = new DateTimeProvider($processingDate);
+            }
         }
 
         /**

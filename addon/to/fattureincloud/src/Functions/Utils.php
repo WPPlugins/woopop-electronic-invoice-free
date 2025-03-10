@@ -260,6 +260,7 @@ function addonOptions()
                 return;
             }
 
+            $valueOrderStatus       = get_option('wfc_scheduled_order_status', 'completed');
             $valueCronJob           = get_option('wfc_scheduled_events');
             $valueCronJobTwiceDaily = get_option('wfc_scheduled_twicedaily_events');
             $disabledSending        = get_option('wfc_disabled_sending_sdi');
@@ -282,7 +283,7 @@ function addonOptions()
             $out = '';
             $out .= '<!-- addon-header --><div class="addon-header">';
             $out .= sprintf('<h2>%s - v:%s</h2>',
-                __('WooPOP Addon: Fatture In Cloud', WP_FATT_CLOUD_TEXTDOMAIN),
+                __('POP Addon: Fatture In Cloud', WP_FATT_CLOUD_TEXTDOMAIN),
                 WP_FATT_CLOUD_VERSION
             );
             $out .= '</div><!--/ addon-header -->';
@@ -291,7 +292,7 @@ function addonOptions()
             // WooPOP FIC connect info
             $out .= '<!-- info --><div class="info config">';
             $out .= sprintf('<h3><strong>%s</strong></h3>',
-                __('How to connect Fatture In Cloud with WooPOP ', WP_FATT_CLOUD_TEXTDOMAIN));
+                __('How to connect Fatture In Cloud with POP ', WP_FATT_CLOUD_TEXTDOMAIN));
             $out .= sprintf('<p class="color-red"><strong>%s</strong> <small>%s</small></p>',
                 __('Preliminary settings:', WP_FATT_CLOUD_TEXTDOMAIN),
                 __('Make sure that they have been created in your Fatture In Cloud account', WP_FATT_CLOUD_TEXTDOMAIN));
@@ -333,10 +334,28 @@ function addonOptions()
             $out .= sprintf('<h4>%s</h4>',
                 __('Automations:', WP_FATT_CLOUD_TEXTDOMAIN));
             $out .= '<input type="hidden" name="wfc_options" value="1">';
+
+            // ----------------------------------------------------- //
+            // Order status for cron job
+            $statuses = apply_filters('wfc-cron_job_statuses', [
+                'completed'  => __('Completed', WP_FATT_CLOUD_TEXTDOMAIN),
+                'processing' => __('Processing', WP_FATT_CLOUD_TEXTDOMAIN),
+            ]);
+            $selectedValue = $valueOrderStatus ?? "completed";
+            $out .= '<p><label for="wc_el_inv-settings-wfc_scheduled_order_status">'.
+                    __('Enable auto-send for status:', WP_FATT_CLOUD_TEXTDOMAIN) .
+                    '<select id="wc_el_inv-settings-wfc_scheduled_order_status" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_order_status]">';
+            foreach ($statuses as $slug => $label) {
+                $selected_attr = selected($slug, $selectedValue, false);
+                $out           .= '<option value="' . esc_attr($slug) . '" ' . $selected_attr . '>' . esc_html($label) . '</option>';
+            }
+            $out .= '</select></label></p>';
+            // ----------------------------------------------------- //
+
             $out .= sprintf('<p><label for="wc_el_inv-settings-wfc_scheduled_events">' .
                             '<input id="wc_el_inv-settings-wfc_scheduled_events" type="checkbox" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_events]" value="on" %s>' .
                             '%s </label></p>', $valueCronJob,
-                __('Enable automatic sending (completed order only)', WP_FATT_CLOUD_TEXTDOMAIN));
+                __('Enable automatic sending', WP_FATT_CLOUD_TEXTDOMAIN));
             $out .= sprintf('<p><label for="wc_el_inv-settings-wfc_scheduled_twicedaily_events">' .
                             '<input id="wc_el_inv-settings-wfc_scheduled_twicedaily_events" type="checkbox" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_twicedaily_events]" value="on" %s>' .
                             '%s </label></p>', $valueCronJobTwiceDaily,

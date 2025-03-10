@@ -264,7 +264,7 @@ function addonOptions()
             $out = '';
             $out .= '<!-- addon-header --><div class="addon-header">';
             $out .= sprintf('<h2>%s - v:%s</h2>',
-                __('WooPOP Addon: Fatture Aruba', WP_FATT_ARUBA_TEXTDOMAIN),
+                __('POP Addon: Fatture Aruba', WP_FATT_ARUBA_TEXTDOMAIN),
                 WP_FATT_ARUBA_VERSION
             );
             $out .= '</div><!--/ addon-header -->';
@@ -274,6 +274,7 @@ function addonOptions()
             $out .= sprintf('<h4>%s</h4>',
                 __('Automations:', WP_FATT_ARUBA_TEXTDOMAIN));
 
+            $valueOrderStatus       = get_option('waf_scheduled_order_status', 'completed');
             $valueCronJob           = get_option('waf_scheduled_events');
             $valueCronJobTwiceDaily = get_option('waf_scheduled_twicedaily_events');
             $sendErrorsEmail        = get_option('waf_error_sending_invoice');
@@ -286,10 +287,27 @@ function addonOptions()
 
             $out .= '<input type="hidden" name="waf_options" value="1">';
 
+            // ----------------------------------------------------- //
+            // Order status for cron job
+            $statuses = apply_filters('waf-cron_job_statuses', [
+                'completed'  => __('Completed', WP_FATT_ARUBA_TEXTDOMAIN),
+                'processing' => __('Processing', WP_FATT_ARUBA_TEXTDOMAIN),
+            ]);
+            $selectedValue = $valueOrderStatus ?? "completed";
+            $out .= '<p><label for="wc_el_inv-settings-waf_scheduled_order_status">'.
+                    __('Enable auto-send for status:', WP_FATT_ARUBA_TEXTDOMAIN) .
+                    '<select id="wc_el_inv-settings-waf_scheduled_order_status" name="wc_el_inv_options[wc_el_inv-settings-waf_scheduled_order_status]">';
+            foreach ($statuses as $slug => $label) {
+                $selected_attr = selected($slug, $selectedValue, false);
+                $out           .= '<option value="' . esc_attr($slug) . '" ' . $selected_attr . '>' . esc_html($label) . '</option>';
+            }
+            $out .= '</select></label></p>';
+            // ----------------------------------------------------- //
+
             $out .= sprintf('<p><label for="wc_el_inv-settings-waf_scheduled_events">' .
                             '<input id="wc_el_inv-settings-waf_scheduled_events" type="checkbox" name="wc_el_inv_options[wc_el_inv-settings-waf_scheduled_events]" value="on" %s>' .
                             '%s </label></p>', $valueCronJob,
-                __('Enable automatic sending (completed order only)', WP_FATT_ARUBA_TEXTDOMAIN));
+                __('Enable automatic sending', WP_FATT_ARUBA_TEXTDOMAIN));
 
             $out .= sprintf('<p><label for="wc_el_inv-settings-waf_scheduled_twicedaily_events">' .
                             '<input id="wc_el_inv-settings-waf_scheduled_twicedaily_events" type="checkbox" name="wc_el_inv_options[wc_el_inv-settings-waf_scheduled_twicedaily_events]" value="on" %s>' .
