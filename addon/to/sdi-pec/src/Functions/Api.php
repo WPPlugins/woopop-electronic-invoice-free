@@ -226,7 +226,7 @@ function uploadInvoice()
     }
 
     $apiData = getActiveApi();
-    $order   = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+    $order   = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
     // Get Payments method code
     $payCode = getPaymentMethodCodeByMethod($order->get_payment_method());

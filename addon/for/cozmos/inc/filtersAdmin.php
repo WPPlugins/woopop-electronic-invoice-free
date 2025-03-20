@@ -71,7 +71,7 @@ $filters = array(
                     }
 
                     // Get order obj
-                    $order = OrderQuery::instance()->getOrder($payment->id, 'cozmoslabspms');
+                    $order = OrderQuery::instance()->getProviderOrder($payment->id, 'cozmoslabspms');
 
                     $xml_file                  = $order->get_meta('pop_invoice_file_xml');
                     $xml_file_stylized = $order->get_meta('pop_invoice_file_xml_stylized');

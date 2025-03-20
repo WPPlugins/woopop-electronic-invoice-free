@@ -667,7 +667,7 @@ final class InvoiceFields
             $shopOrderID = intval($shopOrder[1]);
             $orderID     = $orderID ?: $shopOrderID;
 
-            $order     = OrderQuery::instance()->getOrder($orderID, $provider);
+            $order     = OrderQuery::instance()->getProviderOrder($orderID, $provider);
             $checkSent = $order->get_invoice_sent($orderID);
 
             // Return if isset sent and action is sent
@@ -730,7 +730,7 @@ final class InvoiceFields
         if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
             ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
         ) {
-            $order = OrderQuery::instance()->getOrder($order->get_id(), 'woocommerce');
+            $order = OrderQuery::instance()->getProviderOrder($order->get_id(), 'woocommerce');
         }
 
         // Numeration type

@@ -210,7 +210,7 @@ $filters = array(
                     }
 
                     // Get order obj
-                    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, 'woocommerce');
+                    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, 'woocommerce');
 
                     $xml_invoice_file              = $order->get_meta('pop_invoice_file_xml');
                     $xml_credit_note_file          = $order->get_meta('pop_credit_note_file_xml');

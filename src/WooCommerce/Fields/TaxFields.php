@@ -212,9 +212,9 @@ class TaxFields
     {
         if($order instanceof \stdClass) {
             if('shop_order' === $order->order_type) {
-                $order = OrderQuery::instance()->getOrder($order->id, $order->provider);
+                $order = OrderQuery::instance()->getProviderOrder($order->id, $order->provider);
             } elseif ('shop_order_refund' === $order->order_type) {
-                $order = OrderQuery::instance()->getOrder($order->parent_id, $order->provider);
+                $order = OrderQuery::instance()->getProviderOrder($order->parent_id, $order->provider);
             }
         }
 
@@ -242,7 +242,7 @@ class TaxFields
         $parentID = $order->get_parent_id();
         $orderID  = $order->get_id();
 
-        $parentOrder    = OrderQuery::instance()->getOrder($parentID, $order->provider);
+        $parentOrder    = OrderQuery::instance()->getProviderOrder($parentID, $order->provider);
         $orderIsAllowed = isset($parentID) && 0 !== $parentID && 'shop_order_refund' === $order->get_type() ?
             // parent of shop refund order
             $parentOrder :
@@ -292,7 +292,7 @@ class TaxFields
     public static function getRefN($order)
     {
         $provider = $order->provider;
-        $order = OrderQuery::instance()->getOrder($order->id, $provider);
+        $order = OrderQuery::instance()->getProviderOrder($order->id, $provider);
 
         $refNorm = '';
         if(is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
@@ -322,7 +322,7 @@ class TaxFields
 
         $parentID       = $order->get_parent_id();
         $orderID        = $order->get_id();
-        $parentOrder    = OrderQuery::instance()->getOrder($parentID, $provider);
+        $parentOrder    = OrderQuery::instance()->getProviderOrder($parentID, $provider);
         $orderIsAllowed = isset($parentID) && 0 !== $parentID ?
             // shop refund order
             $parentOrder :

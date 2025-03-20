@@ -3,7 +3,7 @@
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
 * **Tested up to:** 6.7
-* **Stable tag:** 6.0.4
+* **Stable tag:** 6.0.5
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -11,7 +11,7 @@
 POP simplifies electronic e-invoicing: generate XML/PDF tax docs from WooCommerce, ready for tax authorities, accountants, or external integrations.
 
 ## Description
-POP is the ideal API plugin to manage electronic invoicing directly from your WooCommerce and WordPress e-commerce.
+POP is the ideal API plugin to manage electronic invoicing directly from your WooCommerce (HPOS-compatible) and WordPress e-commerce.
 With POP, you can automatically generate electronic invoices in XML format, ready to be sent to the tax authorities, your accountant, or integrated with external accounting and automation services.
 Designed to simplify the tax management process for your e-commerce, POP supports sales worldwide, ensuring full compliance with European regulations.
 
@@ -84,11 +84,11 @@ Enterprise Plan – For software houses and large companies
 
 ### Compatibility
 POP is compatible with the latest versions of WordPress and WooCommerce:
-* WooCommerce: up to version 8.x.x
+* WooCommerce: up to version 9.x.x (HPOS-compatible)
 * PHP: 5.6 or higher
 * WordPress: 4.6 or higher
 
-We recommend using WordPress 6.x.x and WooCommerce 7.x.x for optimal performance.
+We recommend using WordPress 6.x.x and WooCommerce 9.x.x for optimal performance.
 We understand how frustrating it can be to navigate complex tax regulations, cumbersome tools, and the fear of making costly mistakes. We've been there too. It is precisely from these daily challenges that POP was born: a practical solution to real problems.
 We didn't want just another software. We wanted a simple, immediate, and truly useful solution. A way to automate tax management, reduce time wastage, and make room for the growth of your business, without the burden of bureaucracy.
 POP is born from direct experience. It is designed to be clear, reliable, and perfectly integrated into your daily workflow.
@@ -130,13 +130,22 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.0.5 - 12/03/2025 =
+* Fix: Call to a member function get_sku() on bool
+* Fix: The queried order is useful only when requesting single items
+* Fix: popApi function should always return a string
+* Fix: invoice table limit query to 500 results
+* Fix: optimizations for getOrder and getOrders
+* Fix: ES language
+* Dev: two filters "wc_el_inv-list-orders-limit-default" and "wc_el_inv-list-orders-limit-max"
+
 = 6.0.4 - 10/03/2025 =
-Fix: code work flow for attachment PDF
-Improved: invoice date, added custom meta to set date for processing status
+* Fix: code work flow for attachment PDF
+* Improved: invoice date, added custom meta to set date for processing status
 
 = 6.0.3 - 07/03/2025 =
-Fix: allowed addon request
-Add: button for update allowed addon data from level
+* Fix: allowed addon request
+* Add: button for update allowed addon data from level
 
 = 6.0.2 - 03/03/2025 =
 * Fix: request api

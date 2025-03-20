@@ -2,6 +2,8 @@
 
 namespace WcElectronInvoice\WooCommerce\Providers;
 
+use WcElectronInvoice\Providers\OrderQuery;
+
 defined( 'ABSPATH' ) || die( 'Not allowed.' );
 
 class Order extends \WcElectronInvoice\Providers\Order {
@@ -38,12 +40,12 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function set_data() {
-		$this->data = wc_get_order( $this->get_id() )->get_data();
+		$this->data = $this->wc_get_order_once( $this->get_id() )->get_data();
 	}
 
 	public function get_data() {
 
-		$data                    = wc_get_order( $this->get_id() )->get_data();
+		$data                    = $this->wc_get_order_once( $this->get_id() )->get_data();
 		$data['provider']        = $this->get_provider();
 		$data['provider_label']  = $this->get_provider_label();
 		$data['currency']        = $this->get_currency();
@@ -56,20 +58,28 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		return $data;
 	}
 
+	function wc_get_order_once( $order_id ) {
+		if ( empty( $this->order ) ) {
+			$this->order = wc_get_order( $order_id );
+		}
+
+		return $this->order;
+	}
+
 	function get_meta( $key, $default = '' ) {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
 		return $order->get_meta( $key, true );
 	}
 
     function update_meta($key, $value)
     {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         $order->update_meta_data($key, $value);
         $order->save();
     }
 
 	function delete_meta( $key ){
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
 		$order->delete_meta_data( $key );
         $order->save();
 	}
@@ -79,12 +89,12 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function get_total_refunded() {
-		return wc_get_order( $this->get_id() )->get_total_refunded();
+		return $this->wc_get_order_once( $this->get_id() )->get_total_refunded();
 	}
 
     function get_refunds()
     {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         if (0 === (int)$this->get_total_refunded()) {
             return array();
         }
@@ -97,11 +107,11 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function get_invoice_type() {
-		return wc_get_order( $this->get_id() )->get_meta( '_billing_invoice_type', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( '_billing_invoice_type', true );
 	}
 
 	function get_sdi_type() {
-		return wc_get_order( $this->get_id() )->get_meta( '_billing_sdi_type', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( '_billing_sdi_type', true );
 	}
 
 	function get_user_id() {
@@ -125,12 +135,12 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function get_remaining_refund_amount() {
-		return wc_get_order( $this->get_id() )->get_remaining_refund_amount();
+		return $this->wc_get_order_once( $this->get_id() )->get_remaining_refund_amount();
 	}
 
     function get_remaining_refund_items()
     {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         if (0 === (int)$this->get_total_refunded()) {
             return $order->get_item_count();
         }
@@ -140,7 +150,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
     function get_total_qty_refunded()
     {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         if (0 === (int)$order->get_total_refunded()) {
             return 0;
         }
@@ -150,7 +160,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
 	function get_items( $type = 'line_item' ) {
 
-		$items = wc_get_order( $this->get_id() )->get_items( $type );
+		$items = $this->wc_get_order_once( $this->get_id() )->get_items( $type );
 
 		if ( $type === 'line_item' ) {
 			// convert to OrderItem
@@ -168,7 +178,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
     function get_qty_refunded_for_item()
     {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         if (0 === (int)$this->get_total_refunded()) {
             return 0;
         }
@@ -177,41 +187,45 @@ class Order extends \WcElectronInvoice\Providers\Order {
     }
 
 	function get_invoice_sent( $order_id = '' ) {
-		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
+		if( ! empty( $order_id  ) ){
+			return OrderQuery::instance()->getProviderOrder($order_id, 'woocommerce')->get_invoice_sent();
+		}
 
-		return \WcElectronInvoice\Functions\getPostMeta( '_invoice_sent', '', $order_id );
+		return $this->get_meta( '_invoice_sent', '' );
 	}
 
 	function get_invoice_timestamp( $order_id = '' ) {
-		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
+		if( ! empty( $order_id  ) ){
+			return OrderQuery::instance()->getProviderOrder($order_id, 'woocommerce')->get_invoice_timestamp();
+		}
 
-		return \WcElectronInvoice\Functions\getPostMeta( '_invoice_sent_timestamp', '', $order_id );
+		return $this->get_meta( '_invoice_sent_timestamp', '' );
 	}
 
 	function set_invoice_sent( $sent, $order_id = '' ) {
 		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
-		return wc_get_order( $order_id )->update_meta_data( '_invoice_sent', $sent );
+		return $this->wc_get_order_once( $order_id )->update_meta_data( '_invoice_sent', $sent );
 	}
 
 	function get_order_number_invoice() {
-		return wc_get_order( $this->get_id() )->get_meta( 'order_number_invoice', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( 'order_number_invoice', true );
 	}
 
 	function get_billing_tax_code() {
-		return wc_get_order( $this->get_id() )->get_meta( '_billing_tax_code', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( '_billing_tax_code', true );
 	}
 
 	function get_vat_number() {
-		return wc_get_order( $this->get_id() )->get_meta( '_billing_vat_number', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( '_billing_vat_number', true );
 	}
 
 	function get_refund_payment_method() {
-		return wc_get_order( $this->get_id() )->get_meta( 'refund_payment_method', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( 'refund_payment_method', true );
 	}
 
 	function get_edit_order_url() {
-		return wc_get_order( $this->get_id() )->get_edit_order_url();
+		return $this->wc_get_order_once( $this->get_id() )->get_edit_order_url();
 	}
 
 	function get_provider() {
@@ -237,7 +251,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	public function get_payment_method() {
-		return wc_get_order( $this->get_id() )->get_payment_method();
+		return $this->wc_get_order_once( $this->get_id() )->get_payment_method();
 	}
 
 	function set_order( $order ) {
@@ -249,95 +263,95 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function get_billing_first_name() {
-		return wc_get_order( $this->get_id() )->get_billing_first_name();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_first_name();
 	}
 
 	public function get_billing_last_name() {
-		return wc_get_order( $this->get_id() )->get_billing_last_name();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_last_name();
 	}
 
 	public function get_billing_company() {
-		return wc_get_order( $this->get_id() )->get_billing_company();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_company();
 	}
 
 	public function get_billing_address_1() {
-		return wc_get_order( $this->get_id() )->get_billing_address_1();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_address_1();
 	}
 
 	public function get_billing_address_2() {
-		return wc_get_order( $this->get_id() )->get_billing_address_2();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_address_2();
 	}
 
 	public function get_billing_city() {
-		return wc_get_order( $this->get_id() )->get_billing_city();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_city();
 	}
 
 	public function get_billing_state() {
-		return wc_get_order( $this->get_id() )->get_billing_state();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_state();
 	}
 
 	public function get_billing_postcode() {
-		return wc_get_order( $this->get_id() )->get_billing_postcode();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_postcode();
 	}
 
 	public function get_billing_country() {
-		return wc_get_order( $this->get_id() )->get_billing_country();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_country();
 	}
 
 	public function get_billing_email() {
-		return wc_get_order( $this->get_id() )->get_billing_email();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_email();
 	}
 
 	public function get_billing_phone() {
-		return wc_get_order( $this->get_id() )->get_billing_phone();
+		return $this->wc_get_order_once( $this->get_id() )->get_billing_phone();
 	}
 
 	public function get_shipping_first_name() {
-		return wc_get_order( $this->get_id() )->get_shipping_first_name();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_first_name();
 	}
 
 	public function get_shipping_last_name() {
-		return wc_get_order( $this->get_id() )->get_shipping_last_name();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_last_name();
 	}
 
 	public function get_shipping_company() {
-		return wc_get_order( $this->get_id() )->get_shipping_company();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_company();
 	}
 
 	public function get_shipping_address_1() {
-		return wc_get_order( $this->get_id() )->get_shipping_address_1();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_address_1();
 	}
 
 	public function get_shipping_address_2() {
-		return wc_get_order( $this->get_id() )->get_shipping_address_2();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_address_2();
 	}
 
 	public function get_shipping_city() {
-		return wc_get_order( $this->get_id() )->get_shipping_city();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_city();
 	}
 
 	public function get_shipping_state() {
-		return wc_get_order( $this->get_id() )->get_shipping_state();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_state();
 	}
 
 	public function get_shipping_postcode() {
-		return wc_get_order( $this->get_id() )->get_shipping_postcode();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_postcode();
 	}
 
 	public function get_shipping_country() {
-		return wc_get_order( $this->get_id() )->get_shipping_country();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_country();
 	}
 
 	public function get_shipping_method() {
-		return wc_get_order( $this->get_id() )->get_shipping_method();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_method();
 	}
 
 	public function get_shipping_total() {
-		return wc_get_order( $this->get_id() )->get_shipping_total();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_total();
 	}
 
 	public function get_shipping_tax() {
-		return wc_get_order( $this->get_id() )->get_shipping_tax();
+		return $this->wc_get_order_once( $this->get_id() )->get_shipping_tax();
 	}
 
 	function has_status( $status ) {
@@ -345,28 +359,28 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
     function get_date_paid() {
-        return wc_get_order( $this->get_id() )->get_date_paid();
+        return $this->wc_get_order_once( $this->get_id() )->get_date_paid();
     }
 
 	function get_date_completed() {
-		return wc_get_order( $this->get_id() )->get_date_completed();
+		return $this->wc_get_order_once( $this->get_id() )->get_date_completed();
 	}
 
 	function get_date_created() {
-		return wc_get_order( $this->get_id() )->get_date_created();
+		return $this->wc_get_order_once( $this->get_id() )->get_date_created();
 	}
 
 	function get_nature_rc() {
-		return wc_get_order( $this->get_id() )->get_meta( 'nature_rc', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( 'nature_rc', true );
 	}
 
 	function get_ref_norm_rc() {
-		return wc_get_order( $this->get_id() )->get_meta( 'ref_norm_rc', true );
+		return $this->wc_get_order_once( $this->get_id() )->get_meta( 'ref_norm_rc', true );
 	}
 
     function get_total_refunded_for_item($item_id, $item_type)
     {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         if (0 === (int)$this->get_total_refunded()) {
             return 0;
         }
@@ -375,7 +389,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
     }
 
 	function get_tax_refunded_for_item( $item_id, $item_type ) {
-        $order = wc_get_order($this->get_id());
+        $order = $this->wc_get_order_once($this->get_id());
         if (0 === (int)$this->get_total_refunded()) {
             return 0;
         }
@@ -384,7 +398,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function set_date_completed( $timestamp ) {
-		wc_get_order( $this->get_id() )->set_date_completed( $timestamp );
+		$this->wc_get_order_once( $this->get_id() )->set_date_completed( $timestamp );
 	}
 
 	/**
@@ -410,11 +424,11 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	function save() {
-		return wc_get_order( $this->get_id() )->save();
+		return $this->wc_get_order_once( $this->get_id() )->save();
 	}
 
 	function set_invoice_sent_timestamp( $timestamp, $order_id = '' ) {
 		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
-		wc_get_order( $order_id )->update_meta_data( '_invoice_sent_timestamp', $timestamp );
+		$this->wc_get_order_once( $order_id )->update_meta_data( '_invoice_sent_timestamp', $timestamp );
 	}
 }

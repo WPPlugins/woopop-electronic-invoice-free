@@ -166,7 +166,7 @@ class Jobs
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
         $provider = null; //'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
         // Check if order exist.
         $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true, 'order',
@@ -237,7 +237,7 @@ class Jobs
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
         $provider = null; //'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
 
         $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
 
@@ -329,7 +329,7 @@ class Jobs
                     'return'         => 'ids',
                 );
 
-                $orders = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrders($args);
+                $orders = \WcElectronInvoice\Providers\OrderQuery::instance()->getProvidersOrders($args);
 
                 // Log
                 $counts = count($orders);
@@ -340,8 +340,12 @@ class Jobs
 
                 try {
                     if (! empty($orders)) {
-                        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-                        $provider = null; //'woocommerce';
+	                    // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
+	                    //       Mirco: non so chi abbia lasciato questa nota, ma assolutamente no. Provider NULL non lo passi.
+	                    //       Scopri chi è il provider e passi l'informazione corretta subito. NOn lo puoi certo dedurre da un ID.
+	                    //       Quindi, piuttosto, qua sopra: foreach registered providers => get orders last 7 days => loop orders
+	                    $provider  = 'woocommerce';
+
                         foreach ($orders as $orderID) {
                             // it's useless but I'll check
                             $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true,
@@ -374,7 +378,7 @@ class Jobs
     {
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
         $provider = null; //'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($ID, $provider);
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($ID, $provider);
 
         $orderType  = $order->get_type();
         $orderID    = $order->get_id();

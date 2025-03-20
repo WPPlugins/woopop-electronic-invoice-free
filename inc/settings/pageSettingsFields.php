@@ -1544,10 +1544,10 @@ switch ($section) {
                 new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
                     'id'          => 'wc_el_inv-settings-invoice_disable_pec_sdi',
                     'name'        => 'wc_el_inv-settings-invoice_disable_pec_sdi',
-                    'label'       => esc_html__('Disable Pec / Unique Code field in (checkout / my-account)',
+                    'label'       => esc_html__('Disable PEC/unique code field in (checkout / my-account)',
                         WC_EL_INV_TEXTDOMAIN),
                     'description' => sprintf('%s',
-                        esc_html__('Disable the Pec / Unique Code field in the checkout (the recipient code will be set to "0000000")',
+                        esc_html__('Disable the PEC/unique code field in the checkout (the recipient code will be set to "0000000")',
                             WC_EL_INV_TEXTDOMAIN)
                     ),
                 ), $this, $page),

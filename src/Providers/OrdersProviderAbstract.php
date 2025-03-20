@@ -4,6 +4,8 @@ namespace WcElectronInvoice\Providers;
 
 abstract class OrdersProviderAbstract {
 
+	const ORDERS_DEFAULT_LIST_STATUSES = ['processing', 'completed', 'refunded'];
+
 	/**
 	 * Get orders
 	 *

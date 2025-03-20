@@ -108,10 +108,10 @@ function popApi($url, array $args = array(), array $params = array(), string $re
     $provider = $params['data']['order_provider'];
 
     // Get order obj
-    $order = OrderQuery::instance()->getOrder($objID, $provider);
+    $order = OrderQuery::instance()->getProviderOrder($objID, $provider);
     $type  = $order->get_type();
     if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
-        $order = OrderQuery::instance()->getOrder($order->get_parent_id(), $provider);
+        $order = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
     }
 
     // Save directory for XML and PDF
@@ -136,7 +136,7 @@ function popApi($url, array $args = array(), array $params = array(), string $re
     $pdf_invoice_file              = $order->get_meta('pop_invoice_file_pdf') ?: null;
     $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf') ?: null;
 
-    // If the XML or PDF file already exists, redirect to its URL
+    // If the XML or PDF file already exists, use its content or URL
     if ('xml' === $return &&
         (file_exists(ABSPATH . $xml_invoice_file) ||
          file_exists(ABSPATH . $xml_credit_note_file) ||
@@ -158,9 +158,8 @@ function popApi($url, array $args = array(), array $params = array(), string $re
         }
 
         if ($xml_path) {
-
-            // Download file
-            if (isset($params['data']['save']) && true === boolval($params['data']['save'])) {
+            // single Download file
+            if (isset($params['data']['save']) && true === boolval($params['data']['save']) && false === boolval($params['data']['save_bulk'])) {
                 $full_path = ABSPATH . $xml_path;
                 if (file_exists($full_path)) {
                     header('Content-Type: application/octet-stream');
@@ -169,11 +168,15 @@ function popApi($url, array $args = array(), array $params = array(), string $re
                     readfile($full_path);
                     exit;
                 }
+            } elseif(false === boolval($params['data']['save_bulk'])) {
+                // Single file redirect for view
+                $file_url = esc_url(home_url("/{$xml_path}"));
+                wp_redirect($file_url);
+                exit;
+            } else {
+                // Return local file string
+                return file_get_contents(ABSPATH . $xml_path);
             }
-
-            $file_url = esc_url(home_url("/{$xml_path}"));
-            wp_redirect($file_url);
-            exit;
         }
     } elseif ('pdf' === $return && (file_exists(ABSPATH . $pdf_invoice_file) || file_exists(ABSPATH . $pdf_credit_note_file))) {
         if ('shop_order_refund' === $type) {

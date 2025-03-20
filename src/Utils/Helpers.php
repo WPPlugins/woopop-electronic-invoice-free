@@ -201,22 +201,11 @@ class Helpers
 
         $orderQuery = OrderQuery::instance();
 
-        switch ($tag) {
-            case 'shop_order':
-                if (! isset($args['order_id'])) {
-                    $query = $orderQuery->getOrders($args);
-                } else {
-                    $query = $orderQuery->getOrder($args['order_id'], $args['provider']);
-                }
-                break;
-            default:
-                break;
-        }
-
-        // Query is null? return
-        if (null === $query) {
-            return null;
-        }
+		if( 'shop_order' === $tag ){
+			if( ! empty( $args['order_id'] ) && ! empty( $args['provider']) ){
+				$query = $orderQuery->getProviderOrder( $args['order_id'], $args['provider'] );
+			}
+		}
 
         return $query;
     }

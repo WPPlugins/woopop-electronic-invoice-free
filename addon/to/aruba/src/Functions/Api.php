@@ -441,7 +441,7 @@ function uploadInvoice()
     }
 
     $apiData = getActiveApi();
-    $order   = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+    $order   = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
     // auto refreshOAuthToken
     if ($ajaxAction !== 'feCronJobUploadRequest' &&
@@ -867,7 +867,7 @@ function getDocumentNotify()
     $provider = filterInput($_POST, 'provider', FILTER_UNSAFE_RAW);
 
     // Get Order
-    $order              = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+    $order              = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
     $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
     $wcOrderRefundClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order_Refund');
 

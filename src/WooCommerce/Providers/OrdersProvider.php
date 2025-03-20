@@ -14,32 +14,11 @@ class OrdersProvider extends OrdersProviderAbstract {
 	 */
 	public function getOrders( $args = array() ) {
 
-		$tax_provider = new \WcElectronInvoice\WooCommerce\Providers\TaxesProvider();
 		$query        = new \WC_Order_Query( $args );
 		$orders       = [];
 
 		foreach ( $query->get_orders() as $index => $orderId ) {
-
-			$order = wc_get_order( $orderId );
-
-			if ( $order instanceof \Automattic\WooCommerce\Admin\Overrides\OrderRefund || $order instanceof \WC_Order_Refund ) {
-				$orders[] = new OrderRefund(
-					$order,
-					$this,
-					$tax_provider
-				);
-				continue;
-			}
-
-			if ( $order instanceof \Automattic\WooCommerce\Admin\Overrides\Order || $order instanceof \WC_Order ) {
-				$orders[] = new Order(
-					$order,
-					$this,
-					$tax_provider
-				);
-				continue;
-			}
-
+			$orders[] = $this->getOrder( $orderId );
 		}
 
 		return $orders;
@@ -49,17 +28,28 @@ class OrdersProvider extends OrdersProviderAbstract {
 	/**
 	 * @param $orderId
 	 *
-	 * @return bool|\WC_Order
+	 * @return null|\WcElectronInvoice\Providers\Order|\WcElectronInvoice\Providers\OrderRefund
 	 */
 	public function getOrder( $orderId ) {
 
-		foreach ( $this->getOrders(['limit' => -1]) as $order ) {
-			if ( $order->get_id() == $orderId ) {
-				return $order;
-			}
+		$order = wc_get_order( $orderId );
+		if ( $order instanceof \WC_Order_Refund ) {
+			return new OrderRefund(
+				$order,
+				$this,
+				new TaxesProvider()
+			);
 		}
 
-		return wc_get_order($orderId);
+		if ( $order instanceof \WC_Order ) {
+			return new Order(
+				$order,
+				$this,
+				new TaxesProvider()
+			);
+		}
+
+		return null;
 	}
 
 	/**

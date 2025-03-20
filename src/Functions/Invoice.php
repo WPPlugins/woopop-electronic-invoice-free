@@ -500,7 +500,7 @@ function setFormattedInvoiceNumber($order, $numerationType, $updateNumber = fals
     if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
         ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
     ) {
-        $order = OrderQuery::instance()->getOrder($order->get_id(), 'woocommerce');
+        $order = OrderQuery::instance()->getProviderOrder($order->get_id(), 'woocommerce');
     }
 
     $formattedNumber = $order->get_meta("{$order->get_type()}_formatted_number_{$order->get_id()}") ?? null;

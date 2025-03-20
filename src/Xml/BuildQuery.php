@@ -33,6 +33,7 @@ if (! defined('ABSPATH')) {
 
 use WcElectronInvoice\EndPoint\Endpoints;
 use WcElectronInvoice\Functions as F;
+use WcElectronInvoice\Providers\OrdersProviderAbstract;
 use WcElectronInvoice\Utils\Helpers;
 
 /**
@@ -89,7 +90,7 @@ class BuildQuery extends Endpoints
             switch ($data->postType) {
                 case 'shop_order':
                     $args = array(
-                        'status'   => array('processing', 'completed', 'refunded'),
+                        'status'   => OrdersProviderAbstract::ORDERS_DEFAULT_LIST_STATUSES,
                         'limit'    => -1,
                         'orderby'  => 'date',
                         'order'    => 'ASC',

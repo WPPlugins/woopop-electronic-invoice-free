@@ -1069,7 +1069,7 @@ function createInvoice()
     $provider         = filterInput($_POST, 'provider', FILTER_UNSAFE_RAW);
     $apiData          = getActiveApi();
     $userAndCompanies = getUserAndCompanies();
-    $order            = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+    $order            = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
     if (! wp_verify_nonce($nonce, 'wfc_scripts-ajax_nonce')) {
         wp_send_json(array(
@@ -1142,7 +1142,7 @@ function createInvoice()
         }
 
         // Order obj
-        $order = 'shop_order' === $order->get_type() ? $order : \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($order->get_parent_id(),
+        $order = 'shop_order' === $order->get_type() ? $order : \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($order->get_parent_id(),
             $provider);
         // Document type stored in order
         $orderChoiceType = $order->get_billing_choice_type() ?: 'invoice';
@@ -1959,7 +1959,7 @@ function createInvoice()
 
             // Set paid on refund
             if ('credit_note' === $documentType) {
-                $refund = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($orderID, $provider);
+                $refund = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
                 if (is_subclass_of($refund, '\WcElectronInvoice\Providers\OrderRefund') ||
                     $refund instanceof $wcOrderRefundClass
                 ) {
@@ -2483,7 +2483,7 @@ function verifyEInvoice()
         );
         $verifyResultData = $verifyResult->getData();
 
-        $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+        $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
         if (is_wp_error($order)) {
             return;
         }
@@ -2611,7 +2611,7 @@ function syncEInvoice()
         );
         $issuedDocumentInvData = $issuedDocumentInv->getData();
 
-        $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+        $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
         if (is_wp_error($order)) {
             return;
         }
@@ -2721,7 +2721,7 @@ function sendInvoice()
     $id       = filterInput($_POST, 'id', FILTER_VALIDATE_INT);
     $provider = filterInput($_POST, 'provider', FILTER_UNSAFE_RAW);
 
-    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
     if (! $order) {
         // Log
         \WooPoPToFattureInCloud\Functions\log('sendInvoice Order error: ' . "\n" . print_r(array(
@@ -2987,7 +2987,7 @@ function deleteInvoice()
     $id       = filterInput($_POST, 'id', FILTER_UNSAFE_RAW);
     $provider = filterInput($_POST, 'provider', FILTER_UNSAFE_RAW);
 
-    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($id, $provider);
+    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
 
     if (is_wp_error($order)) {
         return;
@@ -3027,7 +3027,7 @@ function deleteInvoice()
             if ('shop_order_refund' === $order->get_type()) {
                 $refundOrderID = $order->get_id();
                 $parentOrderID = $order->get_parent_id();
-                $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($parentOrderID, $provider);
+                $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($parentOrderID, $provider);
                 $order->delete_meta("wfc-issued_credit_note_{$refundOrderID}_document_id");
                 $order->delete_meta("wfc-issued_credit_note_{$refundOrderID}_invoice_number");
                 $order->delete_meta("wfc-issued_credit_note_{$refundOrderID}_document_pdf_url");

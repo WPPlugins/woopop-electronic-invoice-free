@@ -37,6 +37,7 @@ use WcElectronInvoice\EndPoint\Endpoints;
 use WcElectronInvoice\Plugin;
 use WcElectronInvoice\Providers\OrderAbstract;
 use WcElectronInvoice\Providers\OrderQuery;
+use WcElectronInvoice\Providers\OrdersProviderAbstract;
 use WcElectronInvoice\Utils\TimeZone;
 use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
@@ -56,6 +57,11 @@ class XmlOrderListTable extends \WP_List_Table
      * @since 1.0.0
      */
     const LIST_TYPE = 'shop_order';
+
+    /**
+     * Pagination number
+     */
+    const LIST_PAGINATION = 25;
 
     /**
      * Order Data
@@ -91,7 +97,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         $this->processBulkAction();
 
-        $this->data = $this->convertObjInArray($this->getOrders());
+        $this->data = $this->convertObjInArray($this->getOrdersList());
     }
 
     /**
@@ -145,7 +151,7 @@ class XmlOrderListTable extends \WP_List_Table
         $nonce    = wp_create_nonce('wc_el_inv_pop_invoice');
 
         // Check if invoice is sent
-        $order     = OrderQuery::instance()->getOrder($item['id'], $provider);
+        $order     = OrderQuery::instance()->getProviderOrder($item['id'], $provider);
         $checkSent = $order->get_invoice_sent();
         $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
 
@@ -396,11 +402,11 @@ class XmlOrderListTable extends \WP_List_Table
             // Refund edit link
             if ('shop_order_refund' === $item['order_type']) {
                 $parent_id     = $item['parent_id'];
-                $order         = OrderQuery::instance()->getOrder($parent_id, $item['provider']);
+                $order         = OrderQuery::instance()->getProviderOrder($parent_id, $item['provider']);
                 $editOrderLink = esc_url($order->get_edit_order_url() . '#order_refunds');
                 $edit          = esc_html__('Edit refund', WC_EL_INV_TEXTDOMAIN);
             } else {
-                $order         = OrderQuery::instance()->getOrder($item['id'], $item['provider']);
+                $order         = OrderQuery::instance()->getProviderOrder($item['id'], $item['provider']);
                 $editOrderLink = esc_url($order->get_edit_order_url());
                 $edit          = esc_html__('Edit order', WC_EL_INV_TEXTDOMAIN);
             }
@@ -508,7 +514,7 @@ class XmlOrderListTable extends \WP_List_Table
 
             $editOrderLink = '';
             if ($parentID) {
-                $order         = OrderQuery::instance()->getOrder($parentID, $provider);
+                $order         = OrderQuery::instance()->getProviderOrder($parentID, $provider);
                 $editOrderLink = esc_url($order->get_edit_order_url());
             }
 
@@ -604,7 +610,7 @@ class XmlOrderListTable extends \WP_List_Table
     {
         $options = OptionPage::init();
 
-        $order              = OrderQuery::instance()->getOrder($item['id'], $item['provider']);
+        $order              = OrderQuery::instance()->getProviderOrder($item['id'], $item['provider']);
         $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
         $wcOrderRefundClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order_Refund');
         $orderClass         = \WcElectronInvoice\Functions\wcOrderClassName($order,
@@ -613,11 +619,11 @@ class XmlOrderListTable extends \WP_List_Table
             '\WcElectronInvoice\Providers\OrderRefunded');
 
         if ($order instanceof $wcOrderClass) {
-            $order = OrderQuery::instance()->getOrder($item['id'], $item['provider']);
+            $order = OrderQuery::instance()->getProviderOrder($item['id'], $item['provider']);
         }
 
         if ($order instanceof $wcOrderRefundClass) {
-            $order = OrderQuery::instance()->getOrder($item['parent_id'], $item['provider']);
+            $order = OrderQuery::instance()->getProviderOrder($item['parent_id'], $item['provider']);
         }
 
         if (! $order instanceof $orderClass &&
@@ -631,7 +637,7 @@ class XmlOrderListTable extends \WP_List_Table
         $numerationType = $order->get_billing_choice_type() ?: 'invoice';
 
         if ('shop_order_refund' === $item['order_type']) {
-            $parentOrder    = OrderQuery::instance()->getOrder($item['parent_id'], $item['provider']);
+            $parentOrder    = OrderQuery::instance()->getProviderOrder($item['parent_id'], $item['provider']);
             $numerationType = $parentOrder->get_billing_choice_type();
             $number         = $order->get_meta("refund_number_invoice-{$item['id']}");
             if ('receipt' === $numerationType) {
@@ -923,7 +929,9 @@ class XmlOrderListTable extends \WP_List_Table
 
         foreach ($orderItems as $item) {
 
-            $sku         = $item->get_product()->get_sku();
+	          $item_product = $item->get_product();
+	          $sku          = $item_product ? $item_product->get_sku() : null;
+
             $itemsData[] = array_merge(
                 $item->get_data(),
                 isset($sku) ? array('sku' => $sku) : array()
@@ -1026,7 +1034,7 @@ class XmlOrderListTable extends \WP_List_Table
     public function getDataRefundOrder($order)
     {
 
-        $parentOrder = OrderQuery::instance()->getOrder($order->get_parent_id(), $order->get_provider());
+        $parentOrder = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $order->get_provider());
 
         $parentOrder->get_user_id();
 
@@ -1085,7 +1093,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         // Current order refund item data
         // Product line
-        $refundOrder      = OrderQuery::instance()->getOrder($refundID, $order->get_provider());
+        $refundOrder      = OrderQuery::instance()->getProviderOrder($refundID, $order->get_provider());
         $refundOrderItems = $refundOrder->get_items();
         $currentRefund    = array();
         // Items refunded
@@ -1260,7 +1268,7 @@ class XmlOrderListTable extends \WP_List_Table
      * @throws \Exception
      * @since 1.0.0
      */
-    public function getOrders($onlyCount = false)
+    public function getOrdersList($onlyCount = false)
     {
         // @codingStandardsIgnoreLine
         $provider      = \WcElectronInvoice\Functions\filterInput($_GET, 'filter_provider', FILTER_UNSAFE_RAW);
@@ -1298,7 +1306,7 @@ class XmlOrderListTable extends \WP_List_Table
         $ordersList = array();
         try {
 
-            $orders = OrderQuery::instance()->getOrders($args);
+            $orders = OrderQuery::instance()->getProvidersOrders($args);
 
             // filter the order based on some criteria
             $orders = $this->filterOrders($orders, $state, $type, $dateIN, $dateOUT, $orderToSearch, $provider);
@@ -1398,7 +1406,7 @@ class XmlOrderListTable extends \WP_List_Table
             }
         } else {
             // Default status
-            $status    = array('processing', 'completed', 'refunded');
+            $status    = OrdersProviderAbstract::ORDERS_DEFAULT_LIST_STATUSES;
             $paramData = 'date_created';
         }
 
@@ -1409,9 +1417,6 @@ class XmlOrderListTable extends \WP_List_Table
             'order'   => 'DESC',
             'return'  => 'ids',
         );
-
-        // Order data
-        $ordersData = array();
 
         // Set args type
         if ($type && '' !== $type && 'receipt' !== $type && 'invoice' !== $type) {
@@ -1454,7 +1459,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         // Last 25 Invoice
         if (! $dateIN || ! $dateOUT) {
-            $args['limit'] = 25;
+            $args['limit'] = apply_filters( 'wc_el_inv-list-orders-limit-default', 25 );
         }
 
         /**
@@ -1784,7 +1789,7 @@ class XmlOrderListTable extends \WP_List_Table
                             $order_id = intval($id[0]);
                             $provider = $id[1];
 
-                            $order = OrderQuery::instance()->getOrder($order_id, $provider);
+                            $order = OrderQuery::instance()->getProviderOrder($order_id, $provider);
                             if (! $order) {
                                 continue;
                             }
@@ -1862,23 +1867,34 @@ class XmlOrderListTable extends \WP_List_Table
         $hidden                = array();
         $sortable              = $this->get_sortable_columns();
         $this->_column_headers = array($columns, $hidden, $sortable);
-        usort($this->data, array(&$this, 'reorder'));
 
-        $perPage     = 25;
+        $perPage     = self::LIST_PAGINATION;
         $currentPage = $this->get_pagenum();
         $totalItems  = count($this->data);
 
-        $foundData = array_slice($this->data, (($currentPage - 1) * $perPage), $perPage);
+        gc_collect_cycles();
+
+        $chunks = array_chunk($this->data, $perPage, true);
+        // clean up memory after use
+        unset($this->data);
+
+        $foundData = $chunks[$currentPage - 1] ?? [];
+        // clean up memory after use
+        unset($chunks);
+
+        usort($foundData, array(&$this, 'reorder'));
+
+        $this->items = array_map(function ($item, $index) {
+            return array_merge($item, ['index' => $index]);
+        }, $foundData, array_keys($foundData));
+
+        // clean up memory after use
+        unset($foundData);
+
         $this->set_pagination_args(array(
             'total_items' => $totalItems, //WE have to calculate the total number of items
-            'per_page'    => $perPage,     //WE have to determine how many items to show on a page
+            'per_page'    => $perPage,    //WE have to determine how many items to show on a page
         ));
-        $this->items = $foundData;
-
-        // add index to the items
-        foreach ($this->items as $index => $item) {
-            $this->items[$index]['index'] = $index;
-        }
     }
 
     /**

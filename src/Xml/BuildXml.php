@@ -71,12 +71,14 @@ class BuildXml extends BuildQuery
         // Used for maker invoices csv
         $saveBulkType = \WcElectronInvoice\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
 
-        // If stored data use this.
-        // Store filtered order in table list
+        // If stored data use this. Store filtered order in table list
         $storedTempData = get_option('temp_order_filtered');
         if (! empty($storedTempData) && 'xml' === $format && 'true' === $saveBulk) {
+			/** This part is to handle bulk downloads **/
             $xmlData = $storedTempData;
         } else {
+	        /** This part is to handle single xml requests **/
+
             // Get query
             $query = $this->xmlQuery();
 
@@ -84,33 +86,23 @@ class BuildXml extends BuildQuery
             if (! $this->typeXmlCondition($query)) {
                 return false;
             }
-
+			
             switch ($query) {
-                // All orders
-                case $query instanceof OrderQuery:
-                    try {
-                        $this->ordersLoop($query);
-                    } catch (\Exception $e) {
-                        return false;
-                    };
-                    break;
                 // Single order
                 case is_subclass_of($query, '\WcElectronInvoice\Providers\Order'):
                     $this->singleOrder($query, '\WcElectronInvoice\Providers\Order');
                     break;
+
                 // Single order refund
                 case is_subclass_of($query, '\WcElectronInvoice\Providers\OrderRefund'):
                     $this->singleOrderRefund($query, '\WcElectronInvoice\Providers\OrderRefund');
-                    break;
-                default:
-                    // No Xml
                     break;
             }
 
             // Get json data.
             $xmlData = $this->getXmlData();
         }
-
+		
         /**
          * Filter xml data
          *
@@ -144,7 +136,8 @@ class BuildXml extends BuildQuery
             $data->create($xmlData);
             die();
         } else {
-            wp_safe_redirect(wp_get_referer() . "&found_order=no");
+	        wp_safe_redirect( add_query_arg( 'found_order', 'no' ) );
+			exit;
         }
     }
 
@@ -217,7 +210,7 @@ class BuildXml extends BuildQuery
             $taxLists = array();
             foreach ($xmlData as $xml) {
 
-                $order = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                $order = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
 
                 \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
 
@@ -260,7 +253,7 @@ class BuildXml extends BuildQuery
                 $totalTaxable = number_format($totalTaxable, 2, '.', '');
                 $total        = number_format(abs($xml->total), 2, '.', '');
 
-                $order = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                $order = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
                 \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
 
                 /**
@@ -277,7 +270,7 @@ class BuildXml extends BuildQuery
                  * Set Invoice number
                  */
                 $options       = OptionPage::init();
-                $order         = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                $order         = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
                 $number        = $order->get_order_number_invoice();
                 $reverseCharge = $order->get_nature_rc();
 
@@ -354,7 +347,7 @@ class BuildXml extends BuildQuery
                  */
                 if (! empty($xml->items_shipping) && 'shop_order' === $xml->order_type) {
 
-                    $orderForShipping = OrderQuery::instance()->getOrder($xml->id, $xml->provider);
+                    $orderForShipping = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
                     $totalShipping    = floatval($orderForShipping->get_shipping_total());
                     $totalShippingTax = floatval($orderForShipping->get_shipping_tax());
                     $taxRate          = null;
@@ -922,6 +915,7 @@ class BuildXml extends BuildQuery
             $currentData = $cache->get($type);
             $data        = is_array($currentData) ? array_merge($this->xmlData, $currentData) : $this->xmlData;
             $json        = maybe_serialize($data);
+			
             $cache->set($json, $type);
         }
     }
@@ -938,11 +932,7 @@ class BuildXml extends BuildQuery
      */
     private function ordersLoop(OrderQuery $query)
     {
-        if (! $query instanceof OrderQuery) {
-            return;
-        }
-
-        $orders = $query->getOrders();
+        $orders = $query->getProvidersOrders();
         foreach ($orders as $order) {
             if (method_exists($order, 'get_refunds')) {
                 $refunded = $order->get_refunds();
@@ -1186,7 +1176,7 @@ class BuildXml extends BuildQuery
 
         // Current order refund item data
         // Product line
-        $refundOrder      = OrderQuery::instance()->getOrder($order->get_id(), $order->get_provider());
+        $refundOrder      = OrderQuery::instance()->getProviderOrder($order->get_id(), $order->get_provider());
         $refundOrderItems = $refundOrder->get_items();
         // Items refunded
         $refundItemsShipping = $refundOrder->get_items('shipping');
@@ -1573,7 +1563,7 @@ class BuildXml extends BuildQuery
             return array();
         }
 
-        $parentOrder = OrderQuery::instance()->getOrder($query->get_parent_id(), $query->get_provider());
+        $parentOrder = OrderQuery::instance()->getProviderOrder($query->get_parent_id(), $query->get_provider());
         $parentOrder->get_user_id();
 
         // Customer ID
@@ -1626,7 +1616,7 @@ class BuildXml extends BuildQuery
 
         // Current order refund item data
         // Product line
-        $refundOrder      = OrderQuery::instance()->getOrder($query->get_id(), $query->get_provider());
+        $refundOrder      = OrderQuery::instance()->getProviderOrder($query->get_id(), $query->get_provider());
         $refundOrderItems = $refundOrder->get_items();
         // Items refunded
         $refundItemsShipping = $refundOrder->get_items('shipping');
@@ -1853,7 +1843,7 @@ class BuildXml extends BuildQuery
      */
     private function typeXmlCondition($query)
     {
-        return is_subclass_of($query, '\WcElectronInvoice\Providers\Order') || is_subclass_of($query,
-                '\WcElectronInvoice\Providers\OrderRefund') || $query instanceof OrderQuery;
+        return is_subclass_of($query, '\WcElectronInvoice\Providers\Order') ||
+               is_subclass_of($query, '\WcElectronInvoice\Providers\OrderRefund');
     }
 }

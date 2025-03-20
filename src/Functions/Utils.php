@@ -393,7 +393,7 @@ function sendJson($response, $status_code = null)
 function getPostMeta($key, $default = null, $post = 0, $single = true, $type = 'order', $provider = 'woocommerce')
 {
     // Provider support
-    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($post, $provider);
+    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($post, $provider);
     if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order') ||
         is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
 
@@ -1128,7 +1128,7 @@ function getXmlFromOrder($order)
         $orderProviderClass = '\WcElectronInvoice\Providers\OrderRefund';
     }
 
-    $order = OrderQuery::instance()->getOrder($order->id, $order->provider);
+    $order = OrderQuery::instance()->getProviderOrder($order->id, $order->provider);
     if (! $order) {
         return false;
     }

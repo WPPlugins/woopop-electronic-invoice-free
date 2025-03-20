@@ -288,10 +288,10 @@ final class CreateXml
         $dateInvoice = null;
 
         if ('shop_order_refund' === $order->order_type) {
-            $order       = OrderQuery::instance()->getOrder($order->id, $provider);
+            $order       = OrderQuery::instance()->getProviderOrder($order->id, $provider);
             $dateInvoice = $order->get_date_created();
         } elseif ('shop_order' === $order->order_type) {
-            $order       = OrderQuery::instance()->getOrder($order->id, $provider);
+            $order       = OrderQuery::instance()->getProviderOrder($order->id, $provider);
             $dateInvoice = $order->get_date_completed();
 
             $processingDate = $order->get_meta('_date_processing_set');
@@ -340,7 +340,7 @@ final class CreateXml
 
         // Get parent order if current data is refund
         if ($parent && 'shop_order_refund' === $order->order_type) {
-            $parentOrder = OrderQuery::instance()->getOrder($order->parent_id, $provider);
+            $parentOrder = OrderQuery::instance()->getProviderOrder($order->parent_id, $provider);
 
             // Parent order created
             $dateOrder = $parentOrder->get_date_created();
@@ -961,7 +961,7 @@ final class CreateXml
             $taxStatus = $product->get_tax_status();
 
             // Double check get rates by billing country
-            $order = OrderQuery::instance()->getOrder($item['order_id'], $provider);
+            $order = OrderQuery::instance()->getProviderOrder($item['order_id'], $provider);
             $taxes = $taxProvider->get_rates_for_tax_class($product->get_tax_class());
 
             if (! empty($taxes)) {
@@ -1099,7 +1099,7 @@ final class CreateXml
             $id = $order->id;
         }
 
-        $order = OrderQuery::instance()->getOrder($id, $provider);
+        $order = OrderQuery::instance()->getProviderOrder($id, $provider);
 
         if (! $order) {
             return '';
@@ -1110,7 +1110,7 @@ final class CreateXml
         $prefix  = '';
         $number  = $order->get_meta('order_number_invoice');
         if (is_subclass_of($order, 'WcElectronInvoice\Providers\OrderRefund')) {
-            $orderParent    = OrderQuery::instance()->getOrder($order->get_parent_id(), $provider);
+            $orderParent    = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
             $numerationType = $orderParent->get_billing_choice_type() ?: 'invoice';
             $number         = $order->get_meta("refund_number_invoice-{$order->get_id()}");
             if ('receipt' === $numerationType) {
@@ -1119,7 +1119,7 @@ final class CreateXml
                 $numerationType = 'credit_note';
             }
         } else {
-            $orderParent = OrderQuery::instance()->getOrder($order->get_id(), $provider);
+            $orderParent = OrderQuery::instance()->getProviderOrder($order->get_id(), $provider);
             // Numeration type
             $numerationType = $orderParent->get_billing_choice_type() ?: 'invoice';
             $choiceType     = \WcElectronInvoice\Functions\filterInput($_GET, 'choice_type', FILTER_UNSAFE_RAW);
@@ -1211,7 +1211,7 @@ final class CreateXml
             return '';
         }
 
-        $order = OrderQuery::instance()->getOrder($ordersData[0]->id, $ordersData[0]->provider);
+        $order = OrderQuery::instance()->getProviderOrder($ordersData[0]->id, $ordersData[0]->provider);
 
         $number = $order->get_meta('order_number_invoice');
 
@@ -1282,7 +1282,7 @@ final class CreateXml
         // @todo far diventare provider based
         $provider = 'woocommerce';
 
-        $order = OrderQuery::instance()->getOrder($orderID, $provider);
+        $order = OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
         // Check if refund
         $docTypeCode = "TD01";
@@ -1425,7 +1425,7 @@ final class CreateXml
             } else {
                 $provider = ! empty($order->provider) ? $order->provider : 'woocommerce';
             }
-            $order = OrderQuery::instance()->getOrder($order->parent_id, $provider);
+            $order = OrderQuery::instance()->getProviderOrder($order->parent_id, $provider);
 
             // return parent invoice number
             return $this->invoiceNumber($order);
@@ -1505,7 +1505,7 @@ final class CreateXml
         if ('shop_order_refund' === $order->order_type) {
 
             $provider = ! empty($order->provider) ? $order->provider : 'woocommerce';
-            $orderObj = OrderQuery::instance()->getOrder($order->parent_id, $provider);
+            $orderObj = OrderQuery::instance()->getProviderOrder($order->parent_id, $provider);
 
             $invoiceSent = $orderObj->get_invoice_sent($order->parent_id);
 
@@ -1720,7 +1720,7 @@ final class CreateXml
         $orderTotal    = $ordersData['total'];
 
         $provider = ! empty($ordersData['provider']) ? $ordersData['provider'] : 'woocommerce';
-        $orderObj = OrderQuery::instance()->getOrder($orderID, $provider);
+        $orderObj = OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
         $sentInvoiceCheck = $orderObj->get_invoice_sent($orderID);
 
@@ -1817,7 +1817,7 @@ final class CreateXml
             return $attachments;
         }
 
-        $order = OrderQuery::instance()->getOrder($order->get_id(), $provider);
+        $order = OrderQuery::instance()->getProviderOrder($order->get_id(), $provider);
         // check if all variables properly set
         if (! is_object($order) || ! isset($emailID)) {
             return $attachments;
@@ -1952,7 +1952,7 @@ final class CreateXml
         $provider = ! empty($order->provider) ? $order->provider : 'woocommerce';
 
         if (! is_subclass_of($order, 'WcElectronInvoice\Providers\Order')) {
-            $orderObj = OrderQuery::instance()->getOrder($order->id, $provider);
+            $orderObj = OrderQuery::instance()->getProviderOrder($order->id, $provider);
         } else {
             $orderObj = $order;
         }
@@ -2259,6 +2259,8 @@ final class CreateXml
         /**
          * invoice_body > stamp_data
          */
+        // It is not convenient to move it to the cloud as it is an internal logic of the POP plugin
+        // Moving it to the cloud means sending other data.
         if (true === apply_filters('wc_el_inv-stamp_duty_enable', true, $obj)) {
             $totalsNoTaxProduct = getNoTaxProductItemsTotals($obj->items);
             if ('shop_order' === $obj->order_type &&
@@ -2284,6 +2286,8 @@ final class CreateXml
         /**
          * invoice_body > provident_fund
          */
+        // It is not convenient to move it to the cloud as it is an internal logic of the POP plugin
+        // Moving it to the cloud means sending other data.
         if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
             'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
         ) {
@@ -2676,7 +2680,7 @@ final class CreateXml
                 if ($this->numberFormat(0) !== $this->numberFormat($obj->shipping_total)) {
                     // Check if is refund total shipping
                     $provider            = ! empty($obj->provider) ? $obj->provider : 'woocommerce';
-                    $orderForShipping    = OrderQuery::instance()->getOrder($obj->id, $provider);
+                    $orderForShipping    = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
                     $totalShipping       = floatval($orderForShipping->get_shipping_total());
                     $totalShippingTax    = floatval($orderForShipping->get_shipping_tax());
                     $shippingTotalRefund = false;
@@ -3144,7 +3148,7 @@ final class CreateXml
                     // Shipping tax
                     $taxRates         = array();
                     $shippingTitle    = '';
-                    $orderForShipping = OrderQuery::instance()->getOrder($obj->id, $provider);
+                    $orderForShipping = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
 
                     foreach ($orderForShipping->get_items('shipping') as $itemID => $shipItem) {
                         $shippingData  = $shipItem->get_data();
@@ -3366,7 +3370,7 @@ final class CreateXml
 
                     // Shipping tax
                     $provider         = ! empty($obj->provider) ? $obj->provider : 'woocommerce';
-                    $orderForShipping = OrderQuery::instance()->getOrder($obj->id, $provider);
+                    $orderForShipping = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
 
                     foreach ($orderForShipping->get_items('shipping') as $itemID => $shipItem) {
                         $shippingData  = $shipItem->get_data();
@@ -3479,7 +3483,7 @@ final class CreateXml
                     $totalTax = isset($item['total_tax']) ? $item['total_tax'] : 0;
 
                     $provider         = ! empty($obj->provider) ? $obj->provider : 'woocommerce';
-                    $orderForShipping = OrderQuery::instance()->getOrder($obj->id, $provider);
+                    $orderForShipping = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
 
                     foreach ($orderForShipping->get_items('shipping') as $itemID => $shipItem) {
                         $shippingData  = $shipItem->get_data();
@@ -3572,7 +3576,7 @@ final class CreateXml
 
                 if ($taxClass) {
                     $taxRates = array();
-                    $taxRates = OrderQuery::instance()->getOrder($obj->id,
+                    $taxRates = OrderQuery::instance()->getProviderOrder($obj->id,
                         $obj->provider)->get_tax_provider()->get_rates_for_tax_class($taxClass);
                     foreach ($taxRates as $tax) {
                         $taxRates = $tax;
@@ -3597,7 +3601,7 @@ final class CreateXml
                 }
 
                 if (empty($taxRates)) {
-                    $taxRates = OrderQuery::instance()->getOrder($obj->id,
+                    $taxRates = OrderQuery::instance()->getProviderOrder($obj->id,
                         $obj->provider)->get_tax_provider()->get_base_tax_rates();
                     if (! empty($taxRates)) {
                         $taxRate = reset($taxRates);

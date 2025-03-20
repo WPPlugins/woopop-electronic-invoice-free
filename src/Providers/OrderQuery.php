@@ -8,7 +8,7 @@ class OrderQuery
 {
 
     /**
-     * @var OrdersProvider[]
+     * @var OrdersProviderAbstract[]
      */
     private $ordersProviders = [];
 
@@ -25,14 +25,18 @@ class OrderQuery
      *
      * @return OrderAbstract[]
      */
-    public function getOrders(array $args = array())
+    public function getProvidersOrders(array $args = array())
     {
+	    if ( ! empty( $args['limit'] ) && $args['limit'] == - 1 ) {
+		    $args['limit'] = apply_filters( 'wc_el_inv-list-orders-limit-max', 500 );
+	    }
+		
         /**
          * Enqueue all order providers
          *
          * @hook wc_el_inv-enquque_data_providers
          *
-         * @param OrdersProvider $this
+         * @param OrdersProviderAbstract $this
          *
          * @return void
          */
@@ -43,7 +47,7 @@ class OrderQuery
         foreach ($this->ordersProviders as $provider) {
 
             foreach ($provider->getOrders($args) as $order) {
-                array_push($orders, $order);
+				$orders[] = $order;
             }
         }
 
@@ -53,31 +57,41 @@ class OrderQuery
     /**
      * Get order by id and provider name
      *
-     * @param $order_id
-     * @param $provider_name
+     * @param int $order_id
+     * @param string|OrdersProviderAbstract $provider
      *
      * @return OrderAbstract|null
      */
-    public function getOrder($order_id, $provider_name)
+    public function getProviderOrder($order_id, $provider)
     {
         /**
          * Enqueue all order providers
          *
          * @hook wc_el_inv-enquque_data_providers
          *
-         * @param OrdersProvider $this
+         * @param OrdersProviderAbstract $this
          *
          * @return void
          */
         do_action('wc_el_inv-enqueue_orders_provider', $this);
 
-        foreach ($this->ordersProviders as $provider) {
-            if ($provider->name() === $provider_name) {
-                return $provider->getOrder($order_id);
-            }
-        }
+
+		// TODO: POP 7.0 should support provider name as string (only) and fail if provider is not provided.
+	    if ( empty( $provider ) ) {
+		    $provider = 'woocommerce';
+	    }
+		
+		if( is_string( $provider ) ){
+			$provider = $this->get_provider( $provider );
+		}
+
+	    if ( $provider ) {
+		    return $provider->getOrder( $order_id );
+	    }
 
         // Get provider from orders
+	    // Codice subottimale. Disattivato.
+	    /*
         if(! $provider_name) {
             foreach ($this->ordersProviders as $provider) {
                 $orders = self::getOrders();
@@ -88,6 +102,7 @@ class OrderQuery
                 }
             }
         }
+	    */
 
         return null;
     }
@@ -115,21 +130,28 @@ class OrderQuery
      */
     public function register_provider($provider)
     {
-        if (! in_array($provider->name(), $this->ordersProviders) &&
-            ! in_array($provider, $this->ordersProviders)
-        ) {
-            $this->ordersProviders[] = $provider;
-        }
+	    $this->ordersProviders[ $provider->name() ] = $provider;
     }
 
     /**
      * Return providers list
      *
-     * @return OrdersProvider[]
+     * @return OrdersProviderAbstract[]
      */
     public function get_providers()
     {
         return $this->ordersProviders;
     }
+
+	/**
+	 * Return a single provider
+	 * 
+	 * @param string $provider_name
+	 *
+	 * @return OrdersProviderAbstract|null
+	 */
+	public function get_provider( $provider_name ){
+		return $this->ordersProviders[ $provider_name ] ?? null;
+	}
 
 }

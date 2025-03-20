@@ -78,7 +78,7 @@ final class CreatePdf
             return '';
         }
 
-        $order = OrderQuery::instance()->getOrder($ordersData->id, $ordersData->provider);
+        $order = OrderQuery::instance()->getProviderOrder($ordersData->id, $ordersData->provider);
 
         $number = $order->get_order_number_invoice();
         if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
@@ -158,7 +158,7 @@ final class CreatePdf
             return $attachments;
         }
 
-        $order = OrderQuery::instance()->getOrder($order->get_id(), $provider);
+        $order = OrderQuery::instance()->getProviderOrder($order->get_id(), $provider);
         // check if all variables properly set
         if (! is_object($order) || ! isset($emailID)) {
             return $attachments;

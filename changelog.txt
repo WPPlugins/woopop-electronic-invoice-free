@@ -1,3 +1,12 @@
+= 6.0.5 - 12/03/2025 =
+Fixed: Call to a member function get_sku() on bool
+Fixed: The queried order is useful only when requesting single items
+Fixed: popApi function should always return a string
+Fixed: invoice table limit query to 500 results
+Fixed: optimizations for getOrder and getOrders
+Fixed: ES language
+Dev: two filters "wc_el_inv-list-orders-limit-default" and "wc_el_inv-list-orders-limit-max"
+
 = 6.0.4 - 10/03/2025 =
 Fixed: code work flow for attachment PDF
 Improved: invoice date, added custom meta to set date for processing status

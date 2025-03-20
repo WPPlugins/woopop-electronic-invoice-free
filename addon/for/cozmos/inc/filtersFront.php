@@ -145,7 +145,7 @@ $filters = array(
                         pms_update_payment_meta($payID, 'order_vies_check', false);
                     }
 
-                    $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getOrder($payID, 'cozmoslabspms');
+                    $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($payID, 'cozmoslabspms');
                     $numberInvoice = $order->get_meta('order_number_invoice') ?: null;
                     if ($order instanceof WooPoPCozmosLabsPMS\Providers\Order && ! $numberInvoice) {
                         $numerationType = $order->get_billing_choice_type() ?: 'invoice';

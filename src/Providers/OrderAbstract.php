@@ -28,12 +28,12 @@ abstract class OrderAbstract {
 	protected $payment_method;
 
 	/**
-	 * @var \WcElectronInvoice\Providers\OrdersProvider
+	 * @var \WcElectronInvoice\Providers\OrdersProviderAbstract
 	 */
 	public $provider;
 
 	/**
-	 * @var \WcElectronInvoice\Providers\TaxProvider
+	 * @var \WcElectronInvoice\Providers\TaxProviderAbstract
 	 */
 	protected $tax_provider;
 
