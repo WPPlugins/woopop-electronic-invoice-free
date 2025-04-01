@@ -1,9 +1,9 @@
 === POP – European electronic invoicing for e-commerce (ex-WooPop) ===
 Contributors: popdev, Picaland, mirkolofio
-Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica, fatturazione elettronica
+Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica
 Requires at least: 4.6
 Tested up to: 6.7
-Stable tag: 6.0.5
+Stable tag: 6.1.0
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -84,11 +84,11 @@ Enterprise Plan – For software houses and large companies
 
 = Compatibility =
 POP is compatible with the latest versions of WordPress and WooCommerce:
-* WooCommerce: up to version 9.x.x (HPOS-compatible)
+* WooCommerce: up to version 9.x.x
 * PHP: 5.6 or higher
 * WordPress: 4.6 or higher
 
-We recommend using WordPress 6.x.x and WooCommerce 9.x.x for optimal performance.
+We recommend using WordPress 6.x.x and WooCommerce 7.x.x for optimal performance.
 We understand how frustrating it can be to navigate complex tax regulations, cumbersome tools, and the fear of making costly mistakes. We've been there too. It is precisely from these daily challenges that POP was born: a practical solution to real problems.
 We didn't want just another software. We wanted a simple, immediate, and truly useful solution. A way to automate tax management, reduce time wastage, and make room for the growth of your business, without the burden of bureaucracy.
 POP is born from direct experience. It is designed to be clear, reliable, and perfectly integrated into your daily workflow.
@@ -131,6 +131,12 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.1.0 - 31/03/2025 =
+* Fix: removed the options un used for ES account
+* Improve: configuration panel
+* Add: API v2 introduced
+* Add: clear cached legal files on account change
+
 = 6.0.5 - 12/03/2025 =
 * Fix: Call to a member function get_sku() on bool
 * Fix: The queried order is useful only when requesting single items

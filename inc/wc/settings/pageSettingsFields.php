@@ -35,75 +35,80 @@ if (! defined('ABSPATH')) {
 add_action('wc_el_inv-page_setting_section_invoice', function ($section, $sectionArgs, $fieldsArgs) {
     $page = \WcElectronInvoice\Admin\Settings\OptionPage::init();
 
-    foreach ($fieldsArgs as $arg) {
-        if ($arg['field_id'] === 'add_stamp_duty_options_fields') {
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'add_stamp_duty_paid_customer_options_fields',
-                'field_title'    => esc_html__('Stamp duty charged to the customer', WC_EL_INV_TEXTDOMAIN),
-                'field_callback' => array(
-                    new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
-                        'id'          => 'wc_el_inv-settings-stamp_duty_paid_customer',
-                        'name'        => 'wc_el_inv-settings-stamp_duty_paid_customer',
-                        'label'       => esc_html__('Add virtual stamp (paid by the customer)', WC_EL_INV_TEXTDOMAIN),
-                        'description' => esc_html__('The stamp duty will be added to the cart and paid by the customer',
-                            WC_EL_INV_TEXTDOMAIN),
-                    ), $this, $page),
-                    'field',
-                ),
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-                'field_args'     => array('class' => 'add_stamp_duty_paid_customer'),
-            );
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'hr_doc_stamp_duty_bottom',
-                'field_title'    => '',
-                'field_callback' => function () {
-                    echo '<hr>';
-                },
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-            );
+    if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+        foreach ($fieldsArgs as $arg) {
+            if ($arg['field_id'] === 'add_stamp_duty_options_fields') {
+                $this->fieldsArgs[] = array(
+                    'field_id'       => 'add_stamp_duty_paid_customer_options_fields',
+                    'field_title'    => esc_html__('Stamp duty charged to the customer', WC_EL_INV_TEXTDOMAIN),
+                    'field_callback' => array(
+                        new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
+                            'id'          => 'wc_el_inv-settings-stamp_duty_paid_customer',
+                            'name'        => 'wc_el_inv-settings-stamp_duty_paid_customer',
+                            'label'       => esc_html__('Add virtual stamp (paid by the customer)',
+                                WC_EL_INV_TEXTDOMAIN),
+                            'description' => esc_html__('The stamp duty will be added to the cart and paid by the customer',
+                                WC_EL_INV_TEXTDOMAIN),
+                        ), $this, $page),
+                        'field',
+                    ),
+                    'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                    'field_section'  => 'setting_section_invoice',
+                    'field_args'     => array('class' => 'add_stamp_duty_paid_customer'),
+                );
+                $this->fieldsArgs[] = array(
+                    'field_id'       => 'hr_doc_stamp_duty_bottom',
+                    'field_title'    => '',
+                    'field_callback' => function () {
+                        echo '<hr>';
+                    },
+                    'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                    'field_section'  => 'setting_section_invoice',
+                );
+            }
         }
     }
 
     switch ($section) {
         // Invoice / Documents
         case 'setting_section_invoice':
-            // Rivalsa inps
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'hr_rivalsa_inps',
-                'field_title'    => sprintf('<h4>%s</h4>', esc_html__('INPS compensation', WC_EL_INV_TEXTDOMAIN)),
-                'field_callback' => function () {
-                },
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-            );
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'add_rivalsa_inps_options_fields',
-                'field_title'    => esc_html__('Add the INPS Compensation to the invoices', WC_EL_INV_TEXTDOMAIN),
-                'field_callback' => array(
-                    new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
-                        'id'          => 'wc_el_inv-settings-add_rivalsa_inps',
-                        'name'        => 'wc_el_inv-settings-add_rivalsa_inps',
-                        'label'       => esc_html__('Add INPS Compensation', WC_EL_INV_TEXTDOMAIN),
-                        'description' => sprintf(esc_html__('Add the Rivalsa INPS (%1$s) to all invoices.',
-                            WC_EL_INV_TEXTDOMAIN), apply_filters('wc_el_inv-rivalsa_inps-aliquota-text', '4%')),
-                    ), $this, $page),
-                    'field',
-                ),
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-                'field_args'     => array('class' => 'add_rivalsa_inps'),
-            );
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'hr_doc_rivalsa_inps_bottom',
-                'field_title'    => '',
-                'field_callback' => function () {
-                    echo '<hr>';
-                },
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-            );
+            if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+                // Rivalsa inps
+                $this->fieldsArgs[] = array(
+                    'field_id'       => 'hr_rivalsa_inps',
+                    'field_title'    => sprintf('<h4>%s</h4>', esc_html__('INPS compensation', WC_EL_INV_TEXTDOMAIN)),
+                    'field_callback' => function () {
+                    },
+                    'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                    'field_section'  => 'setting_section_invoice',
+                );
+                $this->fieldsArgs[] = array(
+                    'field_id'       => 'add_rivalsa_inps_options_fields',
+                    'field_title'    => esc_html__('Add the INPS Compensation to the invoices', WC_EL_INV_TEXTDOMAIN),
+                    'field_callback' => array(
+                        new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
+                            'id'          => 'wc_el_inv-settings-add_rivalsa_inps',
+                            'name'        => 'wc_el_inv-settings-add_rivalsa_inps',
+                            'label'       => esc_html__('Add INPS Compensation', WC_EL_INV_TEXTDOMAIN),
+                            'description' => sprintf(esc_html__('Add the Rivalsa INPS (%1$s) to all invoices.',
+                                WC_EL_INV_TEXTDOMAIN), apply_filters('wc_el_inv-rivalsa_inps-aliquota-text', '4%')),
+                        ), $this, $page),
+                        'field',
+                    ),
+                    'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                    'field_section'  => 'setting_section_invoice',
+                    'field_args'     => array('class' => 'add_rivalsa_inps'),
+                );
+                $this->fieldsArgs[] = array(
+                    'field_id'       => 'hr_doc_rivalsa_inps_bottom',
+                    'field_title'    => '',
+                    'field_callback' => function () {
+                        echo '<hr>';
+                    },
+                    'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                    'field_section'  => 'setting_section_invoice',
+                );
+            }
             // Product
             $this->fieldsArgs[] = array(
                 'field_id'       => 'hr_product_desc_meta',
@@ -153,17 +158,6 @@ add_action('wc_el_inv-page_setting_section_invoice', function ($section, $sectio
                 'field_section'  => 'setting_section_invoice',
                 'field_args'     => array('class' => 'invoice_product_meta'),
             );
-            /*
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'hr_product_desc_meta_bottom',
-                'field_title'    => '',
-                'field_callback' => function () {
-                    echo '<hr>';
-                },
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-            );
-            */
             break;
         default:
             $this->sectionArgs  = array();

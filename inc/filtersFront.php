@@ -59,28 +59,6 @@ $filtersFront = array(
                 'callback' => array($resources, 'localizeScript'),
                 'priority' => 30,
             ),
-
-            /**
-             * Add Endpoint @since 1.0.0
-             * - disable front endpoint
-             */
-            /*
-            array(
-                'filter'   => 'wp',
-                'callback' => array($endPointApi, 'setQueryArgs'),
-                'priority' => 10,
-            ),
-            array(
-                'filter'   => 'init',
-                'callback' => array($endPointApi, 'addEndPoint'),
-                'priority' => 10,
-            ),
-            array(
-                'filter'   => 'init',
-                'callback' => array($endPointApi, 'addRewriteEndpoint'),
-                'priority' => 10,
-            ),
-            */
         ),
         'filter' => array(),
     ),

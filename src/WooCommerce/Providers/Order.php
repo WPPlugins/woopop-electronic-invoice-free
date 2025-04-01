@@ -370,6 +370,10 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		return $this->wc_get_order_once( $this->get_id() )->get_date_created();
 	}
 
+    function get_date_modified() {
+        return $this->wc_get_order_once( $this->get_id() )->get_date_modified();
+    }
+
 	function get_nature_rc() {
 		return $this->wc_get_order_once( $this->get_id() )->get_meta( 'nature_rc', true );
 	}

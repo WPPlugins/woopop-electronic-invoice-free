@@ -220,11 +220,11 @@ $filters = array(
                     $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf');
 
                     if ($xml_invoice_file || $xml_credit_note_file) {
-                        if (file_exists(ABSPATH . $xml_invoice_file)) {
+                        if (file_exists(ABSPATH . $xml_invoice_file) && is_file(ABSPATH . $xml_invoice_file)) {
                             unlink(ABSPATH . $xml_invoice_file); // delete file
                             $order->delete_meta('pop_invoice_file_xml'); // delete meta
                         }
-                        if (file_exists(ABSPATH . $xml_credit_note_file)) {
+                        if (file_exists(ABSPATH . $xml_credit_note_file) && is_file(ABSPATH . $xml_credit_note_file)) {
                             unlink(ABSPATH . $xml_credit_note_file); // delete file
                             $order->delete_meta('pop_credit_note_file_xml'); // delete meta
                         }
@@ -232,11 +232,11 @@ $filters = array(
                     }
 
                     if ($xml_invoice_file_stylized || $xml_credit_note_file_stylized) {
-                        if (file_exists(ABSPATH . $xml_invoice_file_stylized)) {
+                        if (file_exists(ABSPATH . $xml_invoice_file_stylized) && is_file(ABSPATH . $xml_invoice_file_stylized)) {
                             unlink(ABSPATH . $xml_invoice_file_stylized); // delete file
                             $order->delete_meta('pop_invoice_file_xml_stylized'); // delete meta
                         }
-                        if (file_exists(ABSPATH . $xml_credit_note_file_stylized)) {
+                        if (file_exists(ABSPATH . $xml_credit_note_file_stylized) && is_file(ABSPATH . $xml_credit_note_file_stylized)) {
                             unlink(ABSPATH . $xml_credit_note_file_stylized); // delete file
                             $order->delete_meta('pop_credit_note_file_xml_stylized'); // delete meta
                         }
@@ -244,11 +244,11 @@ $filters = array(
                     }
 
                     if ($pdf_invoice_file || $pdf_credit_note_file) {
-                        if ($pdf_invoice_file && file_exists(ABSPATH . $pdf_invoice_file)) {
+                        if ($pdf_invoice_file && file_exists(ABSPATH . $pdf_invoice_file) && is_file(ABSPATH . $pdf_invoice_file)) {
                             unlink(ABSPATH . $pdf_invoice_file); // delete file
                             $order->delete_meta('pop_invoice_file_pdf'); // delete meta
                         }
-                        if ($pdf_credit_note_file && file_exists(ABSPATH . $pdf_credit_note_file)) {
+                        if ($pdf_credit_note_file && file_exists(ABSPATH . $pdf_credit_note_file) && is_file(ABSPATH . $pdf_credit_note_file)) {
                             unlink(ABSPATH . $pdf_credit_note_file); // delete file
                             $order->delete_meta('pop_credit_note_file_pdf'); // delete meta
                         }

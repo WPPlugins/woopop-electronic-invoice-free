@@ -57,14 +57,14 @@ final class Connection
                 // User and license stored
                 if ($uidOption) {
                     if(OptionPage::getK()) {
-                        add_action('wc_el_inv-plugin_header_license_info', function () {
+                        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
+                        add_action('wc_el_inv-plugin_header_license_info', function () use ($level) {
                             ?>
                             <div class="license_status_info valid">
                                 <span class="dashicons dashicons-yes"></span>
-                                <?php esc_html_e(
-                                    'Connected',
-                                    WC_EL_INV_TEXTDOMAIN
-                                ); ?>
+                                <a href="https://popapi.io/mio-account/pop-account/">
+                                    <?php echo sprintf(esc_html__('%s Plan', WC_EL_INV_TEXTDOMAIN), ucfirst($level)); ?>
+                                </a>
                             </div>
                             <?php
                         });

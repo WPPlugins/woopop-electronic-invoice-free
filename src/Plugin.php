@@ -68,17 +68,23 @@ final class Plugin
         /**
          * Filter to adjust the el-inv locale to use for translations.
          */
-        $locale = apply_filters('plugin_locale', $locale, 'el-inv');
+        $locale = apply_filters('plugin_locale', $locale, WC_EL_INV_TEXTDOMAIN);
 
-        unload_textdomain('el-inv', true);
+        unload_textdomain(WC_EL_INV_TEXTDOMAIN, true);
 
-        $moFile = WC_EL_INV_PLUGIN_DIR . 'languages/el-inv-' . $locale . '.mo';
+        // Percorso nel WP_LANG_DIR per le traduzioni personalizzate
+        $moFile = WP_LANG_DIR . '/plugins/woopop-electronic-invoice-free-' . $locale . '.mo';
 
         if (file_exists($moFile)) {
-            load_textdomain('el-inv', $moFile);
+            load_textdomain(WC_EL_INV_TEXTDOMAIN, $moFile);
+        } else {
+            $moFile = WC_EL_INV_DIR . 'languages/' . WC_EL_INV_TEXTDOMAIN . '-' . $locale . '.mo';
+            if (file_exists($moFile)) {
+                load_textdomain(WC_EL_INV_TEXTDOMAIN, $moFile);
+            }
         }
 
-        load_plugin_textdomain('el-inv', false, '/' . WC_EL_INV_PLUGIN_DIR . '/languages/');
+        load_plugin_textdomain(WC_EL_INV_TEXTDOMAIN, false, WC_EL_INV_PLUGIN_DIR . '/languages/');
     }
 
     /**
@@ -90,11 +96,40 @@ final class Plugin
      */
     public static function allowedAddon($reset = false)
     {
+        $module = get_option('pop_plugin_module_data', []);
+
+        // Fetch and store user level
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
+
         $lastCheck = get_option('pop_plugin_last_check', 0);
         $oneMonths = strtotime('+1 months', $lastCheck);
 
+        // Update allowed addons
+        /**
+         * $items = [
+         *    [
+         *     'code'   => 'WP-POP-CZM-PMS',
+         *     'status' => 'active',
+         *    ],
+         * ];
+         */
+        // Free addon data
+        if ((count($module) === 1 || empty($module)) &&
+            \WcElectronInvoice\Wizard::isUserLevelGte($level, 'free')
+        ) {
+            return $module;
+        }
+
+        // Reset/Update addon module data if the modules do not match the user level
+        if((count($module) === 1 || empty($module)) &&
+           (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro') ||
+            \WcElectronInvoice\Wizard::isUserLevelGte($level, 'enterprise'))
+        ) {
+            $reset = true;
+        }
+
         if (! $reset && $oneMonths > time()) {
-            return get_option('pop_plugin_module_data', []);
+            return $module;
         }
 
         // Reset data
@@ -103,7 +138,6 @@ final class Plugin
             update_option('pop_plugin_last_check', time());
         }
 
-        $module = get_option('pop_plugin_module_data', array());
         if (is_array($module) && ! empty($module)) {
             return $module;
         }
@@ -135,6 +169,8 @@ final class Plugin
             $body = wp_remote_retrieve_body($response);
             $data = json_decode($body, true);
             if (! empty($data)) {
+                // Update level
+                \WcElectronInvoice\Wizard::popGetUserLevel(true);
                 foreach ($data as $key => $value) {
                     if ('items' === $key && ! empty($value)) {
                         $items = $value;

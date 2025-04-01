@@ -633,6 +633,9 @@ class XmlOrderListTable extends \WP_List_Table
             return '';
         }
 
+        // Shop order number
+        $number = $item['invoice_number'] ?? '';
+
         // Numeration type
         $numerationType = $order->get_billing_choice_type() ?: 'invoice';
 
@@ -681,7 +684,7 @@ class XmlOrderListTable extends \WP_List_Table
         if ($formattedNumber) {
             $number = apply_filters('wc_el_inv-normalize_formatted_number', $formattedNumber, $order);
             // Update formatted if number invoice is numeric value
-            if (is_numeric($number) && ($prefix || $number)) {
+            if (is_numeric($number) && ($prefix || $suffix)) {
                 $number = "{$prefix}{$number}{$suffix}";
                 $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
                 $order->save();
@@ -689,8 +692,6 @@ class XmlOrderListTable extends \WP_List_Table
 
             return $number;
         } else {
-            $number = $item['invoice_number'] ?? '';
-
             // Invoice number
             $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
 
@@ -837,17 +838,12 @@ class XmlOrderListTable extends \WP_List_Table
      *
      * @return string
      */
-    private function sentInvoice($item)
+    private function sentInvoice($item): string
     {
-        if (! isset($item['invoice_sent'])) {
-            return '';
-        }
-
-        switch ($item['invoice_sent']) {
+        $invoiceSent = $item['invoice_sent'] ?? null;
+        switch ($invoiceSent) {
             case 'sent':
                 return '<i class="mark-yes dashicons dashicons-yes"></i>';
-            case 'no_sent':
-                return '<i class="mark-warning dashicons dashicons-warning"></i>';
             default:
                 return '<i class="mark-warning dashicons dashicons-warning"></i>';
         }
@@ -1551,7 +1547,6 @@ class XmlOrderListTable extends \WP_List_Table
                 if (! empty($provider) && 'all' !== $provider && $provider !== $order->get_provider()) {
                     unset($orders[$index]);
                 }
-                $data      = $order->get_data();
                 $checkSent = $order->get_invoice_sent() === 'sent' ? true : false;
                 // Remove receipt if filter meta choice_type is't receipt
                 // Get meta order choice type
@@ -1624,10 +1619,10 @@ class XmlOrderListTable extends \WP_List_Table
                 }
 
                 // Force date completed for filter invoice
-                if (null === $data['date_completed']) {
+                if (null === $order->get_date_completed()) {
                     $timeZone = new TimeZone();
                     $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-                    $date     = new \DateTime($data['date_modified']);
+                    $date     = new \DateTime($order->get_date_modified());
                     $date->setTimezone($timeZone);
 
                     // Save date completed

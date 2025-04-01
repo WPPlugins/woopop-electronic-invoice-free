@@ -401,9 +401,11 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
 		switch ( $type ) {
 			case 'line_item':
+                // tax not include
+                $unitPrice = $this->get_total() - $this->get_total_tax();
 				// get subscription id
 				$subscription                        = new \PMS_Subscription_Plan( $this->order->subscription_id );
-				$subscription->price                 = $this->get_total();
+				$subscription->price                 = $unitPrice;
 				$subscription->total_tax             = $this->get_total_tax();
 				$subscription->qty_refunded_for_item = 0;
 				$subscription->order_id              = $this->get_id();

@@ -1964,8 +1964,6 @@ function createInvoice()
                     $refund instanceof $wcOrderRefundClass
                 ) {
                     $paid             = true;
-                    $dateRefund       = $order->get_data();
-                    $dateRefund       = $dateRefund['date_created'];
                     $orderPaymentDate = $refund->get_date_created()->date('Y-m-d');
                 }
             }

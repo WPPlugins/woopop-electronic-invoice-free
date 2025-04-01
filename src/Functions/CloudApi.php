@@ -98,106 +98,9 @@ function popApi($url, array $args = array(), array $params = array(), string $re
         exit;
     }
 
-    // Get the base directory of uploads
-    $upload_dir = wp_upload_dir();
-    $year       = date('Y');
-    $month      = date('m');
-
     $fileName = $params['data']['filename'];
     $objID    = $params['data']['id'];
     $provider = $params['data']['order_provider'];
-
-    // Get order obj
-    $order = OrderQuery::instance()->getProviderOrder($objID, $provider);
-    $type  = $order->get_type();
-    if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
-        $order = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
-    }
-
-    // Save directory for XML and PDF
-    $xml_dir = trailingslashit($upload_dir['basedir']) . "pop-xml/{$year}/{$month}/";
-    $pdf_dir = trailingslashit($upload_dir['basedir']) . "pop-pdf/{$year}/{$month}/";
-
-    // File paths based on the requested name
-    $wp_content_path  = trailingslashit(WP_CONTENT_DIR);
-    $relative_xml_dir = str_replace($wp_content_path, 'wp-content/', $xml_dir);
-    $relative_pdf_dir = str_replace($wp_content_path, 'wp-content/', $pdf_dir);
-
-    $xml_file_path = $relative_xml_dir . $fileName . '.xml';
-    if ('xml' === $return && true === boolval($params['data']['view'])) {
-        $xml_file_path = $relative_xml_dir . $fileName . '_stylized.xml';
-    }
-    $pdf_file_path = $relative_pdf_dir . $fileName . '.pdf';
-
-    $xml_invoice_file              = $order->get_meta('pop_invoice_file_xml') ?: null;
-    $xml_credit_note_file          = $order->get_meta('pop_credit_note_file_xml') ?: null;
-    $xml_invoice_file_stylized     = $order->get_meta('pop_invoice_file_xml_stylized') ?: null;
-    $xml_credit_note_file_stylized = $order->get_meta('pop_credit_note_file_xml_stylized') ?: null;
-    $pdf_invoice_file              = $order->get_meta('pop_invoice_file_pdf') ?: null;
-    $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf') ?: null;
-
-    // If the XML or PDF file already exists, use its content or URL
-    if ('xml' === $return &&
-        (file_exists(ABSPATH . $xml_invoice_file) ||
-         file_exists(ABSPATH . $xml_credit_note_file) ||
-         file_exists(ABSPATH . $xml_invoice_file_stylized) ||
-         file_exists(ABSPATH . $xml_credit_note_file_stylized)
-        )
-    ) {
-        $xml_path = null;
-
-        if (false === boolval($params['data']['view']) && 'shop_order_refund' === $type) {
-            $xml_path = $xml_credit_note_file;
-        } elseif (false === boolval($params['data']['view']) && 'shop_order' === $type) {
-            $xml_path = $xml_invoice_file;
-        }
-        if (true === boolval($params['data']['view']) && 'shop_order_refund' === $type) {
-            $xml_path = $xml_credit_note_file_stylized;
-        } elseif (true === boolval($params['data']['view']) && 'shop_order' === $type) {
-            $xml_path = $xml_invoice_file_stylized;
-        }
-
-        if ($xml_path) {
-            // single Download file
-            if (isset($params['data']['save']) && true === boolval($params['data']['save']) && false === boolval($params['data']['save_bulk'])) {
-                $full_path = ABSPATH . $xml_path;
-                if (file_exists($full_path)) {
-                    header('Content-Type: application/octet-stream');
-                    header('Content-Disposition: attachment; filename="' . basename($full_path) . '"');
-                    header('Content-Length: ' . filesize($full_path));
-                    readfile($full_path);
-                    exit;
-                }
-            } elseif(false === boolval($params['data']['save_bulk'])) {
-                // Single file redirect for view
-                $file_url = esc_url(home_url("/{$xml_path}"));
-                wp_redirect($file_url);
-                exit;
-            } else {
-                // Return local file string
-                return file_get_contents(ABSPATH . $xml_path);
-            }
-        }
-    } elseif ('pdf' === $return && (file_exists(ABSPATH . $pdf_invoice_file) || file_exists(ABSPATH . $pdf_credit_note_file))) {
-        if ('shop_order_refund' === $type) {
-            $pdf_path = $pdf_credit_note_file;
-        } else {
-            $pdf_path = $pdf_invoice_file;
-        }
-        if ($pdf_path) {
-            $file_url = esc_url(home_url("/{$pdf_path}"));
-            wp_redirect($file_url);
-            exit;
-        }
-    }
-
-    // Creating directories if they do not exist
-    if (! file_exists($xml_dir)) {
-        wp_mkdir_p($xml_dir);
-    }
-    if (! file_exists($pdf_dir)) {
-        wp_mkdir_p($pdf_dir);
-    }
 
     /**
      * Filter args before api request
@@ -289,7 +192,44 @@ function popApi($url, array $args = array(), array $params = array(), string $re
             $result = json_decode($body);
         }
 
-        // Store file
+        /**
+         * Store file
+         */
+        // Get the base directory of uploads
+        $upload_dir = wp_upload_dir();
+        $year       = date('Y');
+        $month      = date('m');
+
+        // Get order obj
+        $order = OrderQuery::instance()->getProviderOrder($objID, $provider);
+        $type  = $order->get_type();
+        if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+            $order = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
+        }
+
+        // Save directory for XML and PDF
+        $xml_dir = trailingslashit($upload_dir['basedir']) . "pop-xml/{$year}/{$month}/";
+        $pdf_dir = trailingslashit($upload_dir['basedir']) . "pop-pdf/{$year}/{$month}/";
+
+        // File paths based on the requested name
+        $wp_content_path  = trailingslashit(WP_CONTENT_DIR);
+        $relative_xml_dir = str_replace($wp_content_path, 'wp-content/', $xml_dir);
+        $relative_pdf_dir = str_replace($wp_content_path, 'wp-content/', $pdf_dir);
+
+        $xml_file_path = $relative_xml_dir . $fileName . '.xml';
+        if ('xml' === $return && true === boolval($params['data']['view'])) {
+            $xml_file_path = $relative_xml_dir . $fileName . '_stylized.xml';
+        }
+        $pdf_file_path = $relative_pdf_dir . $fileName . '.pdf';
+
+        // Creating directories if they do not exist
+        if (! file_exists($xml_dir)) {
+            wp_mkdir_p($xml_dir);
+        }
+        if (! file_exists($pdf_dir)) {
+            wp_mkdir_p($pdf_dir);
+        }
+
         if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order') ||
             is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
         ) {
@@ -388,3 +328,31 @@ function popSaveFileSafely($content, $filename, $target_dir)
     }
 }
 
+/**
+ * popDeleteSavedFiles
+ *
+ * @return void
+ */
+function popDeleteSavedFiles()
+{
+    if (! function_exists('WP_Filesystem')) {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+    }
+
+    WP_Filesystem();
+    global $wp_filesystem;
+
+    $upload_dir = wp_upload_dir();
+
+    $dirs = [
+        trailingslashit($upload_dir['basedir']) . 'pop-xml/',
+        trailingslashit($upload_dir['basedir']) . 'pop-pdf/',
+        trailingslashit($upload_dir['basedir']) . 'pop-csv/',
+    ];
+
+    foreach ($dirs as $dir) {
+        if ($wp_filesystem->is_dir($dir)) {
+            $wp_filesystem->rmdir($dir, true); // Recursive delete
+        }
+    }
+}

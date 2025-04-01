@@ -38,7 +38,7 @@ if ( ! \WcElectronInvoice\Functions\isWooCommerceActive() ) {
 $wcTabs['provider-integration'] = array(
 	'header'     => array(
 		'<i class="dashicons dashicons-admin-plugins"></i>',
-		esc_html__( 'Provider Integration', WC_EL_INV_TEXTDOMAIN ),
+		esc_html__( 'Checkout', WC_EL_INV_TEXTDOMAIN ),
 	),
 	'section_id' => 'setting_section_provider-integration',
 	'submit'     => true

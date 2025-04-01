@@ -860,21 +860,17 @@
         }
 
         /**
-         * wcIntegrationNav
+         * advancedNav
          */
-        function wcIntegrationNav()
+        function advancedNav()
         {
-            var navLinks = document.querySelectorAll('#wc_output_fields_nav ul li a');
-            var GeneralInvoice = document.querySelector('#wc_output_fields .GeneralInvoiceData_output_fields');
+            var navLinks = document.querySelectorAll('.section_advanced_navs #wc_output_fields_nav ul li a');
 
             if (navLinks) {
-                if (GeneralInvoice) {
-                    if ('' === GeneralInvoice.innerHTML.trim()) {
-                        activeSection('checkout')
-                    }
-                }
-                if (window.location.hash === '#checkout') {
-                    activeSection('checkout')
+                if (window.location.hash === '#reverse-charge' || !window.location.hash) {
+                    activeSection('reverse-charge')
+                } else if(window.location.hash === '#import-export') {
+                    activeSection('import-export')
                 }
 
                 navLinks.forEach(function (navLink) {
@@ -900,30 +896,31 @@
                     }
                 });
 
-                var GeneralInvoice = document.querySelector('#wc_output_fields .GeneralInvoiceData_output_fields');
-                var ReverseCharge = document.querySelector('#wc_output_fields .ReverseChargeData_output_fields');
-                var FieldsManagement = document.querySelector('#wc_output_fields + table.form-table');
-
-                if ('invoice' === section) {
-                    GeneralInvoice.style.display = 'block';
-                    if (ReverseCharge) {
-                        ReverseCharge.style.display = 'none';
-                    }
-                    FieldsManagement.style.display = 'none';
-                }
+                var Import = document.querySelector('.wc_el_inv-form .form-table tr.import_collections');
+                var Export = document.querySelector('.wc_el_inv-form .form-table tr.export_collections');
+                var ReverseCharge = document.querySelector('.wc_el_inv-form .form-table tr.reverse_charge');
                 if ('reverse-charge' === section) {
-                    GeneralInvoice.style.display = 'none';
-                    if (ReverseCharge) {
-                        ReverseCharge.style.display = 'block';
+                    if (Export) {
+                        Export.style.display = 'none';
                     }
-                    FieldsManagement.style.display = 'none';
+                    if (Import) {
+                        Import.style.display = 'none';
+                    }
+                    if (ReverseCharge) {
+                        ReverseCharge.style.display = 'table-row';
+                    }
                 }
-                if ('checkout' === section) {
-                    GeneralInvoice.style.display = 'none';
+
+                if ('import-export' === section) {
+                    if (Export) {
+                        Export.style.display = 'table-row';
+                    }
+                    if (Import) {
+                        Import.style.display = 'table-row';
+                    }
                     if (ReverseCharge) {
                         ReverseCharge.style.display = 'none';
                     }
-                    FieldsManagement.style.display = 'block';
                 }
             }
         }
@@ -1031,7 +1028,7 @@
             }
         }
 
-        document.addEventListener('scroll', function() {
+        document.addEventListener('scroll', function () {
             const header = document.querySelector('.wc_el_inv__header');
             if (header) {
                 if (window.scrollY > 20) {
@@ -1055,25 +1052,6 @@
             if (contentInvT) {
                 var titleInvT = $(contentInvT).prev();
                 titleInvT.addClass('store_invoice_transmitter_title');
-            }
-
-            // Invoice info UE and extra UE options
-            var contentOptions = $('#reverse_charge_invoice-description');
-            if (contentOptions) {
-                var title = $(contentOptions).prev();
-                title.addClass('reverse_charge_invoice_title');
-            }
-
-            // Invoice info UE and extra UE
-            var content = $('#reverse_charge_invoice_info-description');
-            if (content) {
-                var trigger = $(content).prev();
-                trigger.addClass('reverse_charge_info_trigger');
-                trigger.append('<span class="dashicons dashicons-arrow-right-alt2"></span>')
-                $(trigger).on('click', function (evt) {
-                    content.slideToggle('slow');
-                    trigger.toggleClass('open');
-                });
             }
 
             // Hide the info by clicking on the edit link
@@ -1120,7 +1098,7 @@
             choiceType();
             endPointActions();
             reverseChargeEdit();
-            wcIntegrationNav();
+            advancedNav();
             disabledFieldsForFic();
             rcNatureSelect();
 

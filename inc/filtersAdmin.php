@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -25,12 +24,14 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-if ( ! defined( 'ABSPATH' ) ) {
-	exit; // Exit if accessed directly.
+use function WcElectronInvoice\Functions\popDeleteSavedFiles;
+
+if (! defined('ABSPATH')) {
+    exit; // Exit if accessed directly.
 }
 
 // include filtersAdmin.php for WooCommerce
-include_once \WcElectronInvoice\Plugin::getPluginDirPath( '/inc/wc/filtersAdmin.php' );
+include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/filtersAdmin.php');
 
 //$endPointApi   = new \WcElectronInvoice\EndPoint\Endpoints();
 $billingFields = include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/billingFields.php');
@@ -63,50 +64,6 @@ $filtersAdmin = array(
             ),
 
             /**
-             * Pro connect
-             */
-            array(
-                'filter'   => 'admin_init',
-                'callback' => function () {
-                    //$licenseKey    = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
-                    //$proConnection = get_option('pop_account_pro_connect_user_id', false);
-                    //\WcElectronInvoice\Wizard::proConnect($uidOption, $proConnection, $licenseKey);
-                    \WcElectronInvoice\Wizard::popGetUserLevel();
-                },
-                'priority' => 10,
-            ),
-
-            /**
-             * Wizard Init
-             */
-            array(
-                'filter'   => 'admin_init',
-                'callback' => function () {
-                    $wizard = new \WcElectronInvoice\Wizard();
-                    $wizard->load();
-                },
-                'priority' => 10,
-            ),
-
-            /**
-             * Disconnect Init
-             */
-            array(
-                'filter'   => 'admin_init',
-                'callback' => function () {
-                    $page = \WcElectronInvoice\Functions\filterInput($_GET, 'page');
-                    $tab = \WcElectronInvoice\Functions\filterInput($_GET, 'tab');
-                    $disconnect = \WcElectronInvoice\Functions\filterInput($_GET, 'disconnect');
-                    if('true' === $disconnect && 'wc_el_inv-options-page' === $page && 'general' === $tab) {
-                        delete_option('pop_account_user_id');
-                        wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=general'));
-                        die();
-                    }
-                },
-                'priority' => 10,
-            ),
-
-            /**
              * Disable console log
              */
             array(
@@ -116,15 +73,6 @@ $filtersAdmin = array(
                 },
                 'priority'      => 10,
                 'accepted_args' => 2,
-            ),
-
-            /**
-             * Init Connection check @since 1.1.0
-             */
-            array(
-                'filter'   => 'admin_init',
-                'callback' => array(new \WcElectronInvoice\Connection(), 'check'),
-                'priority' => 30,
             ),
 
             /**
@@ -191,7 +139,7 @@ $filtersAdmin = array(
                      * No cache
                      */
                     header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
-                    header('Cache-Control: post-check=0, pre-check=0',false);
+                    header('Cache-Control: post-check=0, pre-check=0', false);
                     header('Pragma: no-cache');
 
                     /**
@@ -227,19 +175,99 @@ $filtersAdmin = array(
                 'callback' => array(new \WcElectronInvoice\Xml\BuildXml(), 'send'),
                 'priority' => 10,
             ),
-        ),
-        'filter' => array(
+
             /**
-             * Add Query Vars @since 1.0.0
+             * Wizard Init
              */
-            /*
             array(
-                'filter'   => 'query_vars',
-                'callback' => array($endPointApi, 'addQueryVars'),
+                'filter'   => 'admin_init',
+                'callback' => function () {
+                    $wizard = new \WcElectronInvoice\Wizard();
+                    $wizard->load();
+                },
                 'priority' => 10,
             ),
-            */
 
+            /**
+             * Disconnect Init
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => function () {
+                    $page       = \WcElectronInvoice\Functions\filterInput($_GET, 'page');
+                    $tab        = \WcElectronInvoice\Functions\filterInput($_GET, 'tab');
+                    $disconnect = \WcElectronInvoice\Functions\filterInput($_GET, 'disconnect');
+                    if ('true' === $disconnect && 'wc_el_inv-options-page' === $page && 'general' === $tab) {
+                        // Save current pop user_id
+                        update_option('pop_account_cached_user_id', get_option('pop_account_user_id'));
+                        // Delete
+                        delete_option('pop_account_user_id');
+                        delete_option('pop_user_level');
+                        delete_option('pop_user_level_expiration');
+                        delete_option('pop_plugin_module_data');
+                        delete_option('pop_plugin_last_check');
+                        wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=general'));
+                        die();
+                    }
+                },
+                'priority' => 10,
+            ),
+
+            /**
+             * Update user level and Allowed addon
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => function () {
+                    $page        = \WcElectronInvoice\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
+                    $tab         = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
+                    $forseUpdate = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update',
+                        FILTER_VALIDATE_INT);
+                    if (1 === $forseUpdate) {
+                        delete_option('pop_user_level');
+                    }
+                    if (('general' === $tab && 'wc_el_inv-options-page' === $page)) {
+                        $cachedLevel = get_option('pop_user_level');
+                        // Update user level and allowed addon data
+                        $newLevel = \WcElectronInvoice\Wizard::popGetUserLevel(true);
+                        if ($newLevel !== $cachedLevel) {
+                            \WcElectronInvoice\Plugin::allowedAddon(true);
+                        }
+                    }
+                },
+                'priority' => 20,
+            ),
+
+            /**
+             * Delete cached files
+             */
+            array(
+                'filter'   => 'wc_el_inv-delete_cached_legal_file',
+                'callback' => function () {
+                    $cached_user_id = (int)get_option('pop_account_cached_user_id', false);
+                    $user_id        = (int)get_option('pop_account_user_id', false);
+                    if (
+                        $user_id > 0 &&
+                        $cached_user_id > 0 &&
+                        $cached_user_id !== $user_id
+                    ) {
+                        popDeleteSavedFiles();
+                        delete_option('pop_account_cached_user_id');
+                    }
+                },
+                'priority' => 0,
+            ),
+
+            /**
+             * Init Connection check @since 1.1.0
+             */
+            array(
+                'filter'   => 'admin_init',
+                'callback' => array(new \WcElectronInvoice\Connection(), 'check'),
+                'priority' => 30,
+            ),
+        ),
+        'filter' => array(
             array(
                 'filter'   => 'wc_el_inv-xml_data_filter',
                 'callback' => 'WcElectronInvoice\\Pdf\\CreatePdf::create',

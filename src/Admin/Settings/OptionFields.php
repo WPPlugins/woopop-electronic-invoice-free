@@ -32,7 +32,6 @@ if (! defined('ABSPATH')) {
 }
 
 use WcElectronInvoice\Plugin;
-use function WcElectronInvoice\Functions\checkOptions;
 
 /**
  * Class OptionFields
@@ -129,32 +128,13 @@ abstract class OptionFields
      */
     public function fieldsVatRules()
     {
-        $required    = esc_html__('required', WC_EL_INV_TEXTDOMAIN);
-        $output = '<table class="wc_el_inv-vat-rules wp-list-table widefat fixed striped">';
-        $output .= '<thead>';
-        $output .= '<tr>';
-        $output .= '<td width="18%"><strong>' . esc_html__('Customer Country', WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td width="64%"><strong>' . esc_html__('The user selects: Company or Freelance',
-                WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td width="18%"><strong>' . esc_html__('The user selects: Private',
-                WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<tr>';
-        $output .= '</thead>';
-        $output .= '<tbody>';
-        $output .= '<tr>';
-        $output .= '<td><strong>' . esc_html__('IT', WC_EL_INV_TEXTDOMAIN) . '</strong></td>';
-        $output .= '<td>' . sprintf(__('VAT number or Tax Code and E-mail (PEC) or the Unique Code: %1$s',
-                WC_EL_INV_TEXTDOMAIN),
-                "<strong class='req'>{$required}</strong>"
-            ) . '</td>';
-        $output .= '<td>' . sprintf("<strong class='req'>%s %s</strong>", $required,
-                esc_html__('(Tax Code)', WC_EL_INV_TEXTDOMAIN)) . '</td>';
-        $output .= '</tr>';
-        $output .= '</tbody>';
-        $output .= '</table>';
-
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo $output;
+        if('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span><b>%s</b> %s</p><ol><li>%s</li><li>%s</li></ol></div>',
+                esc_html__('Note:'),
+                esc_html__('Per i clienti con residenza in Italia (IT), i seguenti campi sono sempre obbligatori:'),
+                esc_html__('Azienda o Persona Fisica titolare di Partita IVA → Partita IVA, Codice Fiscale, PEC, Codice Destinatario.'),
+                esc_html__('Privato → Codice Fiscale.'));
+        }
     }
 
     /**

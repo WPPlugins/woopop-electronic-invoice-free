@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WcElectronInvoice\Xml
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -51,6 +50,7 @@ use function WcElectronInvoice\Functions\isWooCommerceActive;
 use function WcElectronInvoice\Functions\isXml;
 use function WcElectronInvoice\Functions\multiCurrencyConversion;
 use function WcElectronInvoice\Functions\popApi;
+use function WcElectronInvoice\Functions\returnLocalFile;
 use function WcElectronInvoice\Functions\setFormattedInvoiceNumber;
 
 /**
@@ -1267,7 +1267,7 @@ final class CreateXml
     public static function createXMLOnOrderCompleted($orderID, $from = null, $to = null)
     {
         $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-	    if (!\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
+        if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             return;
         }
 
@@ -1549,7 +1549,7 @@ final class CreateXml
                 @chmod($tempXmlDir, 0755);
                 if (! is_writable($tempXmlDir)) {
                     wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
-                        WC_EL_INV_TEXTDOMAIN));
+                            WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempXmlDir);
                 }
             }
         }
@@ -1601,7 +1601,7 @@ final class CreateXml
                     if ('invoice' === $fileInfo['filename']) {
                         continue;
                     }
-                    if (file_exists($file)) {
+                    if (file_exists($file) && is_file($file)) {
                         unlink($file);
                     }
                 }
@@ -1635,7 +1635,7 @@ final class CreateXml
         if (('true' === $saveBulk || 'true' === $remove) && ! empty($tempZip)) {
             if (! empty($tempZip)) {
                 foreach ($tempZip as $file) {
-                    if (file_exists($file)) {
+                    if (file_exists($file) && is_file($file)) {
                         $info = pathinfo($file);
                         if ('index' === $info['filename'] && 'php' === $info['extension']) {
                             continue;
@@ -2022,7 +2022,21 @@ final class CreateXml
      */
     public function createFromCloud($ordersData, $returnFile = 'xml')
     {
+        $paramArgs = \WcElectronInvoice\Functions\filterInput($_GET, 'param_args', FILTER_UNSAFE_RAW);
         $obj = (object)$ordersData[0];
+
+        if(! $paramArgs) {
+            // Return local file if exist
+            returnLocalFile(
+                [
+                    'id'             => $obj->id,
+                    'order_provider' => $obj->order_provider,
+                    'view'           => $obj->view ?? false,
+                    'save'           => $obj->save ?? false,
+                    'save_bulk'      => $obj->save_bulk ?? false,
+                ], $returnFile);
+        }
+
         // If receipt invoice_type is private
         if ('receipt' === $obj->choice_type) {
             $obj->invoice_type = 'private';
@@ -2091,7 +2105,7 @@ final class CreateXml
         }
 
         $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-        if ('credit_note' === $docType && !\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
+        if ('credit_note' === $docType && ! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             wp_die(esc_html__('Error: The free plan does not allow credit note creation.', WC_EL_INV_TEXTDOMAIN));
         }
 
@@ -2110,8 +2124,13 @@ final class CreateXml
             'filename'               => $obj->filename, // File name
             'type'                   => $docType, // Invoice od Credit note
             'version'                => $this->version($ordersData),
+            'sdi_type'               => $obj->sdi_type,
             'customer_type'          => $obj->invoice_type,
             'file_type'              => $obj->choice_type,
+            'nature'                 => apply_filters('wc_el_inv-nature', $nature),
+            'ref_normative'          => apply_filters('wc_el_inv-ref_normative', $refNorm),
+            'vies'                   => $vies,
+            'vat_kind'               => apply_filters('wc_el_inv-vat_kind', null),
             // DatiTrasmissione
             'transmitter_data'       => array(
                 'transmitter_id'      => array(
@@ -2184,21 +2203,11 @@ final class CreateXml
                     'currency'       => apply_filters('wc_el_inv-xml_currency', 'EUR', $obj->currency),
                     'date'           => $this->dateInvoice($obj),
                     'invoice_number' => $this->invoiceNumber($obj),
-                    'invoice_prefix' => $prefix,
+                    'invoice_prefix' => apply_filters("wc_el_inv-prefix_invoice", $prefix, $obj),
                     'invoice_suffix' => $suffix,
                 ),
-                // #2.1.1.6
-                'stamp_data'            => array(
-                    //'virtual' => '',
-                    //'amount'  => '',
-                ),
                 // #2.1.1.7
-                'provident_fund'        => array(
-                    //'type'                     => '',
-                    //'rate'                     => '',
-                    //'amount_contribution_fund' => '',
-                    //'taxable_amount'           => '',
-                    //'taxable_amount_rate'      => '',
+                'provident_fund'        => array(//'amount_contribution_fund' => '',
                 ),
                 // #2.1.1.9
                 'total_document_amount' => $this->numberFormat(
@@ -2218,8 +2227,6 @@ final class CreateXml
             ),
             // DettaglioLinee
             'order_items'            => array(),
-            // DatiRiepilogo
-            'summary_data'           => array(),
             // DatiPagamento
             'payment_data'           => array(
                 'terms_payment'   => '',
@@ -2233,7 +2240,7 @@ final class CreateXml
         );
 
         /**
-         * transfer_lender
+         * CedentePrestatore: personal info
          */
         if (GeneralFields::getGeneralInvoiceOptionCompanyName()) {
             $params['data']['transfer_lender']['personal_data']['company_name'] = GeneralFields::getGeneralInvoiceOptionCompanyName();
@@ -2244,7 +2251,7 @@ final class CreateXml
         }
 
         /**
-         * connected_invoice_data
+         * DatiFattureCollegate: Credit note -> Invoice connected
          */
         if ('shop_order_refund' === $obj->order_type) {
             $docID                                            = $this->docID($obj);
@@ -2257,37 +2264,8 @@ final class CreateXml
         }
 
         /**
-         * invoice_body > stamp_data
+         * Invoice Body > Provident fund (Rivalsa INPS)
          */
-        // It is not convenient to move it to the cloud as it is an internal logic of the POP plugin
-        // Moving it to the cloud means sending other data.
-        if (true === apply_filters('wc_el_inv-stamp_duty_enable', true, $obj)) {
-            $totalsNoTaxProduct = getNoTaxProductItemsTotals($obj->items);
-            if ('shop_order' === $obj->order_type &&
-                (! $taxesProvider->is_tax_enabled() && ! $nature && ! $refNorm) ||
-                ($totalsNoTaxProduct > 0.00) ||
-                true === apply_filters('wc_el_inv-stamp_duty_force_apply', false, $obj)
-            ) {
-                $addDuty = OptionPage::init()->getOptions('add_stamp_duty');
-                if ('on' === $addDuty) {
-                    if ((isset($obj->total_tax) && 0 === (int)$obj->total_tax) ||
-                        true === apply_filters('wc_el_inv-stamp_duty_force_apply', false, $obj)
-                    ) {
-                        if (floatval($obj->total) > floatval('77.47')) {
-                            $params['data']['invoice_body']['stamp_data']['virtual'] = 'SI';
-                            $params['data']['invoice_body']['stamp_data']['amount']  = $this->numberFormat(floatval('2.00'),
-                                2);
-                        }
-                    }
-                }
-            }
-        }
-
-        /**
-         * invoice_body > provident_fund
-         */
-        // It is not convenient to move it to the cloud as it is an internal logic of the POP plugin
-        // Moving it to the cloud means sending other data.
         if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
             'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
         ) {
@@ -2306,18 +2284,8 @@ final class CreateXml
                                 $itemFeeName    = isset($itemFees['name']) ? trim($itemFees['name']) : '';
                                 $rivalsaFeeName = apply_filters('wc_el_inv-rivalsa_inps_name', 'Rivalsa INPS');
                                 if ($itemFeeName === $rivalsaFeeName) {
-                                    $totalsNoTaxProduct                                                           = getNoTaxProductItemsTotals($obj->items);
-                                    $params['data']['invoice_body']['provident_fund']['type']                     = 'TC22';
-                                    $params['data']['invoice_body']['provident_fund']['rate']                     = apply_filters('wc_el_inv-rivalsa_inps-AlCassa',
-                                        '4.00');
                                     $params['data']['invoice_body']['provident_fund']['amount_contribution_fund'] = $this->numberFormat($itemFees['total'],
                                         2);
-                                    $params['data']['invoice_body']['provident_fund']['taxable_amount']           = $this->numberFormat($totalsNoTaxProduct,
-                                        2);
-                                    $params['data']['invoice_body']['provident_fund']['taxable_amount_rate']      = apply_filters('wc_el_inv-rivalsa_inps-AliquotaIVA',
-                                        '0.00');
-                                    $params['data']['invoice_body']['provident_fund']['nature']                   = apply_filters('wc_el_inv-rivalsa_inps-Natura',
-                                        'N2.2');
                                 }
                             }
                         }
@@ -2327,15 +2295,20 @@ final class CreateXml
         }
 
         /**
-         * order_items (shop_order)
+         * Order items (shop_order)
          */
         if (! empty($obj->items) && 'shop_order' === $obj->order_type) {
             // ********************************************************************************************** //
             // Shop order items
             // ********************************************************************************************** //
             foreach ($obj->items as $item) {
-                $id      = isset($item['variation_id']) && '0' !== $item['variation_id'] ? $item['variation_id'] : $item['product_id'];
-                $product = ProductsQuery::instance()->getProduct($id, $obj->provider);
+                $id           = isset($item['variation_id']) && '0' !== $item['variation_id'] ? $item['variation_id'] : $item['product_id'];
+                $itemTotalTax = $item['total_tax'];
+                if ($vies && 'woocommerce' !== $obj->provider) {
+                    $itemTotalTax = 0;
+                }
+
+                $gift = getPostMeta('_active_gift_product', null, $id, true, 'product', $obj->provider);
 
                 // product code
                 $code = isset($id) && 0 !== (int)$id ? "{$id}" : $item['id'];
@@ -2373,8 +2346,6 @@ final class CreateXml
                     $PrezzoTotale = multiCurrencyConversion($total, $obj->currency, 'EUR');
                 }
 
-                $itemNature = '';
-
                 /**
                  * 1. Company UE and valid VIES
                  * 2. Company and Private extra UE
@@ -2385,12 +2356,6 @@ final class CreateXml
                     'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
                 ) {
                     $itemRate = $this->numberFormat(0, 2);
-
-                    if ($nature) {
-                        $itemNature = $nature;
-                    } else {
-                        $itemNature = 'N2.2';
-                    }
                 } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
                     // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
                     // Zero rate if total tax is zero
@@ -2400,25 +2365,16 @@ final class CreateXml
                         $rate = $this->taxRate($item);
                     }
                     $itemRate = $this->numberFormat($rate, 2);
-                    if (floatval($rate) === 0.00) {
-                        $itemNature = 'N5';
-                    } else {
-                        if ($nature) {
-                            $itemNature = $nature;
-                        }
-                    }
                 } else {
                     // Reverse charge
                     if ($nature && true === $vies &&
                         in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true) &&
                         'IT' !== $this->customerCountry($ordersData)
                     ) {
-                        $itemRate   = $this->numberFormat(0, 2);
-                        $itemNature = $nature;
+                        $itemRate = $this->numberFormat(0, 2);
                     } elseif ($nature && ! in_array($this->customerCountry($ordersData),
                             GeneralFields::getEuCountries(), true)) {
-                        $itemRate   = $this->numberFormat(0, 2);
-                        $itemNature = $nature;
+                        $itemRate = $this->numberFormat(0, 2);
                     } else {
                         // Zero rate if total tax is zero
                         if ((0.00 === floatval($item['total_tax']))) {
@@ -2427,29 +2383,6 @@ final class CreateXml
                             $rate = $this->taxRate($item);
                         }
                         $itemRate = $this->numberFormat($rate, 2);
-                        if ($product instanceof \WC_Product && 'none' === $product->get_tax_status() ||
-                            (0.00 === floatval($item['total_tax']))
-                        ) {
-                            $gift = getPostMeta('_active_gift_product', null, $item['product_id'], true, 'product');
-                            if ('yes' === $gift) {
-                                $itemNature = 'N2.2';
-                            } else {
-                                if (getN4RefNormative()) {
-                                    $itemNature = 'N4';
-                                } else {
-                                    if (! $nature) {
-                                        $itemNature = 'N2.2';
-                                    } else {
-                                        $itemNature = $nature;
-                                    }
-                                    $itemNature = apply_filters('wc_el_inv-no_tax_regime_iva_natura', $itemNature,
-                                        $obj);
-                                }
-                            }
-                        } elseif ($nature && $refNorm && in_array($this->customerCountry($ordersData),
-                                GeneralFields::getEuCountries(), true)) {
-                            $itemNature = $nature;
-                        }
                     }
                 }
 
@@ -2459,6 +2392,8 @@ final class CreateXml
                         'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                         'value' => $code,
                     ),
+                    'item_type'        => 'product',
+                    'gift_product'     => $gift,
                     'description'      => $this->productDescription($item),
                     'quantity'         => $this->numberFormat($item['quantity'], 2),
                     'unit'             => 'N.',
@@ -2468,7 +2403,7 @@ final class CreateXml
                     'unit_price'       => $this->numberFormat($PrezzoUnitario),
                     'total_price'      => $this->numberFormat($PrezzoTotale),
                     'rate'             => $this->numberFormat($itemRate, 2),
-                    'nature'           => $itemNature,
+                    'total_tax'        => abs($itemTotalTax),
                 );
             }
             // Add order Fee
@@ -2548,7 +2483,7 @@ final class CreateXml
                     if ($stampDutyFeeName !== $itemFeeName && $rivalsaFeeName !== $itemFeeName) {
                         if (isset($itemFees['name']) && $itemFeeTotal) {
                             $itemFeeTotal = multiCurrencyConversion($itemFeeTotal, $obj->currency, 'EUR');
-                            $itemRate     = $itemNature = '';
+                            $itemRate     = '';
                             if (0.00 !== floatval($itemFeeTotal) || 0.00 !== floatval($itemFeeTotalTax)) {
                                 /**
                                  * 1. Company UE and valid VIES
@@ -2560,21 +2495,9 @@ final class CreateXml
                                     'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
                                 ) {
                                     $itemRate = $this->numberFormat(0, 2);
-                                    if ($nature) {
-                                        $itemNature = $nature;
-                                    } else {
-                                        $itemNature = 'N2.2';
-                                    }
                                 } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
                                     // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
                                     $itemRate = $this->numberFormat($rate, 2);
-                                    if (floatval($rate) === 0.00) {
-                                        $itemNature = 'N5';
-                                    } else {
-                                        if ($nature) {
-                                            $itemNature = $nature;
-                                        }
-                                    }
                                 } else {
                                     // Reverse charge
                                     if ($nature && true === $vies &&
@@ -2583,27 +2506,13 @@ final class CreateXml
                                             true) &&
                                         'IT' !== $this->customerCountry($ordersData)
                                     ) {
-                                        $itemRate   = $this->numberFormat(0, 2);
-                                        $itemNature = $nature;
+                                        $itemRate = $this->numberFormat(0, 2);
                                     } elseif ($nature && ! in_array($this->customerCountry($ordersData),
                                             GeneralFields::getEuCountries(),
                                             true)) {
-                                        $itemRate   = $this->numberFormat(0, 2);
-                                        $itemNature = $nature;
+                                        $itemRate = $this->numberFormat(0, 2);
                                     } else {
                                         $itemRate = $this->numberFormat($rate, 2);
-                                        if (0.00 === floatval($itemFeeTotalTax)) {
-                                            if (! $nature) {
-                                                $itemNature = 'N2.2';
-                                            } else {
-                                                $itemNature = $nature;
-                                            }
-                                            $itemNature = apply_filters('wc_el_inv-no_tax_regime_iva_natura',
-                                                $itemNature, $obj);
-                                        } elseif ($nature && $refNorm && in_array($this->customerCountry($ordersData),
-                                                GeneralFields::getEuCountries(), true)) {
-                                            $itemNature = $nature;
-                                        }
                                     }
                                 }
                             }
@@ -2612,6 +2521,7 @@ final class CreateXml
                                     'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                                     'value' => apply_filters('wc_el_inv-CODE_FEE', self::CODE_FEE),
                                 ),
+                                'item_type'        => 'fee',
                                 'description'      => $itemFeeName,
                                 'quantity'         => $this->numberFormat('1', 2),
                                 'unit'             => 'N.',
@@ -2621,7 +2531,7 @@ final class CreateXml
                                 'unit_price'       => $this->numberFormat($itemFeeTotal, null, false),
                                 'total_price'      => $this->numberFormat($itemFeeTotal, null, false),
                                 'rate'             => $this->numberFormat($itemRate, 2),
-                                'nature'           => $itemNature,
+                                'total_tax'        => abs($itemFeeTotalTax),
                             );
                         }
                     }
@@ -2651,6 +2561,7 @@ final class CreateXml
                                                 'value' => apply_filters('wc_el_inv-CODE_STAMP_DUTY',
                                                     self::CODE_STAMP_DUTY),
                                             ),
+                                            'item_type'        => 'stamp_duty_fee',
                                             'description'      => __('Virtual stamp duty charged to the customer',
                                                 WC_EL_INV_TEXTDOMAIN),
                                             'quantity'         => $this->numberFormat('1', 2),
@@ -2661,8 +2572,7 @@ final class CreateXml
                                             'unit_price'       => $this->numberFormat(2),
                                             'total_price'      => $this->numberFormat(2),
                                             'rate'             => $this->numberFormat(0, 2),
-                                            'nature'           => apply_filters('wc_el_inv-stamp_duty_by_customer-Natura',
-                                                'N2.2'),
+                                            'total_tax'        => abs($obj->total_tax),
                                         );
                                     }
                                 }
@@ -2747,6 +2657,7 @@ final class CreateXml
                     }
 
                     if (! $shippingTotalRefund) {
+                        $rate = 0;
                         // Rate based local tax
                         if (! empty($taxRates) &&
                             0.00 !== floatval($totalShippingTax)
@@ -2772,8 +2683,6 @@ final class CreateXml
 
                         $totalShipping = multiCurrencyConversion($totalShipping, $obj->currency, 'EUR');
 
-                        $itemNature = '';
-
                         /**
                          * 1. Company UE and valid VIES
                          * 2. Company and Private extra UE
@@ -2784,21 +2693,9 @@ final class CreateXml
                             'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
                         ) {
                             $itemRate = $this->numberFormat(0, 2);
-                            if ($nature) {
-                                $itemNature = $nature;
-                            } else {
-                                $itemNature = 'N2.2';
-                            }
                         } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
                             // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
                             $itemRate = $this->numberFormat($rate, 2);
-                            if (floatval($rate) === 0.00) {
-                                $itemNature = 'N5';
-                            } else {
-                                if ($nature) {
-                                    $itemNature = $nature;
-                                }
-                            }
                         } else {
                             // Reverse charge
                             if ($nature && true === $vies &&
@@ -2806,20 +2703,12 @@ final class CreateXml
                                     true) &&
                                 'IT' !== $this->customerCountry($ordersData)
                             ) {
-                                $itemRate   = $this->numberFormat(0, 2);
-                                $itemNature = $nature;
+                                $itemRate = $this->numberFormat(0, 2);
                             } elseif ($nature && ! in_array($this->customerCountry($ordersData),
                                     GeneralFields::getEuCountries(), true)) {
-                                $itemRate   = $this->numberFormat(0, 2);
-                                $itemNature = $nature;
+                                $itemRate = $this->numberFormat(0, 2);
                             } else {
                                 $itemRate = $this->numberFormat($rate, 2);
-                                if (0.00 === floatval($totalShippingTax)) {
-                                    $itemNature = apply_filters('wc_el_inv-shipping_notax_nature', 'N2.2', $obj);
-                                } elseif ($nature && $refNorm && in_array($this->customerCountry($ordersData),
-                                        GeneralFields::getEuCountries(), true)) {
-                                    $itemNature = $nature;
-                                }
                             }
                         }
 
@@ -2829,6 +2718,7 @@ final class CreateXml
                                 'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                                 'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_SHIPPING),
                             ),
+                            'item_type'        => 'shipping',
                             'description'      => \WcElectronInvoice\Functions\stripTags($shippingDescForInvoice, true),
                             'quantity'         => $this->numberFormat('1', 2),
                             'unit'             => 'N.',
@@ -2838,7 +2728,7 @@ final class CreateXml
                             'unit_price'       => $this->numberFormat($totalShipping),
                             'total_price'      => $this->numberFormat($totalShipping),
                             'rate'             => $this->numberFormat($itemRate, 2),
-                            'nature'           => $itemNature,
+                            'total_tax'        => abs($totalShippingTax),
                         );
                     }
                 }
@@ -2864,6 +2754,8 @@ final class CreateXml
                 $code      = isset($id) ? "{$id}" : '';
                 $provider  = ! empty($obj->provider) ? $obj->provider : 'woocommerce';
                 $product   = ProductsQuery::instance()->getProduct($id, $provider);
+                // Get tax by country
+                $country = $this->customerCountry($ordersData);
 
                 // Refund product
                 if ($product) {
@@ -2882,33 +2774,14 @@ final class CreateXml
                         $obj->currency, 'EUR');
                     $PrezzoTotale = multiCurrencyConversion(abs($item['total']), $obj->currency, 'EUR');
 
-                    $itemNature = '';
-
-                    /**
-                     * 1. Company UE and valid VIES
-                     * 2. Company and Private extra UE
-                     * 3. All other cases (including EU companies with invalid VIES)
-                     */
-                    // Regime forfettario / minimi
+                    // Set rate for product_refund
                     if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
                         'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
                     ) {
                         $itemRate = $this->numberFormat(0, 2);
-                        if ($nature) {
-                            $itemNature = $nature;
-                        } else {
-                            $itemNature = 'N2.2';
-                        }
                     } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
                         // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
                         $itemRate = $this->numberFormat($rate, 2);
-                        if (floatval($rate) === 0.00) {
-                            $itemNature = 'N5';
-                        } else {
-                            if ($nature) {
-                                $itemNature = $nature;
-                            }
-                        }
                     } else {
                         // Reverse charge
                         if ($nature && true === $vies &&
@@ -2916,39 +2789,13 @@ final class CreateXml
                                 true) &&
                             'IT' !== $this->customerCountry($ordersData)
                         ) {
-                            $itemRate   = $this->numberFormat(0, 2);
-                            $itemNature = $nature;
+                            $itemRate = $this->numberFormat(0, 2);
                         } elseif ($nature && ! in_array($this->customerCountry($ordersData),
                                 GeneralFields::getEuCountries(),
                                 true)) {
-                            $itemRate   = $this->numberFormat(0, 2);
-                            $itemNature = $nature;
+                            $itemRate = $this->numberFormat(0, 2);
                         } else {
                             $itemRate = $this->numberFormat($rate, 2);
-                            if ($product instanceof \WC_Product && 'none' === $product->get_tax_status() ||
-                                (0.00 === floatval($item['total_tax']) || 0.00 === abs($item['total_tax']))
-                            ) {
-                                $gift = getPostMeta('_active_gift_product', null, $item['product_id'], true,
-                                    'product');
-                                if ('yes' === $gift) {
-                                    $itemNature = 'N2.2';
-                                } else {
-                                    if (getN4RefNormative()) {
-                                        $itemNature = 'N4';
-                                    } else {
-                                        if (! $nature) {
-                                            $itemNature = 'N2.2';
-                                        } else {
-                                            $itemNature = $nature;
-                                        }
-                                        $itemNature = apply_filters('wc_el_inv-no_tax_regime_iva_natura', $itemNature,
-                                            $obj);
-                                    }
-                                }
-                            } elseif ($nature && $refNorm && in_array($this->customerCountry($ordersData),
-                                    GeneralFields::getEuCountries(), true)) {
-                                $itemNature = $nature;
-                            }
                         }
                     }
 
@@ -2958,6 +2805,7 @@ final class CreateXml
                             'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                             'value' => $code,
                         ),
+                        'item_type'        => 'product_refund',
                         'description'      => $this->productDescription($item, 'refund'),
                         'quantity'         => $this->numberFormat(abs($item['quantity']), 2),
                         'unit'             => 'N.',
@@ -2967,7 +2815,7 @@ final class CreateXml
                         'unit_price'       => $this->numberFormat($unitPrice),
                         'total_price'      => $this->numberFormat($PrezzoTotale),
                         'rate'             => $this->numberFormat($itemRate, 2),
-                        'nature'           => $itemNature,
+                        'total_tax'        => abs($item['total_tax']),
                     );
                 }
 
@@ -2981,15 +2829,14 @@ final class CreateXml
                     foreach ($itemsFees as $key => $itemFees) {
                         // Get fee data
                         if (! isset($itemFees['refund_fee'])) {
-                            $total    = isset($itemsFees[$key]['total']) ? $itemsFees[$key]['total'] : null;
-                            $totalTax = isset($itemsFees[$key]['total_tax']) ? $itemsFees[$key]['total_tax'] : null;
+                            $totalTax = $itemFees['total_tax'] ?? null;
                         }
 
                         // Get tax class
                         $taxClass = $itemFees['tax_class'] ?? null;
+                        $taxRates = array();
                         if ($taxClass) {
-                            $taxRates = array();
-                            $taxes    = $taxesProvider->get_rates_for_tax_class($taxClass);
+                            $taxes = $taxesProvider->get_rates_for_tax_class($taxClass);
                             foreach ($taxes as $tax) {
                                 $taxRates = $tax;
 
@@ -3011,6 +2858,7 @@ final class CreateXml
                                 }
                             }
                         }
+
                         if (empty($taxRates)) {
                             $taxRates = $taxesProvider->get_rates_for_tax_class($taxClass);
                             if (! empty($taxRates)) {
@@ -3020,7 +2868,7 @@ final class CreateXml
                         } elseif (is_object($taxRates)) {
                             $rate = $this->numberFormat($taxRates->tax_rate, 0);
                         } else {
-                            if (! empty($taxRates)) {
+                            if (is_array($taxRates)) {
                                 $taxRate = reset($taxRates);
                                 $rate    = is_array($taxRate) ? $taxRate['rate'] : $taxRate->tax_rate;
                             } else {
@@ -3048,32 +2896,13 @@ final class CreateXml
                             $PrezzoUnitario = multiCurrencyConversion($item['total'], $obj->currency, 'EUR');
                             $PrezzoTotale   = multiCurrencyConversion($item['total'], $obj->currency, 'EUR');
 
-                            $itemNature = '';
-
-                            /**
-                             * 1. Company UE and valid VIES
-                             * 2. Company and Private extra UE
-                             * 3. All other cases (including EU companies with invalid VIES)
-                             */
-                            // Regime forfettario / minimi
+                            // Set rate for fee_refund
                             if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
                                 'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
                             ) {
                                 $itemRate = $this->numberFormat(0, 2);
-                                if ($nature) {
-                                    $itemNature = $nature;
-                                } else {
-                                    $itemNature = 'N2.2';
-                                }
                             } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
                                 $itemRate = $this->numberFormat($rate, 2);
-                                if (floatval($rate) === 0.00) {
-                                    $itemNature = 'N5';
-                                } else {
-                                    if ($nature) {
-                                        $itemNature = $nature;
-                                    }
-                                }
                             } else {
                                 // Reverse charge
                                 if ($nature && true === $vies &&
@@ -3082,30 +2911,13 @@ final class CreateXml
                                         true) &&
                                     'IT' !== $this->customerCountry($ordersData)
                                 ) {
-                                    $itemRate   = $this->numberFormat(0, 2);
-                                    $itemNature = $nature;
+                                    $itemRate = $this->numberFormat(0, 2);
                                 } elseif ($nature && ! in_array($this->customerCountry($ordersData),
                                         GeneralFields::getEuCountries(),
                                         true)) {
-                                    $itemRate   = $this->numberFormat(0, 2);
-                                    $itemNature = $nature;
+                                    $itemRate = $this->numberFormat(0, 2);
                                 } else {
                                     $itemRate = $this->numberFormat($rate, 2);
-                                    if (0.00 === floatval($rate) || 0.00 === abs($rate)) {
-                                        $stampDutyFeeName = apply_filters('wc_el_inv-stamp_duty_name',
-                                            'Imposta di Bollo');
-                                        $rivalsaFeeName   = apply_filters('wc_el_inv-rivalsa_inps_name',
-                                            'Rivalsa INPS');
-                                        if ($stampDutyFeeName === $item['name']) {
-                                            $itemNature = 'N1';
-                                        }
-                                        if ($rivalsaFeeName === $item['name']) {
-                                            $itemNature = 'N2.2';
-                                        }
-                                    } elseif ($nature && $refNorm && in_array($this->customerCountry($ordersData),
-                                            GeneralFields::getEuCountries(), true)) {
-                                        $itemNature = $nature;
-                                    }
                                 }
                             }
 
@@ -3115,7 +2927,8 @@ final class CreateXml
                                     'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                                     'value' => apply_filters('wc_el_inv-CODE_FEE', self::CODE_FEE),
                                 ),
-                                'description'      => __("Rimborso {$item['name']}"),
+                                'item_type'        => 'fee_refund',
+                                'description'      => esc_html__('Refund: ', WC_EL_INV_TEXTDOMAIN) . $item['name'],
                                 'quantity'         => $this->numberFormat('1', 2),
                                 'unit'             => 'N.',
                                 'discount_type'    => '',
@@ -3124,7 +2937,7 @@ final class CreateXml
                                 'unit_price'       => $this->numberFormat($PrezzoUnitario),
                                 'total_price'      => $this->numberFormat($PrezzoTotale),
                                 'rate'             => $this->numberFormat($itemRate, 2),
-                                'nature'           => $itemNature,
+                                'total_tax'        => abs($totalTax),
                             );
                         }
                     }
@@ -3132,8 +2945,8 @@ final class CreateXml
 
                 // Refund Shipping
                 if (isset($item['method_id']) && isset($item['refund_type']) && 'shipping' === $item['refund_type']) {
-                    $total    = isset($item['total']) ? $item['total'] : 0;
-                    $totalTax = isset($item['total_tax']) ? $item['total_tax'] : 0;
+                    $total    = $item['total'] ?? 0;
+                    $totalTax = $item['total_tax'] ?? 0;
 
                     // Recalculate totals
                     if (isset($obj->items_shipping[1]) && is_array($obj->items_shipping[1])) {
@@ -3159,8 +2972,6 @@ final class CreateXml
 
                         $taxes = $taxesProvider->get_rates_for_tax_class($shipItem->get_tax_class());
                         if (! empty($taxes)) {
-                            $taxRates = array();
-
                             foreach ($taxes as $tax) {
                                 $taxRates = $tax;
 
@@ -3207,32 +3018,13 @@ final class CreateXml
                     $PrezzoUnitario = multiCurrencyConversion($total, $obj->currency, 'EUR');
                     $PrezzoTotale   = multiCurrencyConversion($total, $obj->currency, 'EUR');
 
-                    $itemNature = '';
-
-                    /**
-                     * 1. Company UE and valid VIES
-                     * 2. Company and Private extra UE
-                     * 3. All other cases (including EU companies with invalid VIES)
-                     */
-                    // Regime forfettario / minimi
+                    // set rate for shipping_refund
                     if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
                         'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
                     ) {
                         $itemRate = $this->numberFormat(0, 2);
-                        if ($nature) {
-                            $itemNature = $nature;
-                        } else {
-                            $itemNature = 'N2.2';
-                        }
                     } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
                         $itemRate = $this->numberFormat($shippingRate, 2);
-                        if (floatval($shippingRate) === 0.00) {
-                            $itemNature = 'N5';
-                        } else {
-                            if ($nature) {
-                                $itemNature = $nature;
-                            }
-                        }
                     } else {
                         // Reverse charge
                         if ($nature && true === $vies &&
@@ -3240,21 +3032,13 @@ final class CreateXml
                                 true) &&
                             'IT' !== $this->customerCountry($ordersData)
                         ) {
-                            $itemRate   = $this->numberFormat(0, 2);
-                            $itemNature = $nature;
+                            $itemRate = $this->numberFormat(0, 2);
                         } elseif ($nature && ! in_array($this->customerCountry($ordersData),
                                 GeneralFields::getEuCountries(),
                                 true)) {
-                            $itemRate   = $this->numberFormat(0, 2);
-                            $itemNature = $nature;
+                            $itemRate = $this->numberFormat(0, 2);
                         } else {
                             $itemRate = $this->numberFormat($shippingRate, 2);
-                            if (0.00 === floatval($shippingRate)) {
-                                $itemNature = apply_filters('wc_el_inv-shipping_notax_nature', 'N2.2', $obj);
-                            } elseif ($nature && $refNorm && in_array($this->customerCountry($ordersData),
-                                    GeneralFields::getEuCountries(), true)) {
-                                $itemNature = $nature;
-                            }
                         }
                     }
 
@@ -3264,7 +3048,9 @@ final class CreateXml
                             'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                             'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_SHIPPING),
                         ),
-                        'description'      => \WcElectronInvoice\Functions\stripTags('Rimborso ' . $shippingDescForInvoice,
+                        'item_type'        => 'shipping_refund',
+                        'description'      => \WcElectronInvoice\Functions\stripTags(esc_html__('Refund: ',
+                                WC_EL_INV_TEXTDOMAIN) . $shippingDescForInvoice,
                             true),
                         'quantity'         => $this->numberFormat('1', 2),
                         'unit'             => 'N.',
@@ -3274,7 +3060,7 @@ final class CreateXml
                         'unit_price'       => $this->numberFormat($PrezzoUnitario),
                         'total_price'      => $this->numberFormat($PrezzoTotale),
                         'rate'             => $this->numberFormat($itemRate, 2),
-                        'nature'           => $itemNature,
+                        'total_tax'        => abs($totalTax),
                     );
                 }
             }
@@ -3284,7 +3070,6 @@ final class CreateXml
             empty($obj->current_refund_items) &&
             floatval(abs($obj->amount)) === floatval(abs($obj->refunded['total_refunded']))
         ) {
-
             $PrezzoUnitario = multiCurrencyConversion($obj->amount, $obj->currency, 'EUR');
             $PrezzoTotale   = multiCurrencyConversion(abs($obj->total), $obj->currency, 'EUR');
 
@@ -3294,6 +3079,7 @@ final class CreateXml
                     'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
                     'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_SHIPPING),
                 ),
+                'item_type'        => 'total_refunded',
                 'description'      => sprintf('%s %s', esc_html__('Refund: ', WC_EL_INV_TEXTDOMAIN), "{$obj->reason}"),
                 'quantity'         => $this->numberFormat('1', 2),
                 'unit'             => 'N.',
@@ -3303,627 +3089,19 @@ final class CreateXml
                 'unit_price'       => $this->numberFormat($PrezzoUnitario),
                 'total_price'      => $this->numberFormat($PrezzoTotale),
                 'rate'             => '',
-                'nature'           => '',
+                'total_tax'        => '',
             );
         }
 
-        /**
-         * summary_data
-         */
-        // ********************************************************************************************** //
-        // Summary Shop Order
-        // ********************************************************************************************** //
-        $summaryData = null;
+        // Used for ImportoPagamento
         $summaryRate = array();
-
-        if (! empty($obj->items) && 'shop_order' === $obj->order_type) {
-            $addShipping = false;
-            foreach ($obj->items as $item) {
-                $productID = isset($item['product_id']) ? $item['product_id'] : null;
-                $id        = isset($item['variation_id']) && '0' !== $item['variation_id'] ? $item['variation_id'] : $productID;
-                $product   = ProductsQuery::instance()->getProduct($id, $obj->provider);
-
-                // Remove product to zero total
-                if (true === apply_filters('wc_el_inv-shop_items_remove_product_zero_total', false) &&
-                    0.00 === floatval($item['total']) && 0.00 === floatval($item['subtotal'])
-                ) {
-                    continue;
-                }
-
-                // Discount total
-                $discountTotal = $this->numberFormat((($item['subtotal'] - $item['total'])));
-                // Total price
-                $unitForTotal = $this->numberFormat($this->calcUnitPrice($item, $ordersData, $vies));
-                $totalPrice   = $this->numberFormat(($unitForTotal * abs($item['quantity'])));
-
-                $itemTotalTax = $item['total_tax'];
-                if ($vies && 'woocommerce' !== $obj->provider) {
-                    $itemTotalTax = 0;
-                }
-
-                // Is gift?
-                // TODO: Use the provider to get the gift status
-                $gift = getPostMeta('_active_gift_product', null, $item['product_id'], true, 'product');
-                // Summary for product
-                $summaryRate[$this->taxRate($item)][] = array(
-                    'type'      => 'product',
-                    'total'     => $this->numberFormat(($totalPrice - $discountTotal)),
-                    'total_tax' => abs($itemTotalTax),
-                    'gift'      => $gift,
-                );
-
-                $totalShipping    = $obj->shipping_total;
-                $totalShippingTax = $obj->shipping_tax;
-
-                if (false === $addShipping &&
-                    'disabled' !== GeneralFields::getGeneralShippingLocation() &&
-                    $product instanceof \WC_Product &&
-                    ! $product->is_virtual()
-                ) {
-                    $addShipping = true;
-
-                    if (isset($obj->items_shipping[1]) && is_array($obj->items_shipping[1])) {
-                        $dataShippingPartialRefund = $obj->items_shipping[1]['refund_shipping'];
-                        $totalShipping             = $obj->shipping_total - $dataShippingPartialRefund['total'];
-                        $totalShippingTax          = $obj->shipping_tax - $dataShippingPartialRefund['total_tax'];
-                    }
-
-                    // Shipping tax
-                    $provider         = ! empty($obj->provider) ? $obj->provider : 'woocommerce';
-                    $orderForShipping = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
-
-                    foreach ($orderForShipping->get_items('shipping') as $itemID => $shipItem) {
-                        $shippingData  = $shipItem->get_data();
-                        $shippingTitle = $shippingData['name'];
-                        // Get tax by country
-                        $country = $this->customerCountry($ordersData);
-                        $city    = strtoupper($this->customerCity($ordersData));
-                        $taxes   = $taxesProvider->get_rates_for_tax_class($shipItem->get_tax_class());
-                        if (! empty($taxes)) {
-                            $taxRates = array();
-
-                            foreach ($taxes as $tax) {
-                                $taxRates = $tax;
-
-                                // Get tax rate from taxes by country
-                                if ($tax->tax_rate_country === $country &&
-                                    0 === (int)$tax->city_count
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-
-                                // Get tax rate from taxes by country and city
-                                if ($tax->tax_rate_country === $country &&
-                                    0 < (int)$tax->city_count &&
-                                    in_array($city, $tax->city, true)
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-
-                    // Rate based local tax
-                    if (! empty($taxRates) &&
-                        is_object($taxRates) &&
-                        0.00 !== floatval($totalShippingTax)
-                    ) {
-                        $shippingRate = $this->numberFormat($taxRates->tax_rate, 0);
-                    } elseif (0.00 === floatval($totalShippingTax)) {
-                        // Zero rate if total tax is zero
-                        $shippingRate = 0;
-                    } else {
-                        $shippingRate = $this->shippingRate($provider);
-                    }
-
-                    // Fix no woocommerce provider price no tax
-                    if ($vies && 'woocommerce' !== $obj->provider) {
-                        $totalShippingTax = 0;
-                    }
-
-                    // Add if have shipping cost
-                    if ((0.00 !== floatval($totalShipping))) {
-                        $summaryRate[$shippingRate][] = array(
-                            'type'      => 'shipping',
-                            'total'     => $this->numberFormat($totalShipping),
-                            'total_tax' => '0' !== $totalShippingTax ? abs($totalShippingTax) : 0,
-                        );
-                    }
-                }
-            }
-            // Summary Refund Order
-        } elseif (! empty($obj->current_refund_items) && 'shop_order_refund' === $obj->order_type) {
-            foreach ($obj->current_refund_items as $item) {
-                if (! isset($item['quantity']) && isset($item['refund_type']) &&
-                    ('shipping' === $item['refund_type'] || 'fee' === $item['refund_type'])
-                ) {
-                    $quantity = 1;
-                } else {
-                    // Default 1 for shipping refund
-                    $quantity = isset($item['quantity']) ? $item['quantity'] : 1;
-                }
-                $total    = isset($item['total']) ? abs($this->calcUnitPrice($item, $ordersData,
-                        $vies) * abs($quantity)) : 0;
-                $totalTax = isset($item['total_tax']) ? $item['total_tax'] : 0;
-
-                // Fix no woocommerce provider price no tax
-                if ($vies && 'woocommerce' !== $obj->provider) {
-                    $totalTax = 0;
-                }
-
-                // Set product summary
-                if (isset($item['product_id'])) {
-                    // Is gift?
-                    $gift = getPostMeta('_active_gift_product', null, $item['product_id'], true, 'product');
-                    // Summary for product
-                    $summaryRate[$this->taxRate($item)][] = array(
-                        'type'      => 'product',
-                        'total'     => $this->numberFormat($total),
-                        'total_tax' => abs($totalTax),
-                        'gift'      => $gift,
-                    );
-                }
-
-                // Shipping
-                // Recalculate totals
-                if (isset($obj->items_shipping[1]) && is_array($obj->items_shipping[1])) {
-                    $refundShipping = $obj->items_shipping[1];
-                    $total          = $refundShipping['refund_shipping']['total'];
-                    $totalTax       = $refundShipping['refund_shipping']['total_tax'];
-                    if (0 === abs($totalTax)) {
-                        $totalTax = $item['total_tax'] - $refundShipping['refund_shipping']['total_tax'];
-                    }
-                }
-
-                if (isset($item['method_id']) && isset($item['refund_type']) && 'shipping' === $item['refund_type']) {
-                    // Shipping tax
-                    $total    = isset($item['total']) ? $item['total'] : 0;
-                    $totalTax = isset($item['total_tax']) ? $item['total_tax'] : 0;
-
-                    $provider         = ! empty($obj->provider) ? $obj->provider : 'woocommerce';
-                    $orderForShipping = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
-
-                    foreach ($orderForShipping->get_items('shipping') as $itemID => $shipItem) {
-                        $shippingData  = $shipItem->get_data();
-                        $shippingTitle = $shippingData['name'];
-                        // Get tax by country
-                        $country = $this->customerCountry($ordersData);
-                        $city    = strtoupper($this->customerCity($ordersData));
-                        $taxes   = \WC_Tax::get_rates_for_tax_class($shipItem->get_tax_class());
-                        if (! empty($taxes)) {
-                            $taxRates = array();
-                            foreach ($taxes as $tax) {
-                                $taxRates = $tax;
-
-                                // Get tax rate from taxes by country
-                                if ($tax->tax_rate_country === $country &&
-                                    0 === (int)$tax->city_count
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-
-                                // Get tax rate from taxes by country and city
-                                if ($tax->tax_rate_country === $country &&
-                                    0 < (int)$tax->city_count &&
-                                    in_array($city, $tax->city, true)
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-                            }
-                        }
-                    }
-                    // Rate based local tax
-                    if (! empty($taxRates) &&
-                        is_object($taxRates) &&
-                        0.00 !== floatval($totalTax)
-                    ) {
-                        $shippingRate = $this->numberFormat($taxRates->tax_rate, 0);
-                    } elseif (0.00 === floatval($totalTax)) {
-                        // Zero rate if total tax is zero
-                        $shippingRate = 0;
-                    } else {
-                        $shippingRate = $this->shippingRate($provider);
-                    }
-
-                    // Fix no woocommerce provider price no tax
-                    if ($vies && 'woocommerce' !== $obj->provider) {
-                        $totalTax = 0;
-                    }
-
-                    $summaryRate[$shippingRate][] = array(
-                        'type'      => 'shipping',
-                        'total'     => $this->numberFormat($total),
-                        'total_tax' => abs($totalTax),
-                    );
-                }
-
-                if (isset($item['refund_type']) && 'fee' === $item['refund_type']) {
-                    $total    = $item['total'] ?? 0;
-                    $totalTax = $item['total_tax'] ?? 0;
-                    $rate     = $item['tax_rate'];
-
-                    if (0.00 === floatval($totalTax) || 0.00 === abs($totalTax)) {
-                        // Zero rate if total tax is zero
-                        $rate = 0;
-                    }
-
-                    // Fix no woocommerce provider price no tax
-                    if ($vies && 'woocommerce' !== $obj->provider) {
-                        $totalTax = 0;
-                    }
-
-                    $summaryRate[$rate][] = array(
-                        'type'      => 'fee',
-                        'total'     => $this->numberFormat($total),
-                        'total_tax' => abs($totalTax),
-                    );
-                }
-            }
-        }
-        // Add summaryRate fee
-        if (! empty($obj->items_fee)) {
-            $itemsFees    = $obj->items_fee;
-            $itemFeeTotal = $itemFeeTotalTax = $refundFee = $rate = null;
-            foreach ($itemsFees as $key => $itemFees) {
-                // Get tax by country
-                $country  = $this->customerCountry($ordersData);
-                $city     = strtoupper($this->customerCity($ordersData));
-                $taxClass = $itemFees['tax_class'] ?? null;
-
-                if ($taxClass) {
-                    $taxRates = array();
-                    $taxRates = OrderQuery::instance()->getProviderOrder($obj->id,
-                        $obj->provider)->get_tax_provider()->get_rates_for_tax_class($taxClass);
-                    foreach ($taxRates as $tax) {
-                        $taxRates = $tax;
-
-                        // Get tax rate from taxes by country
-                        if ($tax->tax_rate_country === $country &&
-                            0 === (int)$tax->city_count
-                        ) {
-                            $taxRates = $tax;
-                            break;
-                        }
-
-                        // Get tax rate from taxes by country and city
-                        if ($tax->tax_rate_country === $country &&
-                            0 < (int)$tax->city_count &&
-                            in_array($city, $tax->city, true)
-                        ) {
-                            $taxRates = $tax;
-                            break;
-                        }
-                    }
-                }
-
-                if (empty($taxRates)) {
-                    $taxRates = OrderQuery::instance()->getProviderOrder($obj->id,
-                        $obj->provider)->get_tax_provider()->get_base_tax_rates();
-                    if (! empty($taxRates)) {
-                        $taxRate = reset($taxRates);
-                        $rate    = is_array($taxRate) ? $taxRate['rate'] : $taxRate->tax_rate;
-                    }
-                } elseif (is_object($taxRates)) {
-                    $rate = $this->numberFormat($taxRates->tax_rate, 0);
-                } else {
-                    if (! empty($taxRates)) {
-                        $taxRate = reset($taxRates);
-                        $rate    = is_array($taxRate) ? $taxRate['rate'] : $taxRate->tax_rate;
-                    } else {
-                        $rate = 0;
-                    }
-                }
-
-                if (! isset($itemFees['refund_fee'])) {
-                    $itemFeeTotal    = isset($itemsFees[$key]['total']) ? $itemsFees[$key]['total'] : null;
-                    $itemFeeTotalTax = isset($itemsFees[$key]['total_tax']) ? $itemsFees[$key]['total_tax'] : null;
-                }
-
-                $refundFee = isset($itemFees['refund_fee']) ? $itemFees['refund_fee'] : null;
-
-                if (isset($itemFees['name']) && $itemFeeTotal) {
-                    // Refund fee
-                    if (! empty($refundFee)) {
-                        $itemFeeTotal    = floatval($itemFeeTotal) - floatval($refundFee['total']);
-                        $itemFeeTotalTax = floatval($itemFeeTotalTax) - floatval($refundFee['total_tax']);
-                    }
-                    if (0.00 !== floatval($itemFeeTotalTax)) {
-                        $feeRate = $rate;
-                    } else {
-                        $feeRate = 0;
-                    }
-
-                    // Fix no woocommerce provider price no tax
-                    if ($vies && 'woocommerce' !== $obj->provider) {
-                        $itemFeeTotalTax = 0;
-                    }
-
-                    if ((0.00 !== floatval($itemFeeTotal))) {
-                        if ('shop_order' === $obj->order_type) {
-                            $summaryRate[$feeRate][] = array(
-                                'type'      => 'fee',
-                                'total'     => $this->numberFormat($itemFeeTotal, null, false),
-                                'total_tax' => $this->numberFormat($itemFeeTotalTax, 2, false),
-                            );
-                        }
-                    }
-                }
-            }
-        }
-        // #2.2.2
-        if (! empty($summaryRate)) {
-            $summaryTotalTax     = 0;
-            $summaryTotalCalcTax = 0;
-            $summaryTotal        = 0;
-            $roundedTotal        = 0;
-
-            /**
-             * Dati riepilogo per Natura e Aliquota
-             */
-            $summaryRateByNature = array();
-            foreach ($summaryRate as $rate => $data) {
-                foreach ($data as $dataItem) {
-                    // item calc Tax
-                    $dataItem['calc_item_tax'] = (is_numeric($dataItem['total']) && is_numeric($rate))
-                        ? $dataItem['total'] * floatval($rate) / 100
-                        : 0;
-                    // Tax rate
-                    $dataItem['rate'] = $rate;
-                    if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
-                        'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
-                    ) {
-                        // Regime forfettario / minimi
-                        if ($nature) {
-                            $natureCode = $nature;
-                        } else {
-                            $natureCode = 'N2.2';
-                        }
-                    } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
-                        // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
-                        if (floatval($rate) === 0.00) {
-                            $natureCode = 'N5';
-                        } else {
-                            if ($nature) {
-                                $natureCode = $nature;
-                            } else {
-                                // total_tax not zero
-                                $natureCode = 'null';
-                            }
-                        }
-                    } else {
-                        if ('shipping' === $dataItem['type'] && 0.00 === floatval($dataItem['total_tax'])) {
-                            if ($nature) {
-                                $natureCode = $nature;
-                            } else {
-                                $natureCode = apply_filters('wc_el_inv-shipping_notax_nature', 'N2.2', $obj);
-                            }
-                        } elseif ('fee' === $dataItem['type'] && 0.00 === floatval($dataItem['total_tax'])) {
-                            if ($nature) {
-                                $natureCode = $nature;
-                            } else {
-                                $natureCode = 'N2.2';
-                            }
-                            $natureCode = apply_filters('wc_el_inv-fee_notax_nature', $natureCode, $obj);
-                        } else {
-                            if ('product' === $dataItem['type'] &&
-                                'no' === $dataItem['gift'] &&
-                                0.00 === floatval($dataItem['total_tax']) &&
-                                getN4RefNormative()
-                            ) {
-                                if ($nature) {
-                                    $natureCode = $nature;
-                                } else {
-                                    $natureCode = 'N4';
-                                }
-                            } else {
-                                if (0.00 === floatval($dataItem['total_tax'])) {
-                                    if ($nature) {
-                                        $natureCode = $nature;
-                                    } else {
-                                        $natureCode = 'N2.2';
-                                    }
-                                    $natureCode = apply_filters('wc_el_inv-ordinary_regime_notax_nature', $natureCode,
-                                        $obj);
-                                } else {
-                                    if ($nature) {
-                                        $natureCode = $nature;
-                                    } else {
-                                        // total_tax not zero
-                                        $natureCode = 'null';
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    /**
-                     * Filter nature_rc after
-                     */
-                    $natureCode = apply_filters('wc_el_inv-nature_rc_after', $natureCode, $obj);
-
-                    $summaryRateByNature[$rate][$natureCode][] = $dataItem;
-                }
-            }
-            foreach ($summaryRateByNature as $rate => $dataByNature) {
-                foreach ($dataByNature as $natureCode => $dataItem) {
-                    $natureHaveGift   = false;
-                    $refNormTextGift  = null;
-                    $refNormTextNoIva = null;
-                    $refNormTextIva   = null;
-                    $refNormTextN4    = null;
-                    $refNormTextN5    = null;
-                    $refNormText      = $refNorm;
-
-                    foreach ($dataItem as $sumItem) {
-                        // totals (2 decimals and "woocommerce_price_num_decimals" value)
-                        $total2Dec = floatval($this->numberFormat($sumItem['total'], 2, false));
-                        $total6Dec = floatval($this->numberFormat($sumItem['total'], null, false));
-                        // Sum total tax ("woocommerce_price_num_decimals" value and 6 decimals)
-                        $summaryTotalTax     += floatval($this->numberFormat($sumItem['total_tax'], null, false));
-                        $summaryTotalCalcTax += floatval($this->numberFormat($sumItem['calc_item_tax'], 6, false));
-                        // Sum of totals (2 decimals and "woocommerce_price_num_decimals" value)
-                        $roundedTotal += floatval($this->numberFormat($total2Dec, 2, false));
-                        $summaryTotal += floatval($this->numberFormat($total6Dec, null, false));
-
-                        // Check nature for gift
-                        if (0.00 === floatval($sumItem['total_tax']) &&
-                            0.00 === floatval($sumItem['total']) &&
-                            0 === $rate &&
-                            'yes' === $sumItem['gift'] &&
-                            'N2.2' === $natureCode
-                        ) {
-                            $natureHaveGift = true;
-                        }
-                    }
-
-                    $summaryDataNature = '';
-
-                    /**
-                     * 1. Company UE and valid VIES
-                     * 2. Company and Private extra UE
-                     * 3. All other cases (including EU companies with invalid VIES)
-                     */
-                    // Regime forfettario / minimi
-                    if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime() ||
-                        'RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
-                    ) {
-                        $summaryDataRate = $this->numberFormat(0, 2);
-                    } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime()) {
-                        // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
-                        $summaryDataRate = $this->numberFormat($rate, 2);
-                    } else {
-                        // Reverse charge
-                        if ($nature && true === $vies &&
-                            in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(),
-                                true) &&
-                            'IT' !== $this->customerCountry($ordersData)
-                        ) {
-                            $summaryDataRate = $this->numberFormat(0, 2);
-                        } elseif ($nature && ! in_array($this->customerCountry($ordersData),
-                                GeneralFields::getEuCountries(), true)) {
-                            $summaryDataRate = $this->numberFormat(0, 2);
-                        } else {
-                            $summaryDataRate = $this->numberFormat($rate, 2);
-                        }
-                    }
-
-                    if ('null' !== $natureCode) {
-                        $summaryDataNature = $natureCode;
-                    }
-
-                    // Round
-                    // Calculation of the rounding between the total to 2 decimal places and the total to 6 decimal places
-                    $roundTotal        = $this->numberFormat($roundedTotal - $summaryTotal, 6, false);
-                    $ImponibileImporto = multiCurrencyConversion($summaryTotal, $obj->currency, 'EUR');
-                    $Imposta           = multiCurrencyConversion($summaryTotalCalcTax, $obj->currency, 'EUR');
-
-                    // to correct any discrepancies between the line-by-line totals and the document total.
-                    $ImportoTotale  = multiCurrencyConversion($this->total($obj), $obj->currency, 'EUR');
-                    $checkTotals    = floatval($ImponibileImporto + $summaryTotalCalcTax);
-                    $roundTotal     += ($checkTotals - $ImportoTotale);
-                    $Arrotondamento = multiCurrencyConversion($roundTotal, $obj->currency, 'EUR');
-
-                    // 2.2.2.8
-                    if (('RF19' !== GeneralFields::getGeneralInvoiceOptionTaxRegime() &&
-                         'RF02' !== GeneralFields::getGeneralInvoiceOptionTaxRegime())
-                    ) {
-                        if (0.00 === floatval($summaryTotalTax)) {
-                            if (is_object($summaryData) &&
-                                property_exists($summaryData, 'Natura') &&
-                                $natureHaveGift &&
-                                'N2.2' === end($summaryData->Natura)
-                            ) {
-                                // Ref for GIFT
-                                $refNormTextGift = true;
-                            } elseif (is_object($summaryData) &&
-                                      property_exists($summaryData, 'Natura') &&
-                                      'N4' === $summaryData->Natura->__toString() &&
-                                      getN4RefNormative()
-                            ) {
-                                // Ref for N4
-                                $refNormTextN4 = true;
-                            } elseif (is_object($summaryData) &&
-                                      property_exists($summaryData, 'Natura') &&
-                                      'N5' === $summaryData->Natura->__toString()) {
-                                $refNormTextN5 = true;
-                            } else {
-                                // Ref for no IVA
-                                $refNormTextNoIva = true;
-                            }
-
-                            // No ref?
-                            if (! $refNorm) {
-                                $refNormText = apply_filters(
-                                    'wc_el_inv-nature_ref_norm_default',
-                                    esc_html__("IVA esente ai sensi dell'art. 2, comma 2 del D.P.R. 633/1972",
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    $summaryData
-                                );
-                            }
-
-                            // N5 ref
-                            if ($refNormTextN5) {
-                                $refNormText = apply_filters(
-                                    'wc_el_inv-nature_n5_ref_norm',
-                                    getN5RefNormative(),
-                                    $summaryData
-                                );
-                            }
-
-                            // N4 ref
-                            if ($refNormTextN4) {
-                                $refNormText = apply_filters(
-                                    'wc_el_inv-nature_n4_ref_norm',
-                                    getN4RefNormative(),
-                                    $summaryData
-                                );
-                            }
-                        }
-                    }
-
-                    if (is_object($summaryData) && $refNorm && 'IT' !== $this->customerCountry($ordersData)
-                    ) {
-                        $refNormTextIva = true;
-                        $refNormText    = $refNorm;
-                    }
-
-                    /**
-                     * Filter ref_normative
-                     */
-                    $refNormText = apply_filters('wc_el_inv-summary_ref_normative',
-                        $refNormText,
-                        $obj,
-                        // variables that define the type of reference
-                        $refNormTextNoIva,
-                        $refNormTextGift,
-                        $refNormTextIva
-                    );
-
-                    $params['data']['summary_data'][] = array(
-                        'rate'           => $this->numberFormat($summaryDataRate, 2),
-                        'nature'         => $summaryDataNature,
-                        'ref_normative'  => $refNormText && '' !== $refNormText ? $refNormText : '',
-                        'rounding'       => $this->numberFormat($Arrotondamento, null, false),
-                        'taxable_amount' => $this->numberFormat($ImponibileImporto, 2, false),
-                        'tax'            => $this->numberFormat($Imposta, 2, false),
-                        /**
-                         * Filter vat_kind
-                         *
-                         * empty default - Allowed value: [I, D, S]
-                         * I = immediata,
-                         * D = differita,
-                         * S = split payment
-                         */
-                        'vat_kind'       => apply_filters('wc_el_inv-vat_kind', null),
-                    );
-
-                    // Reset total
-                    $summaryTotalTax = $summaryTotal = 0;
-                }
+        if (! empty($params['data']['order_items'])) {
+            foreach ($params['data']['order_items'] as $item) {
+                $lineItem                       = (object)$item;
+                $summaryRate[$lineItem->rate][] = [
+                    'total'     => $this->numberFormat((float)$lineItem->total_price - (float)$lineItem->discount_amount),
+                    'total_tax' => $lineItem->total_tax,
+                ];
             }
         }
 
@@ -3974,7 +3152,18 @@ final class CreateXml
             $invoiceCountryState = $getXmlState;
         }
 
+        /**
+         * Params lists for override data
+         */
+        $params['data']['overrides'] = [
+            'bollo_force_apply' => apply_filters('wc_el_inv-stamp_duty_force_apply', false),
+        ];
+
         if ('xml' === $returnFile) {
+            /**
+             * Request for XML
+             */
+
             $apiRoute = null;
             switch ($invoiceCountryState) {
                 default:
@@ -4024,13 +3213,16 @@ final class CreateXml
                 die;
             }
         } elseif ('pdf' === $returnFile) {
+            /**
+             * Request for PDF
+             */
             // Customer country
             $country = $this->customerCountry($ordersData) !== null
                 ? strtoupper($this->customerCountry($ordersData))
                 : null;
 
             $countryToLocale = Plugin::$countryToLocale;
-            $popLocale = $countryToLocale[$country] ?? 'en_GB';
+            $popLocale       = $countryToLocale[$country] ?? 'en_GB';
             if ($popLocale) {
                 add_filter('plugin_locale', function ($locale, $domain) use ($popLocale) {
                     if ('el-inv' === $domain) {
@@ -4042,11 +3234,7 @@ final class CreateXml
                 Plugin::load_plugin_textdomain();
             }
 
-            $options = \WcElectronInvoice\Admin\Settings\OptionPage::init();
-            $text    = 'shop_order_refund' === $obj->order_type ?
-                esc_html__('Credit note', WC_EL_INV_TEXTDOMAIN) :
-                esc_html__('Proforma invoice', WC_EL_INV_TEXTDOMAIN);
-
+            $options     = \WcElectronInvoice\Admin\Settings\OptionPage::init();
             $logoUrl     = $options->getOptions('invoice_pdf_logo_url');
             $invoiceHtml = $options->getOptions('invoice_html');
 
@@ -4074,78 +3262,34 @@ final class CreateXml
                 $reaStatus = $reaStatus . ' - ' . esc_html__('not in liquidation', WC_EL_INV_TEXTDOMAIN);
             }
 
+            /**
+             * Action hook for Extra data
+             */
             ob_start();
             do_action('wc_el_inv-invoice_pdf_head_general_extra_data');
             $extraData = ob_get_clean();
 
+            /**
+             * Extra params for PDF
+             */
             $params['data']['pdf']['invoice_html']     = $invoiceHtml;
             $params['data']['pdf']['file_type']        = $obj->choice_type; // Invoice or Receipt
             $params['data']['pdf']['doc_type']         = $docType;
-            $params['data']['pdf']['watermark']        = true;
-            $params['data']['pdf']['watermark_text']   = $text;
             $params['data']['pdf']['logo_url']         = $logoUrl ?: false;
-            $params['data']['pdf']['company']          = apply_filters('wc_el_inv-invoice_pdf_logo_text',
-                GeneralFields::getGeneralInvoiceOptionCompanyName());
             $params['data']['pdf']['head']             = array(
-                'store_info_name'           => array(
-                    'label' => esc_html__('Name:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionName(),
-                ),
-                'store_info_lastname'       => array(
-                    'label' => esc_html__('Surname:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionSurname(),
-                ),
-                'store_info_company_name'   => array(
-                    'label' => esc_html__('Company:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionCompanyName(),
-                ),
-                'store_info_vat'            => array(
-                    'label' => esc_html__('VAT:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionCountryState() . GeneralFields::getGeneralInvoiceOptionVatNumber(),
-                ),
-                'store_info_extra_data'     => array(
-                    'label' => false,
-                    'value' => $extraData,
-                ),
-                'store_info_tax_regime'     => array(
-                    'label' => esc_html__('Code Tax Regime:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionTaxRegime(),
-                ),
-                'store_info_rea_office'     => array(
-                    'label' => esc_html__('Province business register office:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionProvinceOfficeBusinessRegister(),
-                ),
-                'store_info_rea_number'     => array(
-                    'label' => esc_html__('REA number:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionReaNumber(),
-                ),
-                'store_info_rea_liq_status' => array(
-                    'label' => esc_html__('Liquidation status:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => $reaStatus,
-                ),
-                'store_info_address'        => array(
-                    'label' => esc_html__('Address:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionAddress() . ' ' .
-                               GeneralFields::getGeneralInvoiceOptionCity() . ' ' .
-                               GeneralFields::getGeneralInvoiceOptionPostCode() . ' ' .
-                               GeneralFields::getGeneralInvoiceOptionCountryState() . ' ' .
-                               GeneralFields::getGeneralInvoiceOptionCountryProvince(),
-                ),
-                'store_info_rea_phone'      => array(
-                    'label' => esc_html__('Phone:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionPhoneNumber(),
-                ),
-                'store_info_rea_email'      => array(
-                    'label' => esc_html__('Email:', WC_EL_INV_TEXTDOMAIN),
-                    'value' => GeneralFields::getGeneralInvoiceOptionEmailAddress(),
-                ),
+                'store_info_extra_data' => $extraData,
+                'store_info_address'    => GeneralFields::getGeneralInvoiceOptionAddress() . ' ' .
+                                           GeneralFields::getGeneralInvoiceOptionCity() . ' ' .
+                                           GeneralFields::getGeneralInvoiceOptionPostCode() . ' ' .
+                                           GeneralFields::getGeneralInvoiceOptionCountryState() . ' ' .
+                                           GeneralFields::getGeneralInvoiceOptionCountryProvince(),
             );
             $params['data']['pdf']['billing']          = $obj->billing;
             $params['data']['pdf']['shipping']         = $obj->shipping ?: array();
             $params['data']['pdf']['nature_rc']        = $nature;
-            $params['data']['pdf']['ref_norm_rc']      = $nature;
-            $params['data']['pdf']['total_tax']        = $obj->total_tax;
+            $params['data']['pdf']['ref_norm_rc']      = $refNorm;
             $params['data']['pdf']['ref_n5_normative'] = getN5RefNormative();
+            $params['data']['pdf']['total_tax']        = $obj->total_tax;
             $params['data']['pdf']['footer_text']      = $options->getOptions('invoice_pdf_footer', true);
 
             if (defined('PDF_API_ROUTE') && PDF_API_ROUTE) {

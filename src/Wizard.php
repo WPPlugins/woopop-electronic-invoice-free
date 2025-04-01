@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -29,6 +28,7 @@ namespace WcElectronInvoice;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use function WcElectronInvoice\Functions\filterInput;
+use function WcElectronInvoice\Functions\popDeleteSavedFiles;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -93,7 +93,7 @@ class Wizard
         $wizard = filterInput($_GET, 'wizard', FILTER_UNSAFE_RAW) ?: null;
 
         // License exist user exist
-        if($licenseKey && $uidOption) {
+        if ($licenseKey && $uidOption) {
             return;
         }
 
@@ -138,71 +138,76 @@ class Wizard
      */
     public static function popGetUserLevel($update = false)
     {
-	    $cachedLevel = get_option( 'pop_user_level' );
-	    $expiration  = get_option( 'pop_user_level_expiration', 0 );
+        $current_time = time();
+        $cachedLevel  = get_option('pop_user_level');
+        $expiration   = get_option('pop_user_level_expiration', 0);
 
-	    /**
-	     * @since 6.0.0
-	     * Having the user id, means the wizard has been completed.
-	     *
-	     * Some time in the future we can get rid of the user id and just check for a license_key.
-	     * This is just a temporary solution to avoid breaking changes, since the license_key was there even before 6.0.0.
-	     */
-	    $uid = (int) get_option( 'pop_account_user_id', false );
-	    if ( ! $uid ) {
-		    // If the user id is not set, we can't get the user level, they have to complete the wizard first.
-		    return $cachedLevel;
-	    }
+        /**
+         * @since 6.0.0
+         * Having the user id, means the wizard has been completed.
+         *
+         * Some time in the future we can get rid of the user id and just check for a license_key.
+         * This is just a temporary solution to avoid breaking changes, since the license_key was there even before 6.0.0.
+         */
+        $uid = (int)get_option('pop_account_user_id', false);
+        if (! $uid) {
+            // If the user id is not set, we can't get the user level, they have to complete the wizard first.
+            return $cachedLevel;
+        }
 
-	    $licenseKey = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions( 'license_key' );
-	    if ( ! $licenseKey ) {
-		    // If the license key is not set, we can't get the user level, they have to complete the wizard first.
-		    return $cachedLevel;
-	    }
+        $licenseKey = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
+        if (! $licenseKey) {
+            // If the license key is not set, we can't get the user level, they have to complete the wizard first.
+            return $cachedLevel;
+        }
 
-	    if ( ! $update && $cachedLevel && $expiration > time() ) {
-		    // we have a cached level and it's not expired, also the refresh is not forced.
-		    return $cachedLevel;
-	    }
+        if (! $update && $cachedLevel && $expiration > time()) {
+            // we have a cached level and it's not expired, also the refresh is not forced.
+            return $cachedLevel;
+        }
 
-		// make the remote request
-	    $userLevelResponse = wp_remote_post( WC_EL_INV_POP_API_URL . 'user-level', [
+        // If the expiration date is no older than one month (30 days), the cached level is returned.
+        $one_month_ago = $current_time - (30 * DAY_IN_SECONDS);
+        if (! $update && $cachedLevel && $expiration >= $one_month_ago) {
+            return $cachedLevel;
+        }
+
+        // make the remote request
+        $userLevelResponse = wp_remote_post(WC_EL_INV_POP_API_URL . 'user-level', [
             'timeout' => 3,
-            'body'    => json_encode( [
-			    'license_key' => $licenseKey,
-		    ] ),
-		    'headers' => [
-			    'Content-Type' => 'application/json',
-		    ],
-	    ] );
-		
-		// handle errors
-	    if ( ! is_wp_error( $userLevelResponse ) && ! $update) {
-		    return $cachedLevel;
-	    }
+            'body'    => json_encode([
+                'license_key' => $licenseKey,
+            ]),
+            'headers' => [
+                'Content-Type' => 'application/json',
+            ],
+        ]);
 
-		// handle bad response
-	    $responseCode = wp_remote_retrieve_response_code( $userLevelResponse );
-	    if ( 404 === $responseCode ) {
-		    return $cachedLevel;
-	    }
+        // handle errors
+        if (! is_wp_error($userLevelResponse) && ! $update) {
+            return $cachedLevel;
+        }
 
-		// fetch the body
-	    $body = wp_remote_retrieve_body( $userLevelResponse );
-	    $data = json_decode( $body, true );
+        // handle bad response
+        $responseCode = wp_remote_retrieve_response_code($userLevelResponse);
+        if (404 === $responseCode) {
+            return $cachedLevel;
+        }
 
-		// handle wrong or empty data
-	    if ( empty( $data['user_level'] ) ) {
-		    return $cachedLevel;
-	    }
+        // fetch the body
+        $body = wp_remote_retrieve_body($userLevelResponse);
+        $data = json_decode($body, true);
 
-		// update the options
-	    update_option( 'pop_user_level', $data['user_level'], false );
-	    update_option( 'pop_user_level_expiration', time() + DAY_IN_SECONDS, false );
+        // handle wrong or empty data
+        if (empty($data['user_level'])) {
+            return $cachedLevel;
+        }
 
-	    $cachedLevel = $data['user_level'];
+        // update the options
+        update_option('pop_user_level', $data['user_level'], false);
+        update_option('pop_user_level_expiration', time() + DAY_IN_SECONDS, false);
 
-	    return $cachedLevel;
+        return $data['user_level'];
     }
 
     /**
@@ -213,107 +218,14 @@ class Wizard
      *
      * @return bool
      */
-	public static function isUserLevelGte( $level, $compare ){
-		$levels = [ 'free', 'growth', 'pro', 'enterprise' ];
-		
-		$levelIndex = array_search( $level, $levels );
-		$compareIndex = array_search( $compare, $levels );
-		
-		return $levelIndex >= $compareIndex;
-	}
-
-    /**
-     * Pro user Connect
-     *
-     * @param $uid
-     * @param $proConnection
-     * @param $licenseKey
-     *
-     * @return void
-     */
-    public static function proConnect($uid, $proConnection, $licenseKey)
+    public static function isUserLevelGte($level, $compare)
     {
-        if (! $uid && ! $proConnection) {
-            $license    = wp_remote_post(WC_EL_INV_POP_API_URL . 'get-customer-by-license', [
-                'timeout' => 15,
-                'body'    => json_encode([
-                    'license_key' => $licenseKey,
-                ]),
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                ],
-            ]);
-            if (! is_wp_error($license)) {
-                $responseCode = wp_remote_retrieve_response_code($license);
-                if(404 === $responseCode) {
-                    return;
-                }
+        $levels = ['free', 'growth', 'pro', 'enterprise'];
 
-                $body = wp_remote_retrieve_body($license);
-                $data = json_decode($body, true);
+        $levelIndex   = array_search($level, $levels);
+        $compareIndex = array_search($compare, $levels);
 
-                if (isset($data['customer_id']) && $data['customer_id']) {
-                    $userID = $data['customer_id'];
-
-                    // Store account user ID
-                    update_option('pop_account_user_id', $userID);
-                    update_option('pop_account_pro_connect_user_id', true);
-
-                    $configurations = [
-                        "uid"                                  => $userID,
-                        "license_key"                          => $licenseKey,
-                        "general_store_your_name"              => get_option('wc_el_inv-general_store_your_name'),
-                        "general_store_your_surname"           => get_option('wc_el_inv-general_store_your_surname'),
-                        "general_store_company_name"           => get_option('wc_el_inv-general_store_company_name'),
-                        "general_store_vat_number"             => get_option('wc_el_inv-general_store_vat_number'),
-                        "general_store_tax_regime"             => get_option('wc_el_inv-general_store_tax_regime'),
-                        "general_store_phone"                  => get_option('wc_el_inv-general_store_phone'),
-                        "general_store_email"                  => get_option('wc_el_inv-general_store_email'),
-                        "province_business_register_office"    => get_option('wc_el_inv-province_business_register_office'),
-                        "rea_registration_number"              => get_option('wc_el_inv-rea_registration_number'),
-                        "liquidation_status"                   => get_option('wc_el_inv-liquidation_status'),
-                        "general_store_vat_number_transmitter" => get_option('wc_el_inv-general_store_vat_number_transmitter'),
-                        "general_store_phone_transmitter"      => get_option('wc_el_inv-general_store_phone_transmitter'),
-                        "general_store_email_transmitter"      => get_option('wc_el_inv-general_store_email_transmitter'),
-                    ];
-                    $config         = wp_remote_post(WC_EL_INV_POP_API_URL . 'wizard-config-setup', [
-                        'timeout' => 15,
-                        'body'    => json_encode([
-                            'configurations' => $configurations,
-                            'plugin_version' => WC_EL_INV_VERSION,
-                        ]),
-                        'headers' => [
-                            'Content-Type' => 'application/json',
-                            'X-API-Key'    => WC_EL_INV_X_API_KEY,
-                        ],
-                    ]);
-
-                    if (! is_wp_error($config)) {
-                        $body = wp_remote_retrieve_body($config);
-                        $data = json_decode($body, true);
-                        if (! empty($data['user_data']) && true === $data['user_data']['success']) {
-                            // Set configuration
-                            if (! empty($data['user_data']['configurations'])) {
-                                // Fetch and store user level
-                                \WcElectronInvoice\Wizard::popGetUserLevel(true);
-                                // Store account user ID
-                                update_option('pop_account_user_id', $userID);
-                                update_option('pop_account_pro_connect_user_id', true);
-                                wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=general&connected=true'));
-                                die();
-                            }
-                        } elseif (false === $data['user_data']['success'] && true === $data['user_data']['required_wizard']) {
-                            // Init wizard
-                            wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=wizard&wizard=init'));
-                            die();
-                        }
-                    }
-                } else {
-                    update_option('pop_account_user_id', false);
-                    update_option('pop_account_pro_connect_user_id', false);
-                }
-            }
-        }
+        return $levelIndex >= $compareIndex;
     }
 
     /**
@@ -396,6 +308,9 @@ class Wizard
                 // Store account user ID
                 update_option('pop_account_user_id', $user_id);
 
+                // Delete cached files
+                do_action('wc_el_inv-delete_cached_legal_file');
+
                 // Set license
                 $this->setLicense($data['user_data']['license_key']);
 
@@ -432,12 +347,12 @@ class Wizard
      *
      * @return object
      */
-    public function updateConfig($user_id, $license_key = null): object
+    public function updateConfig($user_id = null, $license_key = null): object
     {
-        if(! $license_key) {
+        if (! $license_key) {
             $license_key = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');
         }
-        $response   = wp_remote_post(WC_EL_INV_API_DOMAIN . '/wp-json/wp-pop/v1/wizard-config-get', [
+        $response = wp_remote_post(WC_EL_INV_API_DOMAIN . '/wp-json/wp-pop/v1/wizard-config-get', [
             'timeout' => 15,
             'body'    => json_encode([
                 'license_key' => $license_key,
@@ -471,8 +386,13 @@ class Wizard
                         }
                     }
 
-					// Fetch and store user level
+                    // Fetch and store user level
                     \WcElectronInvoice\Wizard::popGetUserLevel(true);
+                    // Update allowed addon
+                    Plugin::allowedAddon(true);
+
+                    // Delete cached files
+                    do_action('wc_el_inv-delete_cached_legal_file');
                 }
             } else {
                 error_log('method updateConfig: response error code' . $responseCode);

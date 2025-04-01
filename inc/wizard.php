@@ -88,7 +88,7 @@ echo "/* ]]> */</script>\n";
     <?php if ('prod' === WC_EL_INV_ENV && $requiredFields && $uidOption) : ?>
         <div id="config-end">
             <?php
-            echo sprintf('<div style="margin:20px 0;" class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s</p></div>',
+            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s</p></div>',
                 esc_html__("The data configuration has been completed. You will shortly be redirected to the 'General' section.",
                     WC_EL_INV_TEXTDOMAIN)
             ); ?>

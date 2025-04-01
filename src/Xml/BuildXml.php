@@ -853,7 +853,8 @@ class BuildXml extends BuildQuery
                         if (!is_writable($tempZipDir)) {
                             @chmod($tempZipDir, 0755);
                             if (!is_writable($tempZipDir)) {
-                                wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.', WC_EL_INV_TEXTDOMAIN));
+                                wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
+                                    WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempZipDir);
                             }
                         }
                     }

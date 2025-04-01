@@ -3,7 +3,7 @@
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
 * **Tested up to:** 6.7
-* **Stable tag:** 6.0.5
+* **Stable tag:** 6.1.0
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -130,6 +130,12 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.1.0 - 31/03/2025 =
+* Fix: removed the options un used for ES account
+* Improve: configuration panel
+* Add: API v2 introduced
+* Add: clear cached legal files on account change
+
 = 6.0.5 - 12/03/2025 =
 * Fix: Call to a member function get_sku() on bool
 * Fix: The queried order is useful only when requesting single items

@@ -14,6 +14,8 @@ abstract class Order extends OrderAbstract {
 
 	abstract function get_date_created();
 
+	abstract function get_date_modified();
+
 	abstract function get_shipping_total();
 
 	abstract function get_shipping_tax();

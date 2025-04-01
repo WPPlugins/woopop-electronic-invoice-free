@@ -101,6 +101,10 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form {
   margin-top: 0;
 }
 
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form .pop_account > th[scope=row] {
+  display: none !important;
+}
+
 body.toplevel_page_wc_el_inv-options-page .current-setting_section_general .wc_el_inv-form.pop_not_connected .form-table,
 body.toplevel_page_wc_el_inv-options-page .current-setting_section_general .wc_el_inv-form.pop_not_connected .wc_el_inv__tabs.active_general {
   display: none;
@@ -393,6 +397,11 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   display:     flex;
   align-items: center;
   color:       green;
+}
+
+.wc_el_inv__header .license_status_info.valid a {
+  color:           green !important;
+  text-decoration: none !important;
 }
 
 .wc_el_inv__header .license_status_info.invalid {
@@ -1353,8 +1362,16 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   display: block;
 }
 
-#store_invoice_transmitter-description p,
+#store_invoice-description {
+  margin-top: 30px;
+  border-top: 1px solid #ddd;
+}
+
 #store_invoice-description p {
+  margin-top: 15px;
+}
+
+#store_invoice_transmitter-description p {
   margin: 0;
 }
 
@@ -1401,10 +1418,6 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   border-bottom: 1px solid #ccc;
 }
 
-#reverse_charge_invoice_info-description {
-  display: none;
-}
-
 .reverse_charge_info_trigger {
   cursor: pointer;
 }
@@ -1425,71 +1438,77 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   text-align:       center !important;
 }
 
-/* WC integration */
+/* General */
+#wc_output_fields .GeneralInvoiceData_output_fields {
+  max-width: 900px;
+}
+
 #wc_output_fields .GeneralInvoiceData_output_fields,
 #wc_output_fields .GeneralInvoiceData_output_fields.active {
   display: block;
 }
 
-#wc_output_fields .ReverseChargeData_output_fields {
-  display: none;
-}
-
-#wc_output_fields .ReverseChargeData_output_fields table tr:nth-child(3),
-#wc_output_fields .ReverseChargeData_output_fields table tr:nth-child(5),
-#wc_output_fields .ReverseChargeData_output_fields table tr:nth-child(7),
-#wc_output_fields .ReverseChargeData_output_fields table tr:nth-child(9),
-#wc_output_fields .ReverseChargeData_output_fields table tr:nth-child(11) {
+/* ReverseCharge */
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields table tr:nth-child(3),
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields table tr:nth-child(5),
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields table tr:nth-child(7),
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields table tr:nth-child(9),
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields table tr:nth-child(11) {
   border-bottom: 1px solid #ddd;
 }
 
-#wc_output_fields .ReverseChargeData_output_fields.active {
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields.active {
   display: block;
 }
 
-#wc_output_fields .ReverseChargeData_output_fields input.ref-nature {
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields input.ref-nature {
   background-color: #e5f2f8;
 }
 
-#wc_output_fields .ReverseChargeData_output_fields input.ref-nature[value=""] {
+.wc_el_inv-form .form-table tr.reverse_charge .ReverseChargeData_output_fields input.ref-nature[value=""] {
   background-color: #fff;
 }
 
-#wc_output_fields + table.form-table {
+.wc_el_inv-form .section_advanced_navs > th[scope=row] {
   display: none;
 }
 
-#wc_output_fields + table.form-table.active {
-  display: block;
+.wc_el_inv-form .form-table tr.import_collections,
+.wc_el_inv-form .form-table tr.export_collections {
+  display: none; /* default */
 }
 
-#wc_output_fields #wc_output_fields_nav ul {
+.wc_el_inv-form .form-table tr.reverse_charge > th[scope=row] {
+  display: none;
+}
+
+.wc_el_inv-form .form-table tr.reverse_charge > th[scope=row] + td {
+  width: 100% !important;
+}
+
+.wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul {
   display:    flex;
   list-style: none;
 }
 
-#wc_output_fields #wc_output_fields_nav ul li::after {
+.wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul li::after {
   position: relative;
   content:  "|";
   margin:   0 10px;
 }
 
-/*#wc_output_fields #wc_output_fields_nav ul li a {*/
-/*  text-decoration: none;*/
-/*}*/
-
-#wc_output_fields #wc_output_fields_nav ul li a:focus {
+.wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul li a:focus {
   box-shadow: none;
 }
 
 
-#wc_output_fields #wc_output_fields_nav ul li a.active {
+.wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul li a.active {
   text-decoration: none;
   font-weight:     700;
   color:           #000;
 }
 
-#wc_output_fields #wc_output_fields_nav ul li:last-of-type::after {
+.wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul li:last-of-type::after {
   display: none;
 }
 
@@ -1536,7 +1555,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 }
 
 .pop-notice p {
-  margin: 0.6em 0;
+  margin: 0.6em 0 !important;
 }
 
 .pop-notice.notice-warning {
@@ -1798,12 +1817,12 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
     margin: 5px;
   }
 
-  #wc_output_fields #wc_output_fields_nav ul {
+  .wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul {
     flex-direction: column;
     padding:        10px;
   }
 
-  #wc_output_fields #wc_output_fields_nav ul li::after {
+  .wc_el_inv-form .section_advanced_navs #wc_output_fields_nav ul li::after {
     display: none;
   }
 }

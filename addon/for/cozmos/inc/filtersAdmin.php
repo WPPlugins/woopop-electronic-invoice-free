@@ -78,7 +78,7 @@ $filters = array(
                     $pdf_file                  = $order->get_meta('pop_invoice_file_pdf');
 
                     if ($xml_file && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
-                        if (file_exists(ABSPATH . $xml_file)) {
+                        if (file_exists(ABSPATH . $xml_file) && is_file(ABSPATH . $xml_file)) {
                             unlink(ABSPATH . $xml_file); // delete file
                             $order->delete_meta('pop_invoice_file_xml'); // delete meta
                             $order->save();
@@ -86,7 +86,7 @@ $filters = array(
                     }
 
                     if ($xml_file_stylized && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
-                        if (file_exists(ABSPATH . $xml_file_stylized)) {
+                        if (file_exists(ABSPATH . $xml_file_stylized) && is_file(ABSPATH . $xml_file_stylized)) {
                             unlink(ABSPATH . $xml_file_stylized); // delete file
                             $order->delete_meta('pop_invoice_file_xml_stylized'); // delete meta
                             $order->save();
@@ -94,17 +94,18 @@ $filters = array(
                     }
 
                     if ($pdf_file && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
-                        if (file_exists(ABSPATH . $pdf_file)) {
+                        if (file_exists(ABSPATH . $pdf_file) && is_file(ABSPATH . $pdf_file)) {
                             unlink(ABSPATH . $pdf_file); // delete file
                             $order->delete_meta('pop_invoice_file_pdf'); // delete meta
                             $order->save();
                         }
                     }
 
-                    if (empty($_POST) && ($xml_file || $pdf_file)) {
+                    if (empty($_POST) && ($xml_file || $xml_file_stylized || $pdf_file)) {
                         echo "<style>.pop-cozmoslabs p {margin:0;width:100%}</style>";
-                        echo sprintf('<div class="pop-cozmoslabs cozmoslabs-form-field-wrapper"><p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml:</label> %s</p><p><label class="cozmoslabs-form-field-label">pop_invoice_file_pdf:</label> %s</p></div>',
+                        echo sprintf('<div class="pop-cozmoslabs cozmoslabs-form-field-wrapper"><p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml:</label> %s</p><p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml_stylized:</label> %s</p><p><label class="cozmoslabs-form-field-label">pop_invoice_file_pdf:</label> %s</p></div>',
                             $xml_file,
+                            $xml_file_stylized,
                             $pdf_file
                         );
                     }

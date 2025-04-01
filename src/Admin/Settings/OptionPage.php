@@ -220,8 +220,8 @@ final class OptionPage extends OptionFields
             ),
             array(
                 'parent_slug' => $this->menuSlug,
-                'page_title'  => esc_html__('Provider Integration', WC_EL_INV_TEXTDOMAIN),
-                'menuTitle'   => esc_html__('Provider Integration', WC_EL_INV_TEXTDOMAIN),
+                'page_title'  => esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN),
+                'menuTitle'   => esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN),
                 'capability'  => $this->capability,
                 'menuSlug'    => 'admin.php?page=' . $this->menuSlug . '&tab=provider-integration',
                 'function'    => null,
@@ -368,7 +368,7 @@ final class OptionPage extends OptionFields
         $adminBar->add_menu(array(
             'parent' => $this->optionsName,
             'id'     => $this->optionsName . '-provider-integration',
-            'title'  => esc_html__('Provider Integration', WC_EL_INV_TEXTDOMAIN),
+            'title'  => esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN),
             'href'   => esc_url(admin_url('admin.php?page=' . $this->menuSlug . '&tab=provider-integration')),
         ));
         $adminBar->add_menu(array(
@@ -823,7 +823,7 @@ final class OptionPage extends OptionFields
 
                 if (is_array($tab['header']) && ! empty($tab['header'])) {
                     if ('provider-integration' === $key) {
-                        $icon = ! checkOptions('checkout') ? '<span title="' . esc_html__('Complete the fields in the "Provider Integration" tab',
+                        $icon = ! checkOptions('checkout') ? '<span title="' . esc_html__('Complete the fields in the "Checkout" tab',
                                 WC_EL_INV_TEXTDOMAIN) . '" class="field-verification dashicons dashicons-dismiss"></span>' : '';
                     } elseif ('numeration' === $key) {
                         $icon = ! checkOptions('numeration') ? '<span title="' . esc_html__('Complete the fields in "Numeration"',
@@ -1151,26 +1151,9 @@ final class OptionPage extends OptionFields
     {
         $sanitizedValue = sanitize($postData);
         $tab            = filterInput($_POST, 'tab', FILTER_UNSAFE_RAW);
-        if ('provider-integration' === $tab) {
-            // WC integration default options key
+        if ('advanced' === $tab) {
+            // advanced default options key
             $optionsKeyDefault = array(
-                // General store
-                /*
-                 * Saved from API wp-pop
-                'wc_el_inv-general_store_your_name',
-                'wc_el_inv-general_store_your_surname',
-                'wc_el_inv-general_store_company_name',
-                'wc_el_inv-general_store_vat_number',
-                'wc_el_inv-general_store_tax_regime',
-                'wc_el_inv-province_business_register_office',
-                'wc_el_inv-rea_registration_number',
-                'wc_el_inv-liquidation_status',
-                'wc_el_inv-general_store_phone',
-                'wc_el_inv-general_store_email',
-                'wc_el_inv-general_store_vat_number_transmitter',
-                'wc_el_inv-general_store_phone_transmitter',
-                'wc_el_inv-general_store_email_transmitter',
-                */
                 // Reverse charge
                 'wc_el_inv-invoice_vies_check',
                 'wc_el_inv-global_active_reverse_charge',
@@ -1222,7 +1205,7 @@ final class OptionPage extends OptionFields
             $uidOption = (int)get_option('pop_account_user_id', false);
             if ($uidOption) {
                 $wizard = new Wizard();
-                $config = $wizard->updateConfig($uidOption, $options['wc_el_inv-settings-license_key']);
+                $config = $wizard->updateConfig(null, $options['wc_el_inv-settings-license_key']);
 
                 // Set license_key from API
                 if (property_exists($config, 'license_key') && isset($config->license_key)) {

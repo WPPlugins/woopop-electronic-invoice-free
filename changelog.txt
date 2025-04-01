@@ -1,3 +1,9 @@
+= 6.1.0 - 31/03/2025 =
+Fixed: removed the options un used for ES account
+Improve: configuration panel
+Added: API v2 introduced
+Added: clear cached legal files on account change
+
 = 6.0.5 - 12/03/2025 =
 Fixed: Call to a member function get_sku() on bool
 Fixed: The queried order is useful only when requesting single items

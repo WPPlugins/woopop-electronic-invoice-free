@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -30,29 +29,27 @@ if (! defined('ABSPATH')) {
 }
 
 $uidOption = (int)get_option('pop_account_user_id', false);
-$key = WcElectronInvoice\Admin\Settings\OptionPage::getK();
-
-$tabs = array(
+$tabs      = array(
     // General tab.
-    'general'     => array(
+    'general'              => array(
         'header'     => array(
             '<i class="dashicons dashicons-admin-settings"></i>',
             esc_html__('General', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_general',
-        'submit'     => ($uidOption && $key),
+        'submit'     => false,
     ),
     // Provider Integration.
     'provider-integration' => array(
         'header'     => array(
-            '<i class="dashicons dashicons-admin-plugins"></i>',
-            esc_html__('Provider Integration', WC_EL_INV_TEXTDOMAIN),
+            '<i class="dashicons dashicons-cart"></i>',
+            esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_provider-integration',
         'submit'     => true,
     ),
     // Numeration.
-    'numeration'     => array(
+    'numeration'           => array(
         'header'     => array(
             '<i class="dashicons dashicons-editor-ol-rtl"></i>',
             esc_html__('Numeration', WC_EL_INV_TEXTDOMAIN),
@@ -61,7 +58,7 @@ $tabs = array(
         'submit'     => true,
     ),
     // Invoice / Documents
-    'invoice'     => array(
+    'invoice'              => array(
         'header'     => array(
             '<i class="dashicons dashicons-media-text"></i>',
             esc_html__('Documents', WC_EL_INV_TEXTDOMAIN),
@@ -70,7 +67,7 @@ $tabs = array(
         'submit'     => true,
     ),
     // Advanced
-    'advanced'     => array(
+    'advanced'             => array(
         'header'     => array(
             '<i class="dashicons dashicons-admin-generic"></i>',
             esc_html__('Advanced', WC_EL_INV_TEXTDOMAIN),
@@ -79,7 +76,7 @@ $tabs = array(
         'submit'     => true,
     ),
     // Xml tab.
-    'xml'         => array(
+    'xml'                  => array(
         'header'     => array(
             '<i class="dashicons dashicons-media-code"></i>',
             esc_html__('Invoices', WC_EL_INV_TEXTDOMAIN),
@@ -111,7 +108,7 @@ if ($sdiPecActive) {
 } elseif ($ficActive) {
     $addonTitle = 'Fatture in Cloud';
 }
-if($addonTitle) {
+if ($addonTitle) {
     $tabs['addon'] = array(
         'header'     => array(
             '<i class="dashicons dashicons-admin-settings"></i>',
@@ -121,8 +118,6 @@ if($addonTitle) {
         'submit'     => true,
     );
 }
-
-$uidOption = (int)get_option('pop_account_user_id', false);
 if (! $uidOption) {
     // Wizard tab.
     $tabs['wizard'] = array(
@@ -134,4 +129,5 @@ if (! $uidOption) {
         'submit'     => false,
     );
 }
+
 return apply_filters('wc_el_inv-page_settings_tab', $tabs);

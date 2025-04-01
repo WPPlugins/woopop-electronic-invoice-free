@@ -1500,3 +1500,86 @@ function containsNumber($string, $number)
 
     return preg_match($pattern, $string) === 1;
 }
+
+/**
+ * returnLocalFile
+ *
+ * @param $data
+ * @param $returnFile
+ *
+ * @return false|string|void
+ */
+function returnLocalFile($data, $returnFile)
+{
+    $objID    = $data['id'];
+    $provider = $data['order_provider'];
+
+    // Get order obj
+    $order = OrderQuery::instance()->getProviderOrder($objID, $provider);
+    $type  = $order->get_type();
+    if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+        $order = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
+    }
+
+    $xml_invoice_file              = $order->get_meta('pop_invoice_file_xml') ?: null;
+    $xml_credit_note_file          = $order->get_meta('pop_credit_note_file_xml') ?: null;
+    $xml_invoice_file_stylized     = $order->get_meta('pop_invoice_file_xml_stylized') ?: null;
+    $xml_credit_note_file_stylized = $order->get_meta('pop_credit_note_file_xml_stylized') ?: null;
+    $pdf_invoice_file              = $order->get_meta('pop_invoice_file_pdf') ?: null;
+    $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf') ?: null;
+
+    // If the XML or PDF file already exists, use its content or URL
+    if ('xml' === $returnFile &&
+        (file_exists(ABSPATH . $xml_invoice_file) ||
+         file_exists(ABSPATH . $xml_credit_note_file) ||
+         file_exists(ABSPATH . $xml_invoice_file_stylized) ||
+         file_exists(ABSPATH . $xml_credit_note_file_stylized)
+        )
+    ) {
+        $xml_path = null;
+
+        if (false === boolval($data['view']) && 'shop_order_refund' === $type) {
+            $xml_path = $xml_credit_note_file;
+        } elseif (false === boolval($data['view']) && 'shop_order' === $type) {
+            $xml_path = $xml_invoice_file;
+        }
+        if (true === boolval($data['view']) && 'shop_order_refund' === $type) {
+            $xml_path = $xml_credit_note_file_stylized;
+        } elseif (true === boolval($data['view']) && 'shop_order' === $type) {
+            $xml_path = $xml_invoice_file_stylized;
+        }
+
+        if ($xml_path) {
+            // single Download file
+            if (isset($data['save']) && true === boolval($data['save']) && false === boolval($data['save_bulk'])) {
+                $full_path = ABSPATH . $xml_path;
+                if (file_exists($full_path)) {
+                    header('Content-Type: application/octet-stream');
+                    header('Content-Disposition: attachment; filename="' . basename($full_path) . '"');
+                    header('Content-Length: ' . filesize($full_path));
+                    readfile($full_path);
+                    exit;
+                }
+            } elseif(false === boolval($data['save_bulk'])) {
+                // Single file redirect for view
+                $file_url = esc_url(home_url("/{$xml_path}"));
+                wp_redirect($file_url);
+                exit;
+            } else {
+                // Return local file string
+                return file_get_contents(ABSPATH . $xml_path);
+            }
+        }
+    } elseif ('pdf' === $returnFile && (file_exists(ABSPATH . $pdf_invoice_file) || file_exists(ABSPATH . $pdf_credit_note_file))) {
+        if ('shop_order_refund' === $type) {
+            $pdf_path = $pdf_credit_note_file;
+        } else {
+            $pdf_path = $pdf_invoice_file;
+        }
+        if ($pdf_path) {
+            $file_url = esc_url(home_url("/{$pdf_path}"));
+            wp_redirect($file_url);
+            exit;
+        }
+    }
+}

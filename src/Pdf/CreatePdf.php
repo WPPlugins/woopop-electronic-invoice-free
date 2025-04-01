@@ -112,7 +112,7 @@ final class CreatePdf
 
             if (! empty($tempPDF) && count($tempPDF) > 1) {
                 foreach ($tempPDF as $file) {
-                    if (file_exists($file)) {
+                    if (file_exists($file) && is_file($file)) {
                         $info = pathinfo($file);
                         if ('index' === $info['filename'] && 'php' === $info['extension']) {
                             continue;
@@ -144,6 +144,14 @@ final class CreatePdf
     public function attachmentsPdfToEmail($attachments, $emailID, $order)
     {
         $provider = 'woocommerce';
+
+        // Order null, return!
+        $wcOrderClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
+        if (! $order instanceof $wcOrderClass) {
+            error_log("[WcElectronInvoice] attachmentsPdfToEmail error: order = null, emailID = {$emailID}");
+
+            return $attachments;
+        }
 
         // Send attachments via email ?
         $active = OptionPage::init()->getOptions('invoice_via_email');
@@ -300,6 +308,18 @@ final class CreatePdf
             $pdf = $attachments;
         } else {
             return $attachments;
+        }
+
+        $pdfDir = Plugin::getPluginDirPath('/tempPdf');
+        if (! is_dir($pdfDir)) {
+            wp_mkdir_p(trailingslashit($pdfDir));
+            if (! is_writable($pdfDir)) {
+                @chmod($pdfDir, 0755);
+                if (! is_writable($pdfDir)) {
+                    wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
+                        WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $pdfDir);
+                }
+            }
         }
 
         $pdfPath = Plugin::getPluginDirPath('/tempPdf/invoice.pdf');

@@ -736,6 +736,9 @@ final class InvoiceFields
         // Numeration type
         $numerationType = $order->get_meta('_billing_choice_type') ?: 'invoice';
 
+        // Shop order number
+        $number = $order->get_meta('order_number_invoice');
+
         if ('shop_order_refund' === $order->get_type()) {
             $parentOrder    = wc_get_order($order->get_parent_id());
             $numerationType = $parentOrder->get_meta('_billing_choice_type');
@@ -778,31 +781,34 @@ final class InvoiceFields
          */
         $suffix = apply_filters('wc_el_inv-suffix_number', $suffix, $order);
 
-        $formattedNumber = $order->get_meta("{$order->get_type()}_formatted_number_{$order->get_id()}") ?? null;
+		$formattedNumberMeta = "{$order->get_type()}_formatted_number_{$order->get_id()}";
+        $formattedNumber = $order->get_meta( $formattedNumberMeta ) ?? null;
         if ($formattedNumber) {
             $number = apply_filters('wc_el_inv-normalize_formatted_number', $formattedNumber, $order);
             // Update formatted if number invoice is numeric value
-            if(is_numeric($number) && ($prefix || $number)) {
+            if(is_numeric($number) && ($prefix || $suffix)) {
                 $number = "{$prefix}{$number}{$suffix}";
-                $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
-                $order->save();
             }
-
-            return $number;
         } else {
-            $number = $order->get_meta('order_number_invoice');
-
             // Invoice number
             $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
-
             // Invoice number
             $number = isset($number) && 0 !== $number && '' !== $number ? "{$prefix}{$invNumber}{$suffix}" : '';
-
-            $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
-            $order->save();
         }
 
-        return apply_filters('wc_el_inv-list-table-invoice-number', $number, $order, $prefix);
+        $is_backend_orders_list = is_admin() && (
+                ($GLOBALS['pagenow'] === 'edit.php' && isset($_GET['post_type']) && $_GET['post_type'] === 'shop_order') ||
+                ($GLOBALS['pagenow'] === 'admin.php' && isset($_GET['page']) && $_GET['page'] === 'wc-orders')
+            );
+
+		$number = apply_filters('wc_el_inv-list-table-invoice-number', $number, $order, $prefix);
+
+		if( $number !== $formattedNumber && ! $is_backend_orders_list ){
+			$order->update_meta($formattedNumberMeta, $number);
+			$order->save();
+		}
+
+		return $number;
     }
 
     /**
@@ -898,8 +904,6 @@ final class InvoiceFields
             return;
         }
 
-        $orderData = $order->get_data();
-
         echo '<div class="wc_el_inv__general-order">';
         echo sprintf('<h3>%s %s</h3>',
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -908,8 +912,7 @@ final class InvoiceFields
         );
 
         // Get date completed
-        $dateCompleted = isset($orderData['date_completed']) && '' !== $orderData['date_completed'] ?
-            $orderData['date_completed'] : $orderData['date_modified'];
+        $dateCompleted = $order->get_date_completed() !== null ? $order->get_date_completed() : $order->get_date_modified();
         $invoiceNumber = $order->get_meta('order_number_invoice');
         $processingDate = $order->get_meta('_date_processing_set');
         if (! is_null($processingDate) && '' !== $processingDate) {
@@ -1071,10 +1074,9 @@ final class InvoiceFields
                         continue;
                     }
 
-                    $dateRefund = $refund->get_data();
                     $refundID   = $refund->get_id();
                     // Get date refund
-                    $dateRefund    = $dateRefund['date_created'];
+                    $dateRefund    = $refund->get_date_created();
                     $invoiceNumber = $refund->get_meta("refund_number_invoice-{$refundID}");
 
                     $invoiceNumberView = null;
@@ -1224,7 +1226,6 @@ final class InvoiceFields
      */
     public function viewBillingFieldsFilter($order)
     {
-        $orderData = $order->get_data();
         $output    = $type = $viesMsg = '';
 
         if (! empty($this->fields)) {
@@ -1249,19 +1250,19 @@ final class InvoiceFields
                 if ('sdi_type' === $key && '' === $meta) {
                     $meta = '0000000';
                     // empty SDI extra UE
-                    if (! in_array($orderData['billing']['country'], self::$euVatCountry, true)) {
+                    if (! in_array($order->get_billing_country(), self::$euVatCountry, true)) {
                         $meta = 'XXXXXXX';
                     }
                 }
 
                 // Vies check message.
-                if (in_array($orderData['billing']['country'], self::$euVatCountry, true) &&
-                    'IT' !== $orderData['billing']['country'] && 'vat_number' === $key
+                if (in_array($order->get_billing_country(), self::$euVatCountry, true) &&
+                    'IT' !== $order->get_billing_country() && 'vat_number' === $key
                 ) {
                     $invoiceType = $this->getMeta($order, 'invoice_type');
                     $vatNumber   = $this->getMeta($order, 'vat_number');
                     if ('company' === $invoiceType || 'freelance' === $invoiceType) {
-                        $check          = $this->viesCheck($vatNumber, $orderData['billing']['country']);
+                        $check          = $this->viesCheck($vatNumber, $order->get_billing_country());
                         $orderViesCheck = $order->get_meta('order_vies_check') ?: false;;
                         if (false === $check || ! $orderViesCheck) {
                             $viesMsg = sprintf('<span style="color:red;"> %s <a target="_blank" href="%s">%s</a></span>',

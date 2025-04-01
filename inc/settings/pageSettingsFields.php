@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -109,19 +108,23 @@ switch ($section) {
             'field_id'       => 'pop_cloud_disconnect',
             'field_title'    => '',
             'field_callback' => function () {
-                $uidOption = (int)get_option('pop_account_user_id', false);
+                $uidOption  = (int)get_option('pop_account_user_id', false);
+                $licenseKey = OptionPage::init()->getOptions('license_key') || null;
+
+                if ($licenseKey || $uidOption) :
+                    echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s - <a target="_blank" href="https://wp-pop.freshdesk.com/support/tickets/new">wp-pop.freshdesk.com/support</a></p></div>',
+                        esc_html__('If you need to modify this data, please go to the customer area and open a ticket.',
+                            WC_EL_INV_TEXTDOMAIN)
+                    );
+                endif;
+
                 if ($uidOption) {
+                    echo '<div class="GeneralInvoiceData_output_fields">';
                     $disconnect = esc_url_raw(add_query_arg([
                         'page'       => 'wc_el_inv-options-page',
                         'tab'        => 'general',
                         'disconnect' => 'true',
                     ], admin_url('/admin.php')));
-
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo sprintf('<a id="button_pop_cloud_disconnect" class="button button-primary" href="%s"><span class="dashicons dashicons-unlock"></span> %s</a>',
-                        esc_url($disconnect),
-                        esc_html__('Disconnect from POP', WC_EL_INV_TEXTDOMAIN)
-                    );
 
                     $country        = GeneralFields::getGeneralInvoiceOptionCountryState();
                     $taxRegime      = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
@@ -132,37 +135,264 @@ switch ($section) {
                                 false)];
                     }
 
-                    $accountData = [
-                        get_option("wc_el_inv-general_store_your_name", false)    => esc_html__('Name:',
-                            WC_EL_INV_TEXTDOMAIN),
-                        get_option("wc_el_inv-general_store_your_surname", false) => esc_html__('Surname:',
-                            WC_EL_INV_TEXTDOMAIN),
-                        get_option("wc_el_inv-general_store_company_name", false) => esc_html__('Company Name:',
-                            WC_EL_INV_TEXTDOMAIN),
-                        get_option("wc_el_inv-general_store_vat_number", false)   => esc_html__('VAT number:',
-                            WC_EL_INV_TEXTDOMAIN),
-                        $storeTaxRegime                                           => esc_html__('Tax Regime:',
-                            WC_EL_INV_TEXTDOMAIN),
-                    ];
+                    $name    = get_option("wc_el_inv-general_store_your_name", '');
+                    $surname = get_option("wc_el_inv-general_store_your_surname", '');
+                    $company = get_option("wc_el_inv-general_store_company_name", '');
+                    $vat     = get_option("wc_el_inv-general_store_vat_number", '');
 
-                    $accountData = array_filter($accountData);
-
-                    if (! empty($accountData)) {
-                        $level      = \WcElectronInvoice\Wizard::popGetUserLevel();
-                        $level      = ucfirst($level);
-                        $levelLabel = esc_html__('User level:', WC_EL_INV_TEXTDOMAIN);
-
-                        echo '<ul class="pop_account_panel">';
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                        echo "<li class='user_level'><b>{$levelLabel}</b> {$level}</li>";
-                        foreach ($accountData as $value => $label) {
-                            if ($value && $label) {
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo "<li><b>{$label}</b> {$value}</li>";
-                            }
-                        }
-                        echo '</ul>';
+                    echo '<div class="pop_account_panel">';
+                    echo '<p style="margin-bottom:15px;font-size:13px;">';
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    echo sprintf(esc_html__('You are logged in as %s %s (%s - %s)', WC_EL_INV_TEXTDOMAIN), $name,
+                        $surname, $company, $vat);
+                    echo '</p>';
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    echo sprintf('<a id="button_pop_cloud_disconnect" class="button button-primary" href="%s"><span class="dashicons dashicons-unlock"></span> %s</a>',
+                        esc_url($disconnect),
+                        esc_html__('Disconnect from POP', WC_EL_INV_TEXTDOMAIN)
+                    );
+                    echo '</div>';
+                    // General invoice data
+                    if (class_exists('\WcElectronInvoice\Admin\Settings\TableFields') &&
+                        method_exists('\WcElectronInvoice\Admin\Settings\TableFields', 'output')
+                    ) {
+                        $taxRegime         = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
+                        $countryCode       = GeneralFields::getGeneralInvoiceOptionCountryState() ?: 'IT';
+                        $verificationField = ! checkOptions('general') ? 'field-verification' : '';
+                        $generalShopFields = apply_filters('wc_el_inv-general_shop_fields', array(
+                            // Invoice data
+                            array(
+                                'title' => '',
+                                'type'  => 'title',
+                                'desc'  => esc_html__(
+                                    'This data will be used for the correct generation of XML and PDF documents',
+                                    WC_EL_INV_TEXTDOMAIN
+                                ),
+                                'id'    => 'store_invoice',
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_country',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Company registration country:',
+                                    WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => $verificationField,
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_your_name',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Name:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => $verificationField,
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_your_surname',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Surname:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => $verificationField,
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_company_name',
+                                'type'              => 'text',
+                                'title'             => esc_html__('(*) Company Name:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                //esc_html__('Please enter your company name', WC_EL_INV_TEXTDOMAIN),
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => $verificationField,
+                                'custom_attributes' => array(
+                                    'required' => 'required',
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_vat_number',
+                                'type'              => 'text',
+                                'title'             => esc_html__('(*) VAT number:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                //esc_html__('Please enter your VAT code (numbers only)', WC_EL_INV_TEXTDOMAIN),
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => $verificationField,
+                                'custom_attributes' => array(
+                                    'required' => 'required',
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_tax_regime',
+                                'type'              => 'select',
+                                'title'             => esc_html__('(*) Tax Regime:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                //esc_html__('Please select your tax regime', WC_EL_INV_TEXTDOMAIN),
+                                'options'           => ! empty($taxRegime[$countryCode]) ? $taxRegime[$countryCode] : array(),
+                                'class'             => 'wc-enhanced-select ' . $verificationField,
+                                'default'           => '',
+                                'custom_attributes' => array(
+                                    'required' => 'required',
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-province_business_register_office',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Province of Register of Companies office:',
+                                    WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                //esc_html__('Abbreviation of the province of the Register of Companies with which the company is registered eg: [MI], [RM], ...', WC_EL_INV_TEXTDOMAIN),
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'custom_attributes' => array(
+                                    'maxlength' => 2,
+                                    'disabled'  => $uidOption ? 'disabled' : false,
+                                    'readonly'  => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-rea_registration_number',
+                                'type'              => 'text',
+                                'title'             => esc_html__('REA number:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                //esc_html__('Company registration number', WC_EL_INV_TEXTDOMAIN),
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'custom_attributes' => array(
+                                    'maxlength' => 20,
+                                    'disabled'  => $uidOption ? 'disabled' : false,
+                                    'readonly'  => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-liquidation_status',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Liquidation status:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                //esc_html__('Indicates whether the Company is in liquidation or not [LS] = in liquidation, [LN] = not in liquidation', WC_EL_INV_TEXTDOMAIN),
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'custom_attributes' => array(
+                                    'maxlength' => 2,
+                                    'disabled'  => $uidOption ? 'disabled' : false,
+                                    'readonly'  => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_phone',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Phone number:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_email',
+                                'type'              => 'text',
+                                'title'             => esc_html__('Email address:', WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'type' => 'sectionend',
+                                'id'   => 'store_invoice',
+                            ),
+                        ));
+                        // Transmitter data.
+                        $generalShopFields = array_merge($generalShopFields, array(
+                            // Transmitter data
+                            array(
+                                'title'             => sprintf('%s',
+                                    esc_html__('Transmission Data:', WC_EL_INV_TEXTDOMAIN)),
+                                'type'              => 'title',
+                                'desc'              => sprintf('%s',
+                                    esc_html__('The sender is the person who sends the XML file directly to the Exchange System and can be the company itself or an intermediary on its behalf. (optional fields)',
+                                        WC_EL_INV_TEXTDOMAIN)),
+                                'id'                => 'store_invoice_transmitter',
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_vat_number_transmitter',
+                                'type'              => 'text',
+                                'title'             => sprintf('%s',
+                                    esc_html__('Transmitter ID:', WC_EL_INV_TEXTDOMAIN)),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'value'             => GeneralFields::getGeneralInvoiceTransmitterOptionVatNumber(),
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_phone_transmitter',
+                                'type'              => 'text',
+                                'title'             => sprintf('%s',
+                                    esc_html__('Transmitter Phone number:', WC_EL_INV_TEXTDOMAIN)),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'value'             => GeneralFields::getGeneralInvoiceTransmitterOptionPhone(),
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-general_store_email_transmitter',
+                                'type'              => 'text',
+                                'title'             => sprintf('%s',
+                                    esc_html__('Transmitter email address:', WC_EL_INV_TEXTDOMAIN)),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'value'             => GeneralFields::getGeneralInvoiceTransmitterOptionEmail(),
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'type' => 'sectionend',
+                                'id'   => 'store_invoice_transmitter',
+                            ),
+                        ));
+                        \WcElectronInvoice\Admin\Settings\TableFields::output((array)$generalShopFields);
                     }
+                    echo '</div>';
                 } else {
                     add_action('wc_el_inv-after_settings_form', function () {
                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -178,6 +408,7 @@ switch ($section) {
             },
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_general',
+            'field_args'     => array('class' => 'pop_account'),
         );
         // ------------------------------------------- /
         break;
@@ -696,7 +927,7 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
+        $level              = \WcElectronInvoice\Wizard::popGetUserLevel();
         if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             // Save xml dir
             $this->fieldsArgs[] = array(
@@ -867,553 +1098,71 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
-        // Stamp duty
-        $this->fieldsArgs[] = array(
-            'field_id'       => 'hr_stamp_duty',
-            'field_title'    => sprintf('<h4>%s</h4>', esc_html__('Stamp duty', WC_EL_INV_TEXTDOMAIN)),
-            'field_callback' => function () {
-            },
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_invoice',
-        );
-        $this->fieldsArgs[] = array(
-            'field_id'       => 'add_stamp_duty_options_fields',
-            'field_title'    => esc_html__('Add virtual stamp duty on invoices', WC_EL_INV_TEXTDOMAIN),
-            'field_callback' => array(
-                new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
-                    'id'          => 'wc_el_inv-settings-add_stamp_duty',
-                    'name'        => 'wc_el_inv-settings-add_stamp_duty',
-                    'label'       => esc_html__('Add virtual stamp', WC_EL_INV_TEXTDOMAIN),
-                    'description' => esc_html__('The duty stamp must be applied when electronic invoices (and pdfs) are issued without VAT and if the amount exceeds 77.47€.',
-                        WC_EL_INV_TEXTDOMAIN),
-                ), $this, $page),
-                'field',
-            ),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_invoice',
-            'field_args'     => array('class' => 'add_stamp_duty'),
-        );
+
+        if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+            // Stamp duty
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'hr_stamp_duty',
+                'field_title'    => sprintf('<h4>%s</h4>', esc_html__('Stamp duty', WC_EL_INV_TEXTDOMAIN)),
+                'field_callback' => function () {
+                },
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+            );
+            $this->fieldsArgs[] = array(
+                'field_id'       => 'add_stamp_duty_options_fields',
+                'field_title'    => esc_html__('Add virtual stamp duty on invoices', WC_EL_INV_TEXTDOMAIN),
+                'field_callback' => array(
+                    new \WcElectronInvoice\Admin\Settings\Fields\Checkbox(array(
+                        'id'          => 'wc_el_inv-settings-add_stamp_duty',
+                        'name'        => 'wc_el_inv-settings-add_stamp_duty',
+                        'label'       => esc_html__('Add virtual stamp', WC_EL_INV_TEXTDOMAIN),
+                        'description' => esc_html__('The duty stamp must be applied when electronic invoices (and pdfs) are issued without VAT and if the amount exceeds 77.47€.',
+                            WC_EL_INV_TEXTDOMAIN),
+                    ), $this, $page),
+                    'field',
+                ),
+                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                'field_section'  => 'setting_section_invoice',
+                'field_args'     => array('class' => 'add_stamp_duty'),
+            );
+        }
 
         /**
          * Extend options fields
          */
         do_action('wc_el_inv-page_setting_section_invoice', $section, $this->sectionArgs, $this->fieldsArgs);
 
-        // Close section
-        if (! doing_action('wc_el_inv-page_setting_section_invoice')) {
-            $this->fieldsArgs[] = array(
-                'field_id'       => 'hr_doc_stamp_duty_bottom',
-                'field_title'    => '',
-                'field_callback' => function () {
-                    echo '<hr>';
-                },
-                'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-                'field_section'  => 'setting_section_invoice',
-            );
+        if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+            // Close section
+            if (! doing_action('wc_el_inv-page_setting_section_invoice')) {
+                $this->fieldsArgs[] = array(
+                    'field_id'       => 'hr_doc_stamp_duty_bottom',
+                    'field_title'    => '',
+                    'field_callback' => function () {
+                        echo '<hr>';
+                    },
+                    'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+                    'field_section'  => 'setting_section_invoice',
+                );
+            }
         }
+
         break;
     // Provider Integration
     case 'setting_section_provider-integration':
         $this->sectionArgs['wc_el_inv_settings'] = array(
             'section_id'       => 'setting_section_provider-integration',
-            'section_title'    => '', //esc_html__('General Provider Integration settings', WC_EL_INV_TEXTDOMAIN),
-            'section_callback' => function () {
-                $uidOption  = (int)get_option('pop_account_user_id', false);
-                $taxEnabled = get_option('woocommerce_calc_taxes');
-                echo '<div id="wc_output_fields" class="general_shop_options reverse_charge_options">';
-                echo '<nav id="wc_output_fields_nav"><ul>';
-
-                if($uidOption) {
-                    echo sprintf('<li><a class="active" href="#invoice">%s</a></li>',
-                        esc_html__('General', WC_EL_INV_TEXTDOMAIN)
-                    );
-                }
-
-                echo sprintf('<li><a href="#checkout">%s</a></li>',
-                    esc_html__('Fields management', WC_EL_INV_TEXTDOMAIN)
-                );
-
-                /**
-                 * Extend nav
-                 */
-                do_action('wc_el_inv-page_setting_provider_integration_nav');
-
-                echo '</ul></nav>';
-
-                echo '<div class="GeneralInvoiceData_output_fields">';
-                if ($uidOption) {
-                    // General invoice data
-                    if (class_exists('\WcElectronInvoice\Admin\Settings\TableFields') &&
-                        method_exists('\WcElectronInvoice\Admin\Settings\TableFields', 'output')
-                    ) {
-                        $taxRegime         = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
-                        $countryCode       = GeneralFields::getGeneralInvoiceOptionCountryState() ?: 'IT';
-                        $verificationField = ! checkOptions('general') ? 'field-verification' : '';
-                        $licenseKey        = OptionPage::init()->getOptions('license_key') || null;
-
-                        if ($licenseKey || $uidOption) :
-                            echo sprintf('<div style="margin:20px 0;" class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s - <a target="_blank" href="https://wp-pop.freshdesk.com/support/tickets/new">wp-pop.freshdesk.com/support</a></p></div>',
-                                esc_html__('Your license and account have already been configured. If you need to modify this data, please go to the customer area and open a ticket.',
-                                    WC_EL_INV_TEXTDOMAIN)
-                            );
-                        endif;
-
-                        $generalShopFields = apply_filters('wc_el_inv-general_shop_fields', array(
-                            // Invoice data
-                            array(
-                                'title' => esc_html__('General', WC_EL_INV_TEXTDOMAIN),
-                                'type'  => 'title',
-                                'desc'  => esc_html__(
-                                    'This data will be used for the correct generation of XML and PDF documents',
-                                    WC_EL_INV_TEXTDOMAIN
-                                ),
-                                'id'    => 'store_invoice',
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_country',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Company registration country:',
-                                    WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Your country', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'class'             => $verificationField,
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_your_name',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Name:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Your Name', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'class'             => $verificationField,
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_your_surname',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Surname:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Your Surname', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'class'             => $verificationField,
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_company_name',
-                                'type'              => 'text',
-                                'title'             => esc_html__('(*) Company Name:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                //esc_html__('Please enter your company name', WC_EL_INV_TEXTDOMAIN),
-                                'placeholder'       => esc_html__('Your Company Name', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'class'             => $verificationField,
-                                'custom_attributes' => array(
-                                    'required' => 'required',
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_vat_number',
-                                'type'              => 'text',
-                                'title'             => esc_html__('(*) VAT number:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                //esc_html__('Please enter your VAT code (numbers only)', WC_EL_INV_TEXTDOMAIN),
-                                'placeholder'       => esc_html__('Your VAT number', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'class'             => $verificationField,
-                                'custom_attributes' => array(
-                                    'required' => 'required',
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_tax_regime',
-                                'type'              => 'select',
-                                'title'             => esc_html__('(*) Tax Regime:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                //esc_html__('Please select your tax regime', WC_EL_INV_TEXTDOMAIN),
-                                'options'           => ! empty($taxRegime[$countryCode]) ? $taxRegime[$countryCode] : array(),
-                                'class'             => 'wc-enhanced-select ' . $verificationField,
-                                'default'           => '',
-                                'custom_attributes' => array(
-                                    'required' => 'required',
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-province_business_register_office',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Province of Register of Companies office:',
-                                    WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                //esc_html__('Abbreviation of the province of the Register of Companies with which the company is registered eg: [MI], [RM], ...', WC_EL_INV_TEXTDOMAIN),
-                                'placeholder'       => esc_html__('Enter the province of the Business Registry office',
-                                    WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'custom_attributes' => array(
-                                    'maxlength' => 2,
-                                    'disabled'  => $uidOption ? 'disabled' : false,
-                                    'readonly'  => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-rea_registration_number',
-                                'type'              => 'text',
-                                'title'             => esc_html__('REA number:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                //esc_html__('Company registration number', WC_EL_INV_TEXTDOMAIN),
-                                'placeholder'       => esc_html__('Enter company registration number',
-                                    WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'custom_attributes' => array(
-                                    'maxlength' => 20,
-                                    'disabled'  => $uidOption ? 'disabled' : false,
-                                    'readonly'  => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-liquidation_status',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Liquidation status:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                //esc_html__('Indicates whether the Company is in liquidation or not [LS] = in liquidation, [LN] = not in liquidation', WC_EL_INV_TEXTDOMAIN),
-                                'placeholder'       => esc_html__('Enter liquidation status', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'custom_attributes' => array(
-                                    'maxlength' => 2,
-                                    'disabled'  => $uidOption ? 'disabled' : false,
-                                    'readonly'  => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_phone',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Phone number:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Your phone number', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_email',
-                                'type'              => 'text',
-                                'title'             => esc_html__('Email address:', WC_EL_INV_TEXTDOMAIN),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Your email', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'type' => 'sectionend',
-                                'id'   => 'store_invoice',
-                            ),
-                        ));
-                        // Transmitter data.
-                        $generalShopFields = array_merge($generalShopFields, array(
-                            // Transmitter data
-                            array(
-                                'title'             => sprintf('%s',
-                                    esc_html__('Transmission Data:', WC_EL_INV_TEXTDOMAIN)),
-                                'type'              => 'title',
-                                'desc'              => sprintf('%s',
-                                    esc_html__('The sender is the person who sends the XML file directly to the Exchange System and can be the company itself or an intermediary on its behalf. (optional fields)',
-                                        WC_EL_INV_TEXTDOMAIN)),
-                                'id'                => 'store_invoice_transmitter',
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_vat_number_transmitter',
-                                'type'              => 'text',
-                                'title'             => sprintf('%s',
-                                    esc_html__('Transmitter ID:', WC_EL_INV_TEXTDOMAIN)),
-                                'desc'              => '', /*sprintf('%s, %s', esc_html__('Please enter your VAT number or *tax code', WC_EL_INV_TEXTDOMAIN),
-                                esc_html__('(* in the case where the transmitting entity is the company itself, it could correspond to the tax code)',
-                                    WC_EL_INV_TEXTDOMAIN)
-                            ),*/
-                                'placeholder'       => esc_html__('Transmitter ID', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'value'             => GeneralFields::getGeneralInvoiceTransmitterOptionVatNumber(),
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_phone_transmitter',
-                                'type'              => 'text',
-                                'title'             => sprintf('%s',
-                                    esc_html__('Transmitter Phone number:', WC_EL_INV_TEXTDOMAIN)),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Transmitter phone number', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'value'             => GeneralFields::getGeneralInvoiceTransmitterOptionPhone(),
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'id'                => 'wc_el_inv-general_store_email_transmitter',
-                                'type'              => 'text',
-                                'title'             => sprintf('%s',
-                                    esc_html__('Transmitter email address:', WC_EL_INV_TEXTDOMAIN)),
-                                'desc'              => '',
-                                'placeholder'       => esc_html__('Transmitter email', WC_EL_INV_TEXTDOMAIN),
-                                'default'           => '',
-                                'value'             => GeneralFields::getGeneralInvoiceTransmitterOptionEmail(),
-                                'custom_attributes' => array(
-                                    'disabled' => $uidOption ? 'disabled' : false,
-                                    'readonly' => $uidOption ? 'readonly' : false,
-                                ),
-                            ),
-                            array(
-                                'type' => 'sectionend',
-                                'id'   => 'store_invoice_transmitter',
-                            ),
-                        ));
-
-                        // IT - Reverse Charge info
-                        if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
-                            $generalShopFields = array_merge($generalShopFields, array(
-                                array(
-                                    'title' => esc_html__('Info on European and non-EU billing',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'type'  => 'title',
-                                    'class' => 'reverse-charge-info',
-                                    'desc'  => sprintf('%s',
-                                        file_get_contents(\WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/inv_info.html'))),
-                                    'id'    => 'reverse_charge_invoice_info',
-                                ),
-                                array(
-                                    'type' => 'sectionend',
-                                    'id'   => 'tax_invoice_info',
-                                ),
-                            ));
-                        }
-
-                        \WcElectronInvoice\Admin\Settings\TableFields::output((array)$generalShopFields);
-                    }
-                }
-                echo '</div>';
-
-
-                /**
-                 * Extend fields
-                 */
-                do_action('wc_el_inv-page_setting_provider_integration_fields');
-
-                /**
-                 * Reverse options for all provider
-                 */
-                if (! \WcElectronInvoice\Functions\isWooCommerceActive() &&
-                    \WcElectronInvoice\Functions\haveAnActiveProvider() &&
-                    in_array(\WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState(),
-                        \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries())
-                ) {
-                    $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-                    if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
-                        add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
-                            if ('ES' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
-                                $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature-es.php');
-                            } else {
-                                $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature.php');
-                            }
-                            echo '<div class="ReverseChargeData_output_fields">';
-                            $taxInvoiceFields = apply_filters('wc_el_inv-product_setting_data_inputs_args', array(
-                                array(
-                                    'title' => esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
-                                    'type'  => 'title',
-                                    'desc'  => '',
-                                    'id'    => 'reverse_charge_invoice',
-                                ),
-                                // Private UE
-                                array(
-                                    'id'                => 'wc_el_inv-ue_private_nature_code',
-                                    'type'              => 'select',
-                                    'title'             => esc_html__('Private EU:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Nature code for EU private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'desc_tip'          => false,
-                                    'options'           => ! empty($nature) ? $nature : array(),
-                                    'class'             => 'wc-enhanced-select rc-nature-select',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-                                array(
-                                    'id'                => 'wc_el_inv-ue_private_normative_reference',
-                                    'type'              => 'text',
-                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Normative reference for UE private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc_tip'          => false,
-                                    'class'             => 'ref-nature',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-
-                                // Company UE Vies OK
-                                array(
-                                    'id'                => 'wc_el_inv-ue_company_nature_code',
-                                    'type'              => 'select',
-                                    'title'             => sprintf(esc_html__('Company UE (%s):', WC_EL_INV_TEXTDOMAIN),
-                                        esc_html__('VAT validated by VIES', WC_EL_INV_TEXTDOMAIN)
-                                    ),
-                                    'desc'              => sprintf('%s %s',
-                                        esc_html__('Nature code for UE company customers', WC_EL_INV_TEXTDOMAIN),
-                                        esc_html__('in case of VAT validated by VIES',
-                                            WC_EL_INV_TEXTDOMAIN)
-                                    ),
-                                    'options'           => ! empty($nature) ? $nature : array(),
-                                    'class'             => 'wc-enhanced-select rc-nature-select',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-                                array(
-                                    'id'                => 'wc_el_inv-ue_company_normative_reference',
-                                    'type'              => 'text',
-                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => '',
-                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'class'             => 'ref-nature',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-                                // Company UE Vies KO
-                                array(
-                                    'id'                => 'wc_el_inv-ue_company_no_vies_nature_code',
-                                    'type'              => 'select',
-                                    'title'             => sprintf(esc_html__('Company UE (%s):', WC_EL_INV_TEXTDOMAIN),
-                                        esc_html__('VAT not validated by VIES', WC_EL_INV_TEXTDOMAIN)
-                                    ),
-                                    'desc'              => sprintf('%s %s',
-                                        esc_html__('Nature code for UE company customers', WC_EL_INV_TEXTDOMAIN),
-                                        esc_html__('in case of VAT not validated by VIES',
-                                            WC_EL_INV_TEXTDOMAIN)
-                                    ),
-                                    'options'           => ! empty($nature) ? $nature : array(),
-                                    'class'             => 'wc-enhanced-select rc-nature-select',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-                                array(
-                                    'id'                => 'wc_el_inv-ue_company_no_vies_normative_reference',
-                                    'type'              => 'text',
-                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => '',
-                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'class'             => 'ref-nature',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-
-                                // Private extra UE
-                                array(
-                                    'id'                => 'wc_el_inv-extra_ue_private_nature_code',
-                                    'type'              => 'select',
-                                    'title'             => esc_html__('Private Extra UE:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Nature code for non-UE private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'desc_tip'          => false,
-                                    'options'           => ! empty($nature) ? $nature : array(),
-                                    'class'             => 'wc-enhanced-select rc-nature-select',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-                                array(
-                                    'id'                => 'wc_el_inv-extra_ue_private_normative_reference',
-                                    'type'              => 'text',
-                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Normative reference for non-UE private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc_tip'          => false,
-                                    'class'             => 'ref-nature',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-
-                                // Company extra UE
-                                array(
-                                    'id'                => 'wc_el_inv-extra_ue_company_nature_code',
-                                    'type'              => 'select',
-                                    'title'             => esc_html__('Company Extra UE:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Nature code for EU private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'desc_tip'          => false,
-                                    'options'           => ! empty($nature) ? $nature : array(),
-                                    'class'             => 'wc-enhanced-select rc-nature-select',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-                                array(
-                                    'id'                => 'wc_el_inv-extra_ue_company_normative_reference',
-                                    'type'              => 'text',
-                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Normative reference for EU private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
-                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc_tip'          => false,
-                                    'class'             => 'ref-nature',
-                                    'default'           => '',
-                                    'custom_attributes' => array(),
-                                ),
-
-                                array(
-                                    'type' => 'sectionend',
-                                    'id'   => 'tax_invoice',
-                                ),
-                            ));
-                            // Reverse Charge fields
-                            \WcElectronInvoice\Admin\Settings\TableFields::output((array)$taxInvoiceFields);
-                            echo '</div>';
-                        });
-                    }
-                }
-
-                echo '</div>';
-            },
+            'section_title'    => '', //esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN),
+            'section_callback' => array($page, 'fieldsVatRules'),
             'section_page'     => 'wc_el_inv-options-page',
         );
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'checkout_title',
-            'field_title'    => sprintf('<h4>%s</h4>', esc_html__('Fields management', WC_EL_INV_TEXTDOMAIN)),
-            'field_callback' => function () {
-            },
+            'field_title'    => sprintf('<h4>%s</h4>', esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN)),
+            'field_callback' => function () {},
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_provider-integration',
-        );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => 'invoice_it_table',
-            'field_title'    => __('(*) For IT customers the fields will always be visible and always required',
-                WC_EL_INV_TEXTDOMAIN),
-            'field_callback' => array($page, 'fieldsVatRules'),
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_provider-integration',
-            'field_args'     => array('class' => 'invoice_it_table'),
         );
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'invoice_required_options_fields',
@@ -1620,6 +1369,24 @@ switch ($section) {
             'section_page'     => 'wc_el_inv-options-page',
         );
         $this->fieldsArgs[]                      = array(
+            'field_id'       => 'section_advanced_navs',
+            'field_title'    => '',
+            'field_callback' => function () {
+                echo '<nav id="wc_output_fields_nav"><ul>';
+                /**
+                 * Extend nav
+                 */
+                do_action('wc_el_inv-page_setting_provider_integration_nav');
+                echo sprintf('<li><a href="#import-export">%s</a></li>',
+                    esc_html__('Import/Export', WC_EL_INV_TEXTDOMAIN)
+                );
+                echo '</ul></nav>';
+            },
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_advanced',
+            'field_args'     => array('class' => 'section_advanced_navs'),
+        );
+        $this->fieldsArgs[]                      = array(
             'field_id'       => 'export_collections_options_fields',
             'field_title'    => esc_html__('Export options', WC_EL_INV_TEXTDOMAIN),
             'field_callback' => array(
@@ -1654,6 +1421,187 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_advanced',
             'field_args'     => array('class' => 'import_collections'),
+        );
+        $this->fieldsArgs[] = array(
+            'field_id'       => 'reverse_charge_options_fields',
+            'field_title'    => '',
+            'field_callback' => function () {
+                /**
+                 * Extend fields
+                 */
+                do_action('wc_el_inv-page_setting_provider_integration_fields');
+                /**
+                 * Reverse options for all provider
+                 */
+                if (! \WcElectronInvoice\Functions\isWooCommerceActive() &&
+                    \WcElectronInvoice\Functions\haveAnActiveProvider() &&
+                    in_array(\WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState(),
+                        \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries())
+                ) {
+                    $level = \WcElectronInvoice\Wizard::popGetUserLevel();
+                    if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
+                        add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
+                            if ('ES' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+                                $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature-es.php');
+                            } else {
+                                $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature.php');
+                            }
+                            echo '<div class="ReverseChargeData_output_fields">';
+                            $taxInvoiceFields = apply_filters('wc_el_inv-product_setting_data_inputs_args', array(
+                                array(
+                                    'title' => esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
+                                    'type'  => 'title',
+                                    'desc'  => '',
+                                    'id'    => 'reverse_charge_invoice',
+                                ),
+                                // Private UE
+                                array(
+                                    'id'                => 'wc_el_inv-ue_private_nature_code',
+                                    'type'              => 'select',
+                                    'title'             => esc_html__('Private EU:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => esc_html__('Nature code for EU private customers',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc_tip'          => false,
+                                    'options'           => ! empty($nature) ? $nature : array(),
+                                    'class'             => 'wc-enhanced-select rc-nature-select',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+                                array(
+                                    'id'                => 'wc_el_inv-ue_private_normative_reference',
+                                    'type'              => 'text',
+                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => esc_html__('Normative reference for UE private customers',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc_tip'          => false,
+                                    'class'             => 'ref-nature',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+
+                                // Company UE Vies OK
+                                array(
+                                    'id'                => 'wc_el_inv-ue_company_nature_code',
+                                    'type'              => 'select',
+                                    'title'             => sprintf(esc_html__('Company UE (%s):', WC_EL_INV_TEXTDOMAIN),
+                                        esc_html__('VAT validated by VIES', WC_EL_INV_TEXTDOMAIN)
+                                    ),
+                                    'desc'              => sprintf('%s %s',
+                                        esc_html__('Nature code for UE company customers', WC_EL_INV_TEXTDOMAIN),
+                                        esc_html__('in case of VAT validated by VIES',
+                                            WC_EL_INV_TEXTDOMAIN)
+                                    ),
+                                    'options'           => ! empty($nature) ? $nature : array(),
+                                    'class'             => 'wc-enhanced-select rc-nature-select',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+                                array(
+                                    'id'                => 'wc_el_inv-ue_company_normative_reference',
+                                    'type'              => 'text',
+                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => '',
+                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'class'             => 'ref-nature',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+                                // Company UE Vies KO
+                                array(
+                                    'id'                => 'wc_el_inv-ue_company_no_vies_nature_code',
+                                    'type'              => 'select',
+                                    'title'             => sprintf(esc_html__('Company UE (%s):', WC_EL_INV_TEXTDOMAIN),
+                                        esc_html__('VAT not validated by VIES', WC_EL_INV_TEXTDOMAIN)
+                                    ),
+                                    'desc'              => sprintf('%s %s',
+                                        esc_html__('Nature code for UE company customers', WC_EL_INV_TEXTDOMAIN),
+                                        esc_html__('in case of VAT not validated by VIES',
+                                            WC_EL_INV_TEXTDOMAIN)
+                                    ),
+                                    'options'           => ! empty($nature) ? $nature : array(),
+                                    'class'             => 'wc-enhanced-select rc-nature-select',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+                                array(
+                                    'id'                => 'wc_el_inv-ue_company_no_vies_normative_reference',
+                                    'type'              => 'text',
+                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => '',
+                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'class'             => 'ref-nature',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+
+                                // Private extra UE
+                                array(
+                                    'id'                => 'wc_el_inv-extra_ue_private_nature_code',
+                                    'type'              => 'select',
+                                    'title'             => esc_html__('Private Extra UE:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => esc_html__('Nature code for non-UE private customers',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc_tip'          => false,
+                                    'options'           => ! empty($nature) ? $nature : array(),
+                                    'class'             => 'wc-enhanced-select rc-nature-select',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+                                array(
+                                    'id'                => 'wc_el_inv-extra_ue_private_normative_reference',
+                                    'type'              => 'text',
+                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => esc_html__('Normative reference for non-UE private customers',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc_tip'          => false,
+                                    'class'             => 'ref-nature',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+
+                                // Company extra UE
+                                array(
+                                    'id'                => 'wc_el_inv-extra_ue_company_nature_code',
+                                    'type'              => 'select',
+                                    'title'             => esc_html__('Company Extra UE:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => esc_html__('Nature code for EU private customers',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc_tip'          => false,
+                                    'options'           => ! empty($nature) ? $nature : array(),
+                                    'class'             => 'wc-enhanced-select rc-nature-select',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+                                array(
+                                    'id'                => 'wc_el_inv-extra_ue_company_normative_reference',
+                                    'type'              => 'text',
+                                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => esc_html__('Normative reference for EU private customers',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
+                                    'desc_tip'          => false,
+                                    'class'             => 'ref-nature',
+                                    'default'           => '',
+                                    'custom_attributes' => array(),
+                                ),
+
+                                array(
+                                    'type' => 'sectionend',
+                                    'id'   => 'tax_invoice',
+                                ),
+                            ));
+                            // Reverse Charge fields
+                            \WcElectronInvoice\Admin\Settings\TableFields::output((array)$taxInvoiceFields);
+                            echo '</div>';
+                        });
+                    }
+                }
+            },
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_advanced',
+            'field_args'     => array('class' => 'reverse_charge'),
         );
         break;
     // Addon
