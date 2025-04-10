@@ -1018,14 +1018,18 @@ function checkOptions($type = null): bool
         }
 
         if (! boolval(OptionPage::init()->getOptions('number_next_invoice'))) {
-            return false;
+            OptionPage::init()->setOption('number_next_invoice', 1);
+
+            return true;
         }
     }
 
     if ('checkout' === $type &&
         ! boolval(OptionPage::init()->getOptions('invoice_required'))
     ) {
-        return false;
+        OptionPage::init()->setOption('invoice_required', 'required');
+
+        return true;
     }
 
     return true;
@@ -1511,8 +1515,11 @@ function containsNumber($string, $number)
  */
 function returnLocalFile($data, $returnFile)
 {
-    $objID    = $data['id'];
-    $provider = $data['order_provider'];
+    $objID     = isset($data['id']) ? intval($data['id']) : 0;
+    $provider  = isset($data['order_provider']) ? sanitize_text_field($data['order_provider']) : '';
+    $view      = isset($data['view']) && $data['view'];
+    $save      = isset($data['save']) && $data['save'];
+    $save_bulk = isset($data['save_bulk']) && $data['save_bulk'];
 
     // Get order obj
     $order = OrderQuery::instance()->getProviderOrder($objID, $provider);
@@ -1538,33 +1545,63 @@ function returnLocalFile($data, $returnFile)
     ) {
         $xml_path = null;
 
-        if (false === boolval($data['view']) && 'shop_order_refund' === $type) {
+        if (false === $view && 'shop_order_refund' === $type) {
             $xml_path = $xml_credit_note_file;
-        } elseif (false === boolval($data['view']) && 'shop_order' === $type) {
+        } elseif (false === $view && 'shop_order' === $type) {
             $xml_path = $xml_invoice_file;
         }
-        if (true === boolval($data['view']) && 'shop_order_refund' === $type) {
+        if (true === $view && 'shop_order_refund' === $type) {
             $xml_path = $xml_credit_note_file_stylized;
-        } elseif (true === boolval($data['view']) && 'shop_order' === $type) {
+        } elseif (true === $view && 'shop_order' === $type) {
             $xml_path = $xml_invoice_file_stylized;
         }
 
         if ($xml_path) {
+            $full_path = ABSPATH . $xml_path;
+
+            $extension = pathinfo($full_path, PATHINFO_EXTENSION);
+            $extension = strtolower($extension);
+            if ($extension === 'xml') {
+                $mimeType = mime_content_type($full_path);
+
+                if ($mimeType !== 'application/xml' && $mimeType !== 'text/xml') {
+                    wp_die('File type mismatch', 'Access denied', ['response' => 403]);
+                }
+            } else {
+                wp_die('File type not allowed', 'Access denied', ['response' => 403]);
+            }
+
+            if (! file_exists($full_path)) {
+                wp_die('File not found', 'File not found', ['response' => 404]);
+            }
+
+            if (strpos(realpath($full_path), ABSPATH) !== 0) {
+                // Se il percorso non è all'interno della cartella di WordPress, blocca l'accesso
+                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
+            }
+
+            if (! isInternalRequest()) {
+                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
+            }
+
             // single Download file
-            if (isset($data['save']) && true === boolval($data['save']) && false === boolval($data['save_bulk'])) {
-                $full_path = ABSPATH . $xml_path;
+            if (true === $save && false === $save_bulk) {
                 if (file_exists($full_path)) {
                     header('Content-Type: application/octet-stream');
-                    header('Content-Disposition: attachment; filename="' . basename($full_path) . '"');
+                    header('Content-Disposition: attachment; filename="' . sanitize_file_name(basename($full_path)) . '"');
                     header('Content-Length: ' . filesize($full_path));
                     readfile($full_path);
                     exit;
                 }
-            } elseif(false === boolval($data['save_bulk'])) {
+            } elseif (false === $save_bulk) {
                 // Single file redirect for view
-                $file_url = esc_url(home_url("/{$xml_path}"));
-                wp_redirect($file_url);
-                exit;
+                if (file_exists($full_path)) {
+                    $mime = mime_content_type($full_path);
+                    header("Content-Type: {$mime}");
+                    header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($full_path)) . '"');
+                    readfile($full_path);
+                    exit;
+                }
             } else {
                 // Return local file string
                 return file_get_contents(ABSPATH . $xml_path);
@@ -1577,9 +1614,50 @@ function returnLocalFile($data, $returnFile)
             $pdf_path = $pdf_invoice_file;
         }
         if ($pdf_path) {
-            $file_url = esc_url(home_url("/{$pdf_path}"));
-            wp_redirect($file_url);
-            exit;
+            $full_path = ABSPATH . $pdf_path;
+
+            $extension = pathinfo($full_path, PATHINFO_EXTENSION);
+            $extension = strtolower($extension);
+            if ($extension === 'pdf') {
+                $mimeType = mime_content_type($full_path);
+
+                if ($mimeType !== 'application/pdf') {
+                    wp_die('File type mismatch', 'Access denied', ['response' => 403]);
+                }
+            } else {
+                wp_die('File type not allowed', 'Access denied', ['response' => 403]);
+            }
+
+            if (! file_exists($full_path)) {
+                wp_die('File not found', 'File not found', ['response' => 404]);
+            }
+
+            if (strpos(realpath($full_path), ABSPATH) !== 0) {
+                // Se il percorso non è all'interno della cartella di WordPress, blocca l'accesso
+                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
+            }
+
+            if (! isInternalRequest()) {
+                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
+            }
+
+            if (file_exists($full_path)) {
+                $mime = mime_content_type($full_path); // probabilmente application/pdf
+                header("Content-Type: {$mime}");
+                header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($full_path)) . '"');
+                readfile($full_path);
+                exit;
+            }
         }
     }
+}
+
+/**
+ * isInternalRequest
+ *
+ * @return bool
+ */
+function isInternalRequest()
+{
+    return is_user_logged_in() || defined('DOING_CRON') || defined('DOING_AJAX') || defined('REST_REQUEST');
 }

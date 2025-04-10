@@ -1,3 +1,13 @@
+= 6.1.2 - 10/04/2025 =
+Fixed: Create XML API params
+Fixed: Allowed addon update by user level
+Fixed: Set default number_next_invoice and invoice_required
+Fixed: filename
+Fixed: returnLocalFile enhanced file access security by validating file paths and types.
+
+= 6.1.1 - 09/04/2025 =
+Update version and readme
+
 = 6.1.0 - 31/03/2025 =
 Fixed: removed the options un used for ES account
 Improve: configuration panel

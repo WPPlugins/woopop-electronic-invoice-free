@@ -313,6 +313,8 @@ function popSaveFileSafely($content, $filename, $target_dir)
         chmod($target_dir, 0755); // Assicurati che la cartella sia scrivibile
     }
 
+    ensureHtaccessProtection($target_dir);
+
     // Scriviamo direttamente il contenuto nel file nella cartella di destinazione
     $final_path = trailingslashit($target_dir) . $filename;
 
@@ -354,5 +356,36 @@ function popDeleteSavedFiles()
         if ($wp_filesystem->is_dir($dir)) {
             $wp_filesystem->rmdir($dir, true); // Recursive delete
         }
+    }
+}
+
+/**
+ * ensureHtaccessProtection
+ *
+ * @param $dir_path
+ *
+ * @return void
+ */
+function ensureHtaccessProtection($dir_path) {
+    $htaccess_path = trailingslashit($dir_path) . '.htaccess';
+
+    // Se la directory non esiste, la crea
+    if (!file_exists($dir_path)) {
+        wp_mkdir_p($dir_path);
+    }
+
+    // Se il file .htaccess non esiste, lo crea
+    if (!file_exists($htaccess_path)) {
+        $htaccess_content = <<<HTA
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+
+<IfModule !mod_authz_core.c>
+    Deny from all
+</IfModule>
+HTA;
+
+        file_put_contents($htaccess_path, $htaccess_content);
     }
 }

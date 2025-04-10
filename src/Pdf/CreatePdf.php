@@ -399,10 +399,12 @@ final class CreatePdf
                 true)
         );
 
-        // Xml file name
-        $fileName             = GeneralFields::getGeneralInvoiceOptionCountryState() .
-                                GeneralFields::getGeneralInvoiceOptionVatNumber() . '_' .
-                                self::progressiveFileNumber($xmlData[0]);
+        // PDF file name
+        $VatNumber    = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+                '/') . '/',
+            '', GeneralFields::getGeneralInvoiceOptionVatNumber()
+        );
+        $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($xmlData[0]);
         $xmlData[0]->filename = $fileName;
 
         return $xml->createFromCloud($xmlData, 'pdf');

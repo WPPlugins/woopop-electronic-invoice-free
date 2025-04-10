@@ -3,7 +3,7 @@
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
 * **Tested up to:** 6.7.2
-* **Stable tag:** 6.1.1
+* **Stable tag:** 6.1.2
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -130,6 +130,16 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.1.2 - 10/04/2025 =
+* Fix: Create XML API params
+* Fix: Allowed addon update by level
+* Fix: Set default number_next_invoice and invoice_required
+* Fix: filename param
+* Fix: returnLocalFile enhanced file access security by validating file paths and types.
+
+= 6.1.1 - 09/04/2025 =
+* Update version and readme
+
 = 6.1.0 - 31/03/2025 =
 * Fix: removed the options un used for ES account
 * Improve: configuration panel

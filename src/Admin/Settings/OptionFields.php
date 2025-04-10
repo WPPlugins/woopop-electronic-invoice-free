@@ -129,7 +129,7 @@ abstract class OptionFields
     public function fieldsVatRules()
     {
         if('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
-            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span><b>%s</b> %s</p><ol><li>%s</li><li>%s</li></ol></div>',
+            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> <b>%s</b> %s</p><ol><li>%s</li><li>%s</li></ol></div>',
                 esc_html__('Note:'),
                 esc_html__('Per i clienti con residenza in Italia (IT), i seguenti campi sono sempre obbligatori:'),
                 esc_html__('Azienda o Persona Fisica titolare di Partita IVA → Partita IVA, Codice Fiscale, PEC, Codice Destinatario.'),

@@ -40,7 +40,6 @@ use WcElectronInvoice\WooCommerce\Providers\OrdersProvider;
 use WcElectronInvoice\WooCommerce\Providers\TaxesProvider;
 use function WcElectronInvoice\Functions\containsNumber;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
-use function WcElectronInvoice\Functions\getN4RefNormative;
 use function WcElectronInvoice\Functions\getN5RefNormative;
 use function WcElectronInvoice\Functions\getNoTaxProductItemsTotals;
 use function WcElectronInvoice\Functions\getPostMeta;
@@ -1990,10 +1989,12 @@ final class CreateXml
         $ordersData[0]->save_bulk   = $saveBulk ?: false;
         $ordersData[0]->choice_type = $choiceType ?: 'invoice';
 
-        // Xml file name
-        $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() .
-                    GeneralFields::getGeneralInvoiceOptionVatNumber() . '_' .
-                    self::progressiveFileNumber($ordersData);
+        // XML file name
+        $VatNumber    = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+                '/') . '/',
+            '', GeneralFields::getGeneralInvoiceOptionVatNumber()
+        );
+        $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($ordersData);
 
         $ordersData[0]->filename = $fileName;
 
@@ -2045,6 +2046,10 @@ final class CreateXml
         $docType = 'invoice';
         if ('shop_order_refund' === $obj->order_type) {
             $docType = 'credit_note';
+        }
+
+        if ('receipt' === $obj->choice_type) {
+            $docType = 'receipt';
         }
 
         /**
@@ -2122,11 +2127,10 @@ final class CreateXml
             'save'                   => $obj->save ?? false,
             'save_bulk'              => $obj->save_bulk ?? false,
             'filename'               => $obj->filename, // File name
-            'type'                   => $docType, // Invoice od Credit note
+            'type'                   => $docType, // Invoice, Receipt or Credit note
             'version'                => $this->version($ordersData),
             'sdi_type'               => $obj->sdi_type,
             'customer_type'          => $obj->invoice_type,
-            'file_type'              => $obj->choice_type,
             'nature'                 => apply_filters('wc_el_inv-nature', $nature),
             'ref_normative'          => apply_filters('wc_el_inv-ref_normative', $refNorm),
             'vies'                   => $vies,
@@ -3238,29 +3242,22 @@ final class CreateXml
             $logoUrl     = $options->getOptions('invoice_pdf_logo_url');
             $invoiceHtml = $options->getOptions('invoice_html');
 
-            $docType = '';
+            $docTypeTitle = '';
             switch ($obj->order_type) {
                 case 'shop_order':
-                    $docType = esc_html__('Invoice', WC_EL_INV_TEXTDOMAIN);
+                    $docTypeTitle = esc_html__('Invoice', WC_EL_INV_TEXTDOMAIN);
                     if ('receipt' === $obj->choice_type) {
-                        $docType = esc_html__('Receipt', WC_EL_INV_TEXTDOMAIN);
+                        $docTypeTitle = esc_html__('Receipt', WC_EL_INV_TEXTDOMAIN);
                     }
                     break;
                 case 'shop_order_refund':
-                    $docType = esc_html__('Credit note', WC_EL_INV_TEXTDOMAIN);
+                    $docTypeTitle = esc_html__('Credit note', WC_EL_INV_TEXTDOMAIN);
                     break;
                 default:
                     break;
             }
 
-            $docType = apply_filters('wc_el_inv-pdf_docType_title', $docType, $obj);
-
-            $reaStatus = GeneralFields::getGeneralInvoiceOptionLiquidationStatus();
-            if ('LS' === $reaStatus) {
-                $reaStatus = $reaStatus . ' - ' . esc_html__('in liquidation', WC_EL_INV_TEXTDOMAIN);
-            } elseif ('LN' === $reaStatus) {
-                $reaStatus = $reaStatus . ' - ' . esc_html__('not in liquidation', WC_EL_INV_TEXTDOMAIN);
-            }
+            $docTypeTitle = apply_filters('wc_el_inv-pdf_docType_title', $docTypeTitle, $obj);
 
             /**
              * Action hook for Extra data
@@ -3273,8 +3270,7 @@ final class CreateXml
              * Extra params for PDF
              */
             $params['data']['pdf']['invoice_html']     = $invoiceHtml;
-            $params['data']['pdf']['file_type']        = $obj->choice_type; // Invoice or Receipt
-            $params['data']['pdf']['doc_type']         = $docType;
+            $params['data']['pdf']['doc_type_title']   = $docTypeTitle;
             $params['data']['pdf']['logo_url']         = $logoUrl ?: false;
             $params['data']['pdf']['head']             = array(
                 'store_info_extra_data' => $extraData,

@@ -114,17 +114,13 @@ final class Plugin
          * ];
          */
         // Free addon data
-        if ((count($module) === 1 || empty($module)) &&
-            \WcElectronInvoice\Wizard::isUserLevelGte($level, 'free')
-        ) {
+        if ((count($module) === 1 || empty($module)) && 'free' === $level) {
             return $module;
         }
 
         // Reset/Update addon module data if the modules do not match the user level
-        if((count($module) === 1 || empty($module)) &&
-           (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro') ||
-            \WcElectronInvoice\Wizard::isUserLevelGte($level, 'enterprise'))
-        ) {
+        if ((empty($module) || count($module) === 1) &&
+            \WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
             $reset = true;
         }
 
