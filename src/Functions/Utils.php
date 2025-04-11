@@ -1559,6 +1559,15 @@ function returnLocalFile($data, $returnFile)
         if ($xml_path) {
             $full_path = ABSPATH . $xml_path;
 
+            if (! file_exists($full_path)) {
+                wp_die('File not found', 'File not found', ['response' => 404]);
+            }
+
+            if (strpos(realpath($full_path), ABSPATH) !== 0) {
+                // Se il percorso non è all'interno della cartella di WordPress, blocca l'accesso
+                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
+            }
+
             $extension = pathinfo($full_path, PATHINFO_EXTENSION);
             $extension = strtolower($extension);
             if ($extension === 'xml') {
@@ -1569,15 +1578,6 @@ function returnLocalFile($data, $returnFile)
                 }
             } else {
                 wp_die('File type not allowed', 'Access denied', ['response' => 403]);
-            }
-
-            if (! file_exists($full_path)) {
-                wp_die('File not found', 'File not found', ['response' => 404]);
-            }
-
-            if (strpos(realpath($full_path), ABSPATH) !== 0) {
-                // Se il percorso non è all'interno della cartella di WordPress, blocca l'accesso
-                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
             }
 
             if (! isInternalRequest()) {
@@ -1616,6 +1616,15 @@ function returnLocalFile($data, $returnFile)
         if ($pdf_path) {
             $full_path = ABSPATH . $pdf_path;
 
+            if (! file_exists($full_path)) {
+                wp_die('File not found', 'File not found', ['response' => 404]);
+            }
+
+            if (strpos(realpath($full_path), ABSPATH) !== 0) {
+                // Se il percorso non è all'interno della cartella di WordPress, blocca l'accesso
+                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
+            }
+
             $extension = pathinfo($full_path, PATHINFO_EXTENSION);
             $extension = strtolower($extension);
             if ($extension === 'pdf') {
@@ -1626,15 +1635,6 @@ function returnLocalFile($data, $returnFile)
                 }
             } else {
                 wp_die('File type not allowed', 'Access denied', ['response' => 403]);
-            }
-
-            if (! file_exists($full_path)) {
-                wp_die('File not found', 'File not found', ['response' => 404]);
-            }
-
-            if (strpos(realpath($full_path), ABSPATH) !== 0) {
-                // Se il percorso non è all'interno della cartella di WordPress, blocca l'accesso
-                wp_die('You do not have access to this file', 'Access denied', ['response' => 403]);
             }
 
             if (! isInternalRequest()) {

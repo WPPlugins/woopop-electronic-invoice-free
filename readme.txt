@@ -3,7 +3,7 @@ Contributors: popdev, Picaland, mirkolofio
 Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica
 Requires at least: 4.6
 Tested up to: 6.7.2
-Stable tag: 6.1.2
+Stable tag: 6.1.3
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -131,6 +131,9 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.1.3 - 11/04/2025 =
+* Fix: check mime_content_type
+
 = 6.1.2 - 10/04/2025 =
 * Fix: Create XML API params
 * Fix: Allowed addon update by level

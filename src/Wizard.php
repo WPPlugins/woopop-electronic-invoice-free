@@ -28,7 +28,6 @@ namespace WcElectronInvoice;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use function WcElectronInvoice\Functions\filterInput;
-use function WcElectronInvoice\Functions\popDeleteSavedFiles;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
