@@ -42,6 +42,7 @@ use function WcElectronInvoice\Functions\containsNumber;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
 use function WcElectronInvoice\Functions\getN5RefNormative;
 use function WcElectronInvoice\Functions\getNoTaxProductItemsTotals;
+use function WcElectronInvoice\Functions\getPaymentMethodInvoiceCode;
 use function WcElectronInvoice\Functions\getPostMeta;
 use function WcElectronInvoice\Functions\getPostType;
 use function WcElectronInvoice\Functions\getXmlFromOrder;
@@ -747,40 +748,16 @@ final class CreateXml
          * - PayPal Express Checkout
          * - Stripe
          * - Stripe SEPA
+         * - ..... etc
          */
         if (property_exists($order, 'payment_method')) {
             if (! $payment_method) {
                 $payment_method = $order->payment_method;
             }
-            switch ($payment_method) {
-                case 'cod':
-                    return 'MP01';
-                case 'bacs':
-                case '18app':
-                case 'docente':
-                    return 'MP05';
-                case 'cheque':
-                    return 'MP02';
-                case 'paypal':
-                case 'ppec_paypal':
-                case 'ppcp':
-                case 'ppcp-gateway':
-                case 'ppcp-card-button-gateway':
-                case 'ppcp-credit-card-gateway':
-                case 'wc-scalapay-payin3':
-                case 'wc-scalapay-payin4':
-                case 'woocommerce_payments':
-                case 'stripe':
-                case 'stripe_cc':
-                case 'xpay':
-                case 'soisy':
-                case 'igfs':
-                    return 'MP08';
-                case 'stripe_sepa':
-                    return 'MP19';
-                default:
-                    return apply_filters('wc_el_inv-default_payment_method_xml_invoice', 'MP01', $payment_method);
-            }
+
+            $code = getPaymentMethodInvoiceCode($payment_method);
+
+            return apply_filters('wc_el_inv-default_payment_method_xml_invoice', $code, $payment_method);
         }
     }
 

@@ -544,7 +544,7 @@ function uploadInvoice()
             ]);
             $responseData = json_decode($response->getBody());
 
-            if (null !== $responseData->uploadFileName && 200 === $response->getStatusCode()) {
+            if (property_exists($responseData, 'uploadFileName') && 200 === $response->getStatusCode()) {
                 // Synchronous Controls
                 // @see https://fatturazioneelettronica.aruba.it/apidoc/docs.html#synchronous-checks
                 if ("0000" !== $responseData->errorCode && $responseData->uploadFileName === '') {
@@ -592,8 +592,8 @@ function uploadInvoice()
                 $ajaxAction,
                 $orderID,
                 $response->getStatusCode(),
-                $responseData->uploadFileName,
-                $responseData->errorDescription
+                property_exists($responseData, 'uploadFileName') ? $responseData->uploadFileName : null,
+                property_exists($responseData, 'errorDescription') ? $responseData->errorDescription : null
             );
 
             // Slack notify
@@ -614,7 +614,7 @@ function uploadInvoice()
                 'sent' !== $checkSent
             ) {
                 return (object)array(
-                    'fileName' => $responseData->uploadFileName,
+                    'fileName' => property_exists($responseData, 'uploadFileName') ? $responseData->uploadFileName : null,
                     'status'   => $responseArgs['code'],
                 );
             }

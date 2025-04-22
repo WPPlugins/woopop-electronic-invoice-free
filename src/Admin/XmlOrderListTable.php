@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WcElectronInvoice\Admin
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -843,9 +842,11 @@ class XmlOrderListTable extends \WP_List_Table
         $invoiceSent = $item['invoice_sent'] ?? null;
         switch ($invoiceSent) {
             case 'sent':
-                return '<i class="mark-yes dashicons dashicons-yes"></i>';
+                return '<i title="' . _x('Sent', 'icon',
+                        WC_EL_INV_TEXTDOMAIN) . '" class="mark-yes dashicons dashicons-yes"></i>';
             default:
-                return '<i class="mark-warning dashicons dashicons-warning"></i>';
+                return '<i title="' . _x('Not Sent', 'icon',
+                        WC_EL_INV_TEXTDOMAIN) . '" class="mark-warning dashicons dashicons-warning"></i>';
         }
     }
 
@@ -925,8 +926,8 @@ class XmlOrderListTable extends \WP_List_Table
 
         foreach ($orderItems as $item) {
 
-	          $item_product = $item->get_product();
-	          $sku          = $item_product ? $item_product->get_sku() : null;
+            $item_product = $item->get_product();
+            $sku          = $item_product ? $item_product->get_sku() : null;
 
             $itemsData[] = array_merge(
                 $item->get_data(),
@@ -1391,7 +1392,6 @@ class XmlOrderListTable extends \WP_List_Table
      */
     private function prepareQueryArgs($state, $type, $dateIN, $dateOUT)
     {
-
         // Order state
         if ($state) {
             $status = array($state); // completed, processing, refunded
@@ -1455,7 +1455,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         // Last 25 Invoice
         if (! $dateIN || ! $dateOUT) {
-            $args['limit'] = apply_filters( 'wc_el_inv-list-orders-limit-default', 25 );
+            $args['limit'] = apply_filters('wc_el_inv-list-orders-limit-default', 25);
         }
 
         /**

@@ -862,59 +862,85 @@ function paymentMethodCode($order, $refundCheck = true)
     }
 
     $payment_method = null;
+    $methodTitle    = null;
+    $code           = null;
     if (property_exists($order, 'payment_method')) {
         $payment_method = false !== strpos($order->payment_method, 'stripe') ? 'stripe' : $payment_method;
         $payment_method = false !== strpos($order->payment_method, 'paypal') ? 'paypal' : $payment_method;
     }
 
-    /**
-     * Payment method for order:
-     *
-     * - Bacs
-     * - Cheque
-     * - PayPal Express Checkout
-     * - Stripe
-     * - Stripe SEPA
-     */
     if (property_exists($order, 'payment_method')) {
-        $methodTitle = $order->payment_method_title;
         if (! $payment_method) {
             $payment_method = $order->payment_method;
         }
 
-        switch ($payment_method) {
-            case 'cod':
-                return sprintf('<b style="color:#007cba;">MP01</b> - %s', $methodTitle);
-            case 'bacs':
-            case '18app':
-            case 'docente':
-                return sprintf('<b style="color:#007cba;">MP05</b> - %s', $methodTitle);
-            case 'cheque':
-                return sprintf('<b style="color:#007cba;">MP02</b> - %s', $methodTitle);
-            case 'paypal':
-            case 'ppec_paypal':
-            case 'ppcp':
-            case 'ppcp-gateway':
-            case 'ppcp-card-button-gateway':
-            case 'ppcp-credit-card-gateway':
-            case 'wc-scalapay-payin3':
-            case 'wc-scalapay-payin4':
-            case 'woocommerce_payments':
-            case 'stripe':
-            case 'stripe_cc':
-            case 'xpay':
-            case 'soisy':
-            case 'igfs':
-                return sprintf('<b style="color:#007cba;">MP08</b> - %s', $methodTitle);
-            case 'stripe_sepa':
-                return sprintf('<b style="color:#007cba;">MP19</b> - %s', $methodTitle);
-            default:
-                return apply_filters('wc_el_inv-default_payment_method_invoice_table',
-                    sprintf('<b style="color:#007cba;">MP01</b> - %s', $methodTitle),
-                    $payment_method
-                );
+        if (property_exists($order, 'payment_method_title')) {
+            $methodTitle = $order->payment_method_title;
+        }
+
+        if (empty($methodTitle) && $payment_method === 'cod') {
+            $methodTitle = esc_html__('Cash', WC_EL_INV_TEXTDOMAIN);
+        }
+
+        if ($payment_method) {
+            $code = getPaymentMethodInvoiceCode($payment_method);
         }
     }
+
+    if ($payment_method && $methodTitle && $code) {
+        return apply_filters('wc_el_inv-default_payment_method_invoice_table',
+            sprintf('<b style="color:#007cba;">%s</b> - %s', $code, $methodTitle),
+            $code, $payment_method
+        );
+    }
+}
+
+/**
+ * getPaymentMethodInvoiceCode
+ *
+ * @param $payment_method
+ *
+ * @return string
+ */
+function getPaymentMethodInvoiceCode($payment_method)
+{
+    $credit_card_methods = [
+        'paypal',
+        'ppec_paypal',
+        'ppcp',
+        'ppcp-gateway',
+        'ppcp-card-button-gateway',
+        'ppcp-credit-card-gateway',
+        'scalapay',
+        'wc-scalapay-payin3',
+        'wc-scalapay-payin4',
+        'woocommerce_payments',
+        'stripe',
+        'stripe_cc',
+        'xpay',
+        'soisy',
+        'igfs',
+    ];
+
+    $method_code_map = [
+        'cod'         => 'MP01',
+        'bacs'        => 'MP05',
+        '18app'       => 'MP05',
+        'docente'     => 'MP05',
+        'cheque'      => 'MP02',
+        'stripe_sepa' => 'MP19',
+    ];
+
+    if (isset($method_code_map[$payment_method])) {
+        $code = $method_code_map[$payment_method];
+    } elseif (in_array($payment_method, $credit_card_methods)) {
+        $code = 'MP08';
+    } else {
+        // fallback
+        $code = 'MP08';
+    }
+
+    return apply_filters('wc_el_inv-payment_method-invoice-code', $code, $payment_method);
 }
 
 /**
@@ -946,41 +972,16 @@ function invoicePaymentMethodOrderCode($order)
      * - PayPal Express Checkout
      * - Stripe
      * - Stripe SEPA
+     * - ..... etc
      */
     if (method_exists($order, 'get_payment_method')) {
         if (! $payment_method) {
             $payment_method = $order->get_payment_method();
         }
-        switch ($payment_method) {
-            case 'cod':
-                return 'MP01';
-            case 'bacs':
-            case '18app':
-            case 'docente':
-                return 'MP05';
-            case 'cheque':
-                return 'MP02';
-            case 'paypal':
-            case 'ppec_paypal':
-            case 'ppcp':
-            case 'ppcp-gateway':
-            case 'ppcp-card-button-gateway':
-            case 'ppcp-credit-card-gateway':
-            case 'wc-scalapay-payin3':
-            case 'wc-scalapay-payin4':
-            case 'woocommerce_payments':
-            case 'stripe':
-            case 'stripe_cc':
-            case 'xpay':
-            case 'soisy':
-            case 'igfs':
-                return 'MP08';
-            case 'stripe_sepa':
-                return 'MP19';
-            default:
-                return apply_filters('wc_el_inv-invoice_default_payment_method', 'MP01',
-                    $payment_method);
-        }
+
+        $code = getPaymentMethodInvoiceCode($payment_method);
+
+        return apply_filters('wc_el_inv-invoice_default_payment_method', $code, $payment_method);
     }
 }
 
@@ -1560,7 +1561,8 @@ function returnLocalFile($data, $returnFile)
             $full_path = ABSPATH . $xml_path;
 
             if (! file_exists($full_path)) {
-                wp_die('File not found', 'File not found', ['response' => 404]);
+                // I use return otherwise if I want to generate invoices via wp cli and it doesn't find the file it blocks the process
+                return;
             }
 
             if (strpos(realpath($full_path), ABSPATH) !== 0) {
@@ -1617,7 +1619,8 @@ function returnLocalFile($data, $returnFile)
             $full_path = ABSPATH . $pdf_path;
 
             if (! file_exists($full_path)) {
-                wp_die('File not found', 'File not found', ['response' => 404]);
+                // I use return otherwise if I want to generate invoices via wp cli and it doesn't find the file it blocks the process
+                return;
             }
 
             if (strpos(realpath($full_path), ABSPATH) !== 0) {

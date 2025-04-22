@@ -138,7 +138,8 @@ if (! defined('ABSPATH')) {
                 <div class="d-flex">
                     <!-- cozmos --->
                     <div class="col-3">
-                        <a title="<?php echo esc_html__('active', WC_EL_INV_TEXTDOMAIN); ?>" class="plugin-active">
+                        <a title="<?php echo esc_html__('active', WC_EL_INV_TEXTDOMAIN); ?>" class="plugin-active"
+                           data-disable="<?php esc_html_e('active', WC_EL_INV_TEXTDOMAIN); ?>">
                             <img style="width:272px;height:196.84px;display:block;" alt="pop-cozmos" src="<?php echo WC_EL_INV_API_DOMAIN . "/marketplace/pop-paid-member-subscriptions.jpg"; ?>">
                         </a>
                     </div>

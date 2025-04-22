@@ -145,9 +145,15 @@ final class CreatePdf
     {
         $provider = 'woocommerce';
 
-        // Order null, return!
+        // Order null and not support email id, return!
         $wcOrderClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
-        if (! $order instanceof $wcOrderClass) {
+        if (! $order instanceof $wcOrderClass && ! in_array($emailID, array(
+                'send_order_details',
+                'customer_invoice',
+                'customer_completed_order',
+                'custom_email_completed_order_pdf_invoice',
+                'custom_email_completed_order_pdf_receipt',
+            ))) {
             error_log("[WcElectronInvoice] attachmentsPdfToEmail error: order = null, emailID = {$emailID}");
 
             return $attachments;

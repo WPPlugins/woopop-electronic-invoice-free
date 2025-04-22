@@ -3,7 +3,7 @@ Contributors: popdev, Picaland, mirkolofio
 Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica
 Requires at least: 4.6
 Tested up to: 6.7.2
-Stable tag: 6.1.3
+Stable tag: 6.1.4
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -84,11 +84,11 @@ Enterprise Plan – For software houses and large companies
 
 = Compatibility =
 POP is compatible with the latest versions of WordPress and WooCommerce:
-* WooCommerce: up to version 9.x.x
+* WooCommerce: up to version 9.x.x (HPOS-compatible)
 * PHP: 5.6 or higher
 * WordPress: 4.6 or higher
 
-We recommend using WordPress 6.x.x and WooCommerce 7.x.x for optimal performance.
+We recommend using WordPress 6.x.x and WooCommerce 9.x.x for optimal performance.
 We understand how frustrating it can be to navigate complex tax regulations, cumbersome tools, and the fear of making costly mistakes. We've been there too. It is precisely from these daily challenges that POP was born: a practical solution to real problems.
 We didn't want just another software. We wanted a simple, immediate, and truly useful solution. A way to automate tax management, reduce time wastage, and make room for the growth of your business, without the burden of bureaucracy.
 POP is born from direct experience. It is designed to be clear, reliable, and perfectly integrated into your daily workflow.
@@ -131,6 +131,13 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.1.4 - 22/04/2025 =
+* Add: support for "scalapay" payment method
+* Add: getPaymentMethodInvoiceCode and return MP08 as fallback when mapped methods do not match
+* Fix: DatiTrasmissione for Aruba addon
+* Fix: checked uploadFileName property Aruba response
+* Fix: paymentMethodCode
+
 = 6.1.3 - 11/04/2025 =
 * Fix: check mime_content_type
 

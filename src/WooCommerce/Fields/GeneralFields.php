@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WcElectronInvoice\WooCommerce\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -327,7 +326,7 @@ class GeneralFields
             $shopCountry = $shopCountryDefault;
         }
 
-        // Configurazion store country
+        // Configuration store country
         $shopCountry = get_option(self::$optionPrefix . 'general_store_country', $shopCountry);
 
         if (! in_array($shopCountry, self::getEuCountries())) {
@@ -439,8 +438,10 @@ class GeneralFields
             $default = "01879020517";
         }
 
+        $numberTransmitter = get_option(self::$optionPrefix . 'general_store_vat_number_transmitter') ?: null;
+
         return apply_filters('wc_el_inv-general_store_vat_number_transmitter',
-            get_option(self::$optionPrefix . 'general_store_vat_number_transmitter') ?? $default
+            $numberTransmitter ?? $default
         ) ?: '';
     }
 
@@ -459,8 +460,10 @@ class GeneralFields
             $default = "05750505";
         }
 
+        $phoneTransmitter = get_option(self::$optionPrefix . 'general_store_phone_transmitter') ?: null;
+
         return apply_filters('wc_el_inv-general_store_phone_transmitter',
-            get_option(self::$optionPrefix . 'general_store_phone_transmitter') ?? $default
+            $phoneTransmitter ?? $default
         ) ?: '';
     }
 
@@ -479,8 +482,10 @@ class GeneralFields
             $default = "info@arubapec.it";
         }
 
+        $emailTransmitter = get_option(self::$optionPrefix . 'general_store_email_transmitter') ?: null;
+
         return apply_filters('wc_el_inv-general_store_email_transmitter',
-            get_option(self::$optionPrefix . 'general_store_email_transmitter') ?? $default
+            $emailTransmitter ?? $default
         ) ?: '';
     }
 

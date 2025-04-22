@@ -28,6 +28,7 @@
 namespace WooPoPToFattureInCloud\Functions;
 
 use WooPoPToFattureInCloud\Plugin;
+use function WcElectronInvoice\Functions\getPaymentMethodInvoiceCode;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -614,38 +615,7 @@ function getPaymentMethodNameByCode($code)
  */
 function getPaymentMethodCodeByMethod($method)
 {
-    switch ($method) {
-        case 'bacs':
-        case '18app':
-        case 'docente':
-            $code = 'MP05';
-            break;
-        case 'cheque':
-            $code = 'MP02';
-            break;
-        case 'paypal':
-        case 'ppec_paypal':
-        case 'ppcp-gateway':
-        case 'ppcp-card-button-gateway':
-        case 'ppcp-credit-card-gateway':
-        case 'wc-scalapay-payin3':
-        case 'wc-scalapay-payin4':
-        case 'woocommerce_payments':
-        case 'stripe':
-        case 'stripe_cc':
-        case 'xpay':
-        case 'soisy':
-        case 'igfs':
-            $code = 'MP08';
-            break;
-        case 'stripe_sepa':
-            $code = 'MP19';
-            break;
-        case 'cod':
-        default:
-            $code = 'MP01';
-            break;
-    }
+    $code = getPaymentMethodInvoiceCode($method);
 
     return apply_filters('wfc-payment_method_code', $code, $method);
 }
