@@ -1262,9 +1262,6 @@ final class OptionPage extends OptionFields
                 if ($licenseKey !== $Lkey) {
                     update_option('wc_el_inv-license_check', null);
                 }
-            } else {
-                setcookie('woopop_license_check', 'license_ok', time() + DAY_IN_SECONDS, ADMIN_COOKIE_PATH,
-                    COOKIE_DOMAIN, is_ssl());
             }
 
             if ('general' === $active &&

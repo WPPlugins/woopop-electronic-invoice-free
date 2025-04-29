@@ -2,8 +2,8 @@
 * **Contributors:** popdev, Picaland, mirkolofio
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
-* **Tested up to:** 6.7.2
-* **Stable tag:** 6.1.4
+* **Tested up to:** 6.8
+* **Stable tag:** 6.1.5
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -130,6 +130,11 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.1.5 - 28/04/2025 =
+* Add: update level info button
+* Fix: code optimization and cleanup
+* Improve: API performance
+
 = 6.1.4 - 22/04/2025 =
 * Add: support for "scalapay" payment method
 * Add: getPaymentMethodInvoiceCode and return MP08 as fallback when mapped methods do not match

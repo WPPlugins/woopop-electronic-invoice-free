@@ -175,6 +175,7 @@ class Wizard
         $userLevelResponse = wp_remote_post(WC_EL_INV_POP_API_URL . 'user-level', [
             'timeout' => 3,
             'body'    => json_encode([
+                'plugin_version' => WC_EL_INV_VERSION,
                 'license_key' => $licenseKey,
             ]),
             'headers' => [
@@ -183,7 +184,9 @@ class Wizard
         ]);
 
         // handle errors
-        if (! is_wp_error($userLevelResponse) && ! $update) {
+        if (is_wp_error($userLevelResponse)) {
+            $error_message = $userLevelResponse->get_error_message();
+            error_log('/user-level API error: ' . $error_message);
             return $cachedLevel;
         }
 

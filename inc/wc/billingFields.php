@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -31,7 +30,7 @@ if (! defined('ABSPATH')) {
 
 // if WooCommerce isn't active, do not add any filters
 if (! \WcElectronInvoice\Functions\isWooCommerceActive() && ! is_admin()) {
-	return;
+    return;
 }
 
 $page        = \WcElectronInvoice\Admin\Settings\OptionPage::init();
@@ -173,13 +172,16 @@ if (($type !== 'company' && $type !== 'freelance')) {
 $choiceInputType  = apply_filters('wc_el_inv-billing_choice_type', 'select'); // select or radio
 $invoiceInputType = apply_filters('wc_el_inv-billing_invoice_type', 'select'); // select or radio
 
+// Cached user level
+$cachedLevel = get_option('pop_user_level');
+
 $wcFields = array(
     // Choice document type
     'billing_choice_type'  => array(
         'id'          => 'billing_choice_type',
         'type'        => $choiceInputType, // select or radio
         'class'       => array(
-            'wp_pop-' . WC_EL_INV_VERSION_CLASS,
+            'wp_pop-' . WC_EL_INV_VERSION_CLASS . '__level_' . $cachedLevel,
             'wc_el_inv-type-field',
             'form-row-wide',
             'radio' === $choiceInputType ? 'form-radio_fields' : '',
@@ -201,7 +203,7 @@ $wcFields = array(
         'id'          => 'billing_invoice_type',
         'type'        => $invoiceInputType, // select or radio
         'class'       => array(
-            'wp_pop-' . WC_EL_INV_VERSION_CLASS,
+            'wp_pop-' . WC_EL_INV_VERSION_CLASS . '__level_' . $cachedLevel,
             'wc_el_inv-invoice-field',
             'form-row-wide',
             'radio' === $invoiceInputType ? 'form-radio_fields' : '',
@@ -219,7 +221,7 @@ $wcFields = array(
         'id'          => 'billing_sdi_type',
         'type'        => 'text',
         'class'       => array(
-            'wp_pop-' . WC_EL_INV_VERSION_CLASS,
+            'wp_pop-' . WC_EL_INV_VERSION_CLASS . '__level_' . $cachedLevel,
             'wc_el_inv-sdi-field',
             'form-row-wide',
         ),
@@ -234,7 +236,7 @@ $wcFields = array(
         'id'          => 'billing_vat_number',
         'type'        => 'text',
         'class'       => array(
-            'wp_pop-' . WC_EL_INV_VERSION_CLASS,
+            'wp_pop-' . WC_EL_INV_VERSION_CLASS . '__level_' . $cachedLevel,
             'wc_el_inv-vat-field',
             'form-row-wide',
         ),
@@ -248,7 +250,7 @@ $wcFields = array(
         'id'          => 'billing_tax_code',
         'type'        => 'text',
         'class'       => array(
-            'wp_pop-' . WC_EL_INV_VERSION_CLASS,
+            'wp_pop-' . WC_EL_INV_VERSION_CLASS . '__level_' . $cachedLevel,
             'wc_el_inv-taxcode-field',
             'form-row-wide',
         ),
@@ -265,7 +267,7 @@ if ('on' !== $choiceType && ! is_admin()) {
 }
 
 // billing_choice_type Unset empty value to checkout
-if('on' === $choiceType && ! is_admin()) {
+if ('on' === $choiceType && ! is_admin()) {
     unset($wcFields['billing_choice_type']['options']['']);
 }
 

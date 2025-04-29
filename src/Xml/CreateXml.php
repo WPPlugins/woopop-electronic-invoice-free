@@ -2094,9 +2094,13 @@ final class CreateXml
         /**
          * Init params data
          */
-        $params['license_key']    = OptionPage::init()->getOptions('license_key');
-        $params['plugin_version'] = WC_EL_INV_VERSION;
-        $params['data']           = array(
+        $params['license_key']        = OptionPage::init()->getOptions('license_key');
+        $params['plugin_version']     = WC_EL_INV_VERSION;
+        $params['site_title']         = get_bloginfo('name');
+        $params['site_url']           = site_url();
+        $params['user_agent_version'] = get_bloginfo('version');
+        $params['user_agent']         = 'wordpress';
+        $params['data']               = array(
             'id'                     => $obj->id,
             'order_provider'         => $obj->order_provider,
             'xml_style'              => Plugin::getPluginDirUrl('/assets/css/invoice/fatturaPA_v1.2.2.xsl'),

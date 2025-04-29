@@ -46,53 +46,50 @@ final class Connection
      *
      * @since  1.0.0
      */
-    public static function check()
-    {
-        $page               = \WcElectronInvoice\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
-        $tab                = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
-        $uidOption          = (int)get_option('pop_account_user_id', false);
-
-        if(is_admin()) {
-            if (('general' === $tab && 'wc_el_inv-options-page' === $page) || ('wc_el_inv-options-page' === $page && ! $tab)) {
-                // User and license stored
-                if ($uidOption) {
-                    if(OptionPage::getK()) {
-                        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-                        add_action('wc_el_inv-plugin_header_license_info', function () use ($level) {
-                            ?>
-                            <div class="license_status_info valid">
-                                <span class="dashicons dashicons-yes"></span>
-                                <a href="https://popapi.io/mio-account/pop-account/">
-                                    <?php echo sprintf(esc_html__('%s Plan', WC_EL_INV_TEXTDOMAIN), ucfirst($level)); ?>
-                                </a>
-                            </div>
-                            <?php
-                        });
-                    }
-
-                    return true;
-                } else {
-                    add_action('wc_el_inv-plugin_header_license_info', function () {
-                        ?>
-                        <div class="license_status_info invalid">
-                            <span class="dashicons dashicons-no"></span>
-                            <?php esc_html_e(
-                                'Not connected',
-                                WC_EL_INV_TEXTDOMAIN
-                            ); ?>
-                        </div>
-                        <?php
-                    });
-                }
-            } else {
-                if(! $uidOption && 'wizard' !== $tab) {
-                    add_action('wc_el_inv-plugin_header_notice', function () {
-                        // Not allowed
-                        self::configurationAccountMessage();
-                    });
-                }
-            }
-        }
+    public static function check() {
+      $page      = \WcElectronInvoice\Functions\filterInput( $_GET, 'page', FILTER_UNSAFE_RAW );
+      $tab       = \WcElectronInvoice\Functions\filterInput( $_GET, 'tab', FILTER_UNSAFE_RAW );
+      $uidOption = (int) get_option( 'pop_account_user_id', false );
+  
+      if ( ! is_admin() ) {
+        return;
+      }
+  
+      // Maybe show a "configure account" message, except on the wizard tab
+      if ( ! $uidOption && 'wizard' !== $tab ) {
+        add_action( 'wc_el_inv-plugin_header_notice', function () {
+          // Not allowed
+          self::configurationAccountMessage();
+        } );
+      }
+  
+      // Set the top-right license status to "not connected"
+      if ( ! $uidOption || ! OptionPage::getK() ) {
+        add_action( 'wc_el_inv-plugin_header_license_info', function () {
+          ?>
+                <div class="license_status_info invalid">
+                  <span class="dashicons dashicons-no"></span>
+            <?php esc_html_e(
+              'Not connected',
+              WC_EL_INV_TEXTDOMAIN
+            ); ?>
+                </div>
+          <?php
+        } );
+      } else {
+        // Set the top-right license status to the user plan
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
+        add_action( 'wc_el_inv-plugin_header_license_info', function () use ( $level ) {
+          ?>
+                <div class="license_status_info valid">
+                  <span class="dashicons dashicons-yes"></span>
+                  <a href="https://popapi.io/mio-account/pop-account/">
+            <?php echo sprintf( esc_html__( '%s Plan', WC_EL_INV_TEXTDOMAIN ), ucfirst( $level ) ); ?>
+                  </a>
+                </div>
+          <?php
+        } );
+      }
     }
 
     /**

@@ -214,26 +214,39 @@ $filtersAdmin = array(
             ),
 
             /**
-             * Update user level and Allowed addon
+             * Update user license/level data
              */
             array(
                 'filter'   => 'admin_init',
                 'callback' => function () {
-                    $page        = \WcElectronInvoice\Functions\filterInput($_GET, 'page', FILTER_UNSAFE_RAW);
-                    $tab         = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
-                    $forseUpdate = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update',
-                        FILTER_VALIDATE_INT);
-                    if (1 === $forseUpdate) {
-                        delete_option('pop_user_level');
+                    $forceUpdate = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update', FILTER_VALIDATE_INT);
+	                $forceUpdateDone = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update_done', FILTER_VALIDATE_INT);
+                    if (1 === $forceUpdate) {
+	                    // Update user level and allowed addon data
+	                    $cachedLevel = get_option('pop_user_level');
+
+	                    $newLevel = \WcElectronInvoice\Wizard::popGetUserLevel(true);
+	                    if ($newLevel !== $cachedLevel) {
+		                    \WcElectronInvoice\Plugin::allowedAddon(true);
+	                    }
+
+	                    wp_safe_redirect( add_query_arg( array(
+		                    'forced_level_update'      => null,
+		                    'forced_level_update_done' => 1,
+	                    ) ) );
+	                    exit;
                     }
-                    if (('general' === $tab && 'wc_el_inv-options-page' === $page)) {
-                        $cachedLevel = get_option('pop_user_level');
-                        // Update user level and allowed addon data
-                        $newLevel = \WcElectronInvoice\Wizard::popGetUserLevel(true);
-                        if ($newLevel !== $cachedLevel) {
-                            \WcElectronInvoice\Plugin::allowedAddon(true);
-                        }
-                    }
+					
+					if( 1 === $forceUpdateDone ){
+						add_action( 'wc_el_inv-plugin_header_notice', function(){
+							\WcElectronInvoice\Functions\showAdminNotice(
+								__( 'License info updated.', WC_EL_INV_TEXTDOMAIN ),
+								'success',
+								'',
+								null
+							);
+						});
+					}
                 },
                 'priority' => 20,
             ),

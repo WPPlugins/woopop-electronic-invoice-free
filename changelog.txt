@@ -1,3 +1,8 @@
+= 6.1.5 - 28/04/2025 =
+Added: update level info button
+Fixed: code optimization and cleanup
+Improve: API performance
+
 = 6.1.4 - 22/04/2025 =
 Added: support for "scalapay" payment method
 Added: getPaymentMethodInvoiceCode and return MP08 as fallback when mapped methods do not match

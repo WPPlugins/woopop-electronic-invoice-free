@@ -112,7 +112,7 @@ switch ($section) {
                 $licenseKey = OptionPage::init()->getOptions('license_key') || null;
 
                 if ($licenseKey || $uidOption) :
-                    echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s - <a target="_blank" href="https://wp-pop.freshdesk.com/support/tickets/new">wp-pop.freshdesk.com/support</a></p></div>',
+                    echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s - <a target="_blank" href="https://assistenza.popapi.io/support/tickets/new">assistenza.popapi.io</a></p></div>',
                         esc_html__('If you need to modify this data, please go to the customer area and open a ticket.',
                             WC_EL_INV_TEXTDOMAIN)
                     );
@@ -120,38 +120,50 @@ switch ($section) {
 
                 if ($uidOption) {
                     echo '<div class="GeneralInvoiceData_output_fields">';
-                    $disconnect = esc_url_raw(add_query_arg([
-                        'page'       => 'wc_el_inv-options-page',
-                        'tab'        => 'general',
-                        'disconnect' => 'true',
-                    ], admin_url('/admin.php')));
+	                $disconnect = esc_url_raw(add_query_arg([
+		                'page'       => 'wc_el_inv-options-page',
+		                'tab'        => 'general',
+		                'disconnect' => 'true',
+	                ], admin_url('/admin.php')));
 
-                    $country        = GeneralFields::getGeneralInvoiceOptionCountryState();
-                    $taxRegime      = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
-                    $regime         = get_option("wc_el_inv-general_store_tax_regime", false);
-                    $storeTaxRegime = $regime;
-                    if ($regime && $country) {
-                        $storeTaxRegime = $regime . ' - ' . $taxRegime[$country][get_option("wc_el_inv-general_store_tax_regime",
-                                false)];
-                    }
+	                $license_refresh_url = esc_url_raw(add_query_arg([
+		                'page'                => 'wc_el_inv-options-page',
+		                'tab'                 => 'general',
+		                'forced_level_update' => '1',
+	                ], admin_url('/admin.php')));
 
-                    $name    = get_option("wc_el_inv-general_store_your_name", '');
-                    $surname = get_option("wc_el_inv-general_store_your_surname", '');
-                    $company = get_option("wc_el_inv-general_store_company_name", '');
-                    $vat     = get_option("wc_el_inv-general_store_vat_number", '');
+	                $country        = GeneralFields::getGeneralInvoiceOptionCountryState();
+	                $taxRegime      = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
+	                $regime         = get_option("wc_el_inv-general_store_tax_regime", false);
+	                $storeTaxRegime = $regime;
+	                if ($regime && $country) {
+		                $storeTaxRegime = $regime . ' - ' . $taxRegime[$country][get_option("wc_el_inv-general_store_tax_regime",
+				                false)];
+	                }
 
-                    echo '<div class="pop_account_panel">';
-                    echo '<p style="margin-bottom:15px;font-size:13px;">';
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo sprintf(esc_html__('You are logged in as %s %s (%s - %s)', WC_EL_INV_TEXTDOMAIN), $name,
-                        $surname, $company, $vat);
-                    echo '</p>';
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo sprintf('<a id="button_pop_cloud_disconnect" class="button button-primary" href="%s"><span class="dashicons dashicons-unlock"></span> %s</a>',
-                        esc_url($disconnect),
-                        esc_html__('Disconnect from POP', WC_EL_INV_TEXTDOMAIN)
-                    );
-                    echo '</div>';
+	                $name    = get_option("wc_el_inv-general_store_your_name", '');
+	                $surname = get_option("wc_el_inv-general_store_your_surname", '');
+	                $company = get_option("wc_el_inv-general_store_company_name", '');
+	                $vat     = get_option("wc_el_inv-general_store_vat_number", '');
+
+	                echo '<div class="pop_account_panel">';
+	                echo '<p style="margin-bottom:15px;font-size:13px;">';
+	                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	                echo sprintf(esc_html__('You are logged in as %s %s (%s - %s)', WC_EL_INV_TEXTDOMAIN), $name,
+		                $surname, $company, $vat);
+	                echo '</p>';
+	                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	                echo '<div class="pop_account_panel_actions" style="display: flex">';
+	                echo sprintf('<a id="button_pop_cloud_license_refresh" class="button button-secondary" style="margin-right: 10px" href="%s">%s</a>',
+		                esc_url($license_refresh_url),
+		                esc_html__('Update license info', WC_EL_INV_TEXTDOMAIN)
+	                );
+	                echo sprintf('<a id="button_pop_cloud_disconnect" class="button button-primary" href="%s"><span class="dashicons dashicons-unlock"></span> %s</a>',
+		                esc_url($disconnect),
+		                esc_html__('Disconnect from POP', WC_EL_INV_TEXTDOMAIN)
+	                );
+	                echo '</div>';
+	                echo '</div>';
                     // General invoice data
                     if (class_exists('\WcElectronInvoice\Admin\Settings\TableFields') &&
                         method_exists('\WcElectronInvoice\Admin\Settings\TableFields', 'output')

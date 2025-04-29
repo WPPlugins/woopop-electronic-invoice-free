@@ -159,7 +159,7 @@ final class Plugin
         $addons = [];
         if (is_wp_error($response)) {
             $error_message = $response->get_error_message();
-            error_log('API error: ' . $error_message);
+            error_log('/allowed-addon API error: ' . $error_message);
             return $module;
         } else {
             $body = wp_remote_retrieve_body($response);

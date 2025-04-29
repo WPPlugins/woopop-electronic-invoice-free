@@ -1338,6 +1338,11 @@ class XmlOrderListTable extends \WP_List_Table
                 }
             }
 
+            /**
+             * Filter table orders lists
+             */
+            $ordersList = apply_filters('wc_el_inv-list-table-orders-list', $ordersList);
+
             if ($onlyCount) {
                 return count($ordersList);
             } else {
