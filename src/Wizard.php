@@ -267,12 +267,11 @@ class Wizard
         }
 
         $license_key = filterInput($_POST, 'license_key', FILTER_UNSAFE_RAW);
-        $user_id     = filterInput($_POST, 'user_id', FILTER_UNSAFE_RAW);
-        if (! $user_id || ! $license_key) {
+        if (! $license_key) {
             return null;
         }
 
-        $config = $this->updateConfig($user_id, $license_key);
+        $config = $this->updateConfig($license_key);
 
         if (is_wp_error($config->response)) {
             $error_message = $config->response->get_error_message();
@@ -344,12 +343,11 @@ class Wizard
     /**
      * updateConfig
      *
-     * @param $user_id
      * @param $license_key
      *
      * @return object
      */
-    public function updateConfig($user_id = null, $license_key = null): object
+    public function updateConfig($license_key = null): object
     {
         if (! $license_key) {
             $license_key = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key');

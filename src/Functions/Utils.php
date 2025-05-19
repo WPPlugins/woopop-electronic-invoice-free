@@ -851,7 +851,7 @@ function paymentMethodCode($order, $refundCheck = true)
                     esc_html__('Bank cheque', WC_EL_INV_TEXTDOMAIN));
             case 'MP03':
                 return sprintf('<b style="color:#007cba;">MP03</b> - %s',
-                    esc_html__('Bank cheque', WC_EL_INV_TEXTDOMAIN));
+                    esc_html__('Circular check', WC_EL_INV_TEXTDOMAIN));
             case 'MP05':
                 return sprintf('<b style="color:#007cba;">MP05</b> - %s',
                     esc_html__('Wire transfer', WC_EL_INV_TEXTDOMAIN));
@@ -1245,20 +1245,35 @@ function strtoupper($string)
 /**
  * getSessionCookieArgs
  *
- * @return array|array[]
+ * @param string $accept
+ * @param string $location
+ *
+ * @return array
  */
-function getSessionCookieArgs()
+function getSessionCookieArgs(string $accept = 'application/pdf', string $location = 'admin'): array
 {
     $cookies = array();
     $args    = array();
-    foreach ($_COOKIE as $name => $value) {
-        $cookies[] = new \WP_Http_Cookie(['name' => $name, 'value' => $value]);
+
+    if('front' === $location && 'application/pdf' === $accept) {
+        foreach ($_COOKIE as $name => $value) {
+            if (stripos($name, 'wordpress_logged_in') !== false || stripos($name, 'wp_woocommerce_session') !== false) {
+                $cookies[] = new \WP_Http_Cookie(['name' => $name, 'value' => $value]);
+            }
+        }
+    } else {
+        foreach ($_COOKIE as $name => $value) {
+            $cookies[] = new \WP_Http_Cookie(['name' => $name, 'value' => $value]);
+        }
     }
 
     if (! empty($cookies)) {
         $args = [
             'timeout' => 15,
             'cookies' => $cookies,
+            'headers' => [
+                'Accept' => $accept,
+            ],
         ];
     }
 

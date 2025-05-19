@@ -260,7 +260,7 @@ final class CreatePdf
                         'choice_type'   => $type,
                         'v'             => time(),
                     ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-                    $response = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
+                    $response  = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
                     $pdfOutput = wp_remote_retrieve_body($response);
                 } else {
                     // Filter for external attachments
@@ -272,9 +272,11 @@ final class CreatePdf
                 $data->provider = $provider;
 
                 // File name
-                $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() .
-                            GeneralFields::getGeneralInvoiceOptionVatNumber() . '_' .
-                            self::progressiveFileNumber($data) . '.pdf';
+                $vatNumber = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+                        '/') . '/',
+                    '', GeneralFields::getGeneralInvoiceOptionVatNumber()
+                );
+                $fileName  = GeneralFields::getGeneralInvoiceOptionCountryState() . $vatNumber . '_' . self::progressiveFileNumber($data) . '.pdf';
 
                 if (! $pdfOutput) {
                     $message   = __('Error in generating the PDF, download it from your reserved area, or ask the seller for it',
@@ -323,7 +325,7 @@ final class CreatePdf
                 @chmod($pdfDir, 0755);
                 if (! is_writable($pdfDir)) {
                     wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
-                        WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $pdfDir);
+                            WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $pdfDir);
                 }
             }
         }
@@ -406,11 +408,11 @@ final class CreatePdf
         );
 
         // PDF file name
-        $VatNumber    = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+        $VatNumber            = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
                 '/') . '/',
             '', GeneralFields::getGeneralInvoiceOptionVatNumber()
         );
-        $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($xmlData[0]);
+        $fileName             = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($xmlData[0]);
         $xmlData[0]->filename = $fileName;
 
         return $xml->createFromCloud($xmlData, 'pdf');

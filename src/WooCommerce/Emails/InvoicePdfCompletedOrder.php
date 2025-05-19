@@ -267,5 +267,3 @@ class InvoicePdfCompletedOrder extends \WC_Email
         );
     }
 }
-
-return new InvoicePdfCompletedOrder();

@@ -414,8 +414,6 @@ function uploadInvoice()
         return;
     }
 
-    /* @todo add allowed addon check */
-
     // No ajax request ?
     if (! isAjaxRequest()) {
         return;
@@ -424,7 +422,6 @@ function uploadInvoice()
     $nonce          = filterInput($_POST, 'nonce', FILTER_UNSAFE_RAW);
     $choiceType     = filterInput($_POST, 'choiceType', FILTER_UNSAFE_RAW);
     $orderID        = filterInput($_POST, 'orderID', FILTER_UNSAFE_RAW);
-    $orderType      = filterInput($_POST, 'orderType', FILTER_UNSAFE_RAW);
     $provider       = filterInput($_POST, 'provider', FILTER_UNSAFE_RAW);
     $ajaxAction     = filterInput($_POST, 'ajaxAction', FILTER_UNSAFE_RAW);
     $jobForceSignIn = filterInput($_POST, 'jobForceSignIn', FILTER_UNSAFE_RAW);
@@ -465,6 +462,10 @@ function uploadInvoice()
         // Order ID
         $orderID = $order->get_id();
 
+        // Normalize type for XML (no XML format for receipt)
+        if ('receipt' === $choiceType) {
+            $choiceType = 'invoice';
+        }
         $url = esc_url_raw(add_query_arg([
             CreateXml::LIST_TYPE => $orderID,
             'provider'           => $provider,
@@ -474,7 +475,7 @@ function uploadInvoice()
             'addon'              => 'fatturearuba',
             'v'                  => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
+        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
         $xml = wp_remote_retrieve_body($xml);
 
         // Is valid XML ?

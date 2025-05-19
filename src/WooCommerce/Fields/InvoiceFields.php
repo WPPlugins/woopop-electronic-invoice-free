@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -373,7 +372,7 @@ final class InvoiceFields
         // View invoice pdf link in my orders
         $myOrdersInvoice = OptionPage::init()->getOptions('invoice_in_my_orders');
 
-        $key   = OptionPage::getK();
+        $key = OptionPage::getK();
 
         // No pdf if order is 0 zero
         if (0.00 === floatval($order->get_total())) {
@@ -397,16 +396,18 @@ final class InvoiceFields
             }
 
             if ('completed' === $order->get_status() && $actionsIsActive) {
-                $type = $order->get_meta('_billing_choice_type') ?: 'invoice';
+                $type  = $order->get_meta('_billing_choice_type') ?: 'invoice';
+                $nonce = wp_create_nonce('wc_el_inv_pop_invoice');
                 if ('invoice' === $type) {
                     $url                = esc_url_raw(add_query_arg([
-                        self::LIST_TYPE => $order->get_id(),
-                        'provider'      => 'woocommerce',
-                        'key'           => $key,
-                        'format'        => 'pdf',
-                        'choice_type'   => 'invoice',
-                        'v'             => time(),
-                    ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+                        'provider'    => 'woocommerce',
+                        'key'         => $key,
+                        'format'      => 'pdf',
+                        'choice_type' => 'invoice',
+                        'action'      => 'invoice_pdf',
+                        'nonce'       => $nonce,
+                        'v'           => time(),
+                    ], rest_url('/pop-wp/v1/invoice/' . $order->get_id() . '/')));
                     $actions['invoice'] = array(
                         'url'  => $url,
                         'name' => apply_filters('wc_el_inv-invoice_my_account_button_text',
@@ -415,13 +416,15 @@ final class InvoiceFields
                     );
                 } elseif ('receipt' === $type) {
                     $url                = esc_url_raw(add_query_arg([
-                        self::LIST_TYPE => $order->get_id(),
-                        'provider'      => 'woocommerce',
-                        'key'           => $key,
-                        'format'        => 'pdf',
-                        'choice_type'   => 'receipt',
-                        'v'             => time(),
-                    ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+                        'order_id'    => $order->get_id(),
+                        'provider'    => 'woocommerce',
+                        'key'         => $key,
+                        'format'      => 'pdf',
+                        'choice_type' => 'receipt',
+                        'action'      => 'receipt_pdf',
+                        'nonce'       => $nonce,
+                        'v'           => time(),
+                    ], rest_url('/pop-wp/v1/invoice/' . $order->get_id() . '/')));
                     $actions['receipt'] = array(
                         'url'  => $url,
                         'name' => apply_filters('wc_el_inv-invoice_my_account_button_text',
@@ -781,12 +784,12 @@ final class InvoiceFields
          */
         $suffix = apply_filters('wc_el_inv-suffix_number', $suffix, $order);
 
-		$formattedNumberMeta = "{$order->get_type()}_formatted_number_{$order->get_id()}";
-        $formattedNumber = $order->get_meta( $formattedNumberMeta ) ?? null;
+        $formattedNumberMeta = "{$order->get_type()}_formatted_number_{$order->get_id()}";
+        $formattedNumber     = $order->get_meta($formattedNumberMeta) ?? null;
         if ($formattedNumber) {
             $number = apply_filters('wc_el_inv-normalize_formatted_number', $formattedNumber, $order);
             // Update formatted if number invoice is numeric value
-            if(is_numeric($number) && ($prefix || $suffix)) {
+            if (is_numeric($number) && ($prefix || $suffix)) {
                 $number = "{$prefix}{$number}{$suffix}";
             }
         } else {
@@ -801,14 +804,14 @@ final class InvoiceFields
                 ($GLOBALS['pagenow'] === 'admin.php' && isset($_GET['page']) && $_GET['page'] === 'wc-orders')
             );
 
-		$number = apply_filters('wc_el_inv-list-table-invoice-number', $number, $order, $prefix);
+        $number = apply_filters('wc_el_inv-list-table-invoice-number', $number, $order, $prefix);
 
-		if( $number !== $formattedNumber && ! $is_backend_orders_list ){
-			$order->update_meta($formattedNumberMeta, $number);
-			$order->save();
-		}
+        if ($number !== $formattedNumber && ! $is_backend_orders_list) {
+            $order->update_meta($formattedNumberMeta, $number);
+            $order->save();
+        }
 
-		return $number;
+        return $number;
     }
 
     /**
@@ -912,8 +915,8 @@ final class InvoiceFields
         );
 
         // Get date completed
-        $dateCompleted = $order->get_date_completed() !== null ? $order->get_date_completed() : $order->get_date_modified();
-        $invoiceNumber = $order->get_meta('order_number_invoice');
+        $dateCompleted  = $order->get_date_completed() !== null ? $order->get_date_completed() : $order->get_date_modified();
+        $invoiceNumber  = $order->get_meta('order_number_invoice');
         $processingDate = $order->get_meta('_date_processing_set');
         if (! is_null($processingDate) && '' !== $processingDate) {
             $dateCompleted = new \DateTime($processingDate);
@@ -1006,7 +1009,7 @@ final class InvoiceFields
     public function editInvoiceDataOrderRefund($orderID)
     {
         $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-        if (!\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
+        if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             return;
         }
 
@@ -1074,7 +1077,7 @@ final class InvoiceFields
                         continue;
                     }
 
-                    $refundID   = $refund->get_id();
+                    $refundID = $refund->get_id();
                     // Get date refund
                     $dateRefund    = $refund->get_date_created();
                     $invoiceNumber = $refund->get_meta("refund_number_invoice-{$refundID}");
@@ -1226,7 +1229,7 @@ final class InvoiceFields
      */
     public function viewBillingFieldsFilter($order)
     {
-        $output    = $type = $viesMsg = '';
+        $output = $type = $viesMsg = '';
 
         if (! empty($this->fields)) {
             foreach ($this->fields as $key => $field) {
@@ -2458,7 +2461,8 @@ final class InvoiceFields
             $vatCodeLength = isset($vatCode) ? strlen($vatCode) : 0;
 
             // VAT Check for Businesses and Freelancers
-            if (!preg_match($this->regexVAT, $country . $vatCode) || !ctype_digit($vatCode) || $vatCodeLength !== 11) {
+            if (! preg_match($this->regexVAT,
+                    $country . $vatCode) || ! ctype_digit($vatCode) || $vatCodeLength !== 11) {
                 $errors->add(self::$metaKey . 'vat_number',
                     sprintf(
                         __('VAT number %1$s is not correct', WC_EL_INV_TEXTDOMAIN),
@@ -2470,11 +2474,11 @@ final class InvoiceFields
 
             // Tax Code / VAT Number Check for Companies
             if ('company' === $invoiceType) {
-                $isVATValid = preg_match($this->regexVAT, $country . $taxCode);
+                $isVATValid        = preg_match($this->regexVAT, $country . $taxCode);
                 $isCFOrAssociation = ctype_digit($taxCode) && strlen($taxCode) === 11; // CF di un'associazione o azienda
 
                 if ('on' !== $disableTaxCode) {
-                    if (!$isCFOrAssociation) {
+                    if (! $isCFOrAssociation) {
                         // Invalid company/association CF
                         $errors->add(self::$metaKey . 'tax_code',
                             sprintf(
@@ -2483,7 +2487,7 @@ final class InvoiceFields
                             ),
                             array('id' => self::$metaKey . 'tax_code')
                         );
-                    } elseif ($taxCode === $vatCode && !$isVATValid) {
+                    } elseif ($taxCode === $vatCode && ! $isVATValid) {
                         // If the CF and VAT number match, I check that it is a valid VAT number
                         $errors->add(self::$metaKey . 'tax_code',
                             sprintf(
@@ -2498,7 +2502,7 @@ final class InvoiceFields
 
             // Tax Code Check for Freelancers
             if ('freelance' === $invoiceType) {
-                if ('on' !== $disableTaxCode && !preg_match($this->regexCF, $taxCode)) {
+                if ('on' !== $disableTaxCode && ! preg_match($this->regexCF, $taxCode)) {
                     $errors->add(self::$metaKey . 'tax_code',
                         sprintf(
                             __('TAX code %1$s is not correct', WC_EL_INV_TEXTDOMAIN),
@@ -2510,12 +2514,12 @@ final class InvoiceFields
             }
 
             // Check PEC Email or SDI Recipient Code
-            if (!empty($sdi)) {
+            if (! empty($sdi)) {
                 $isValidSDI = preg_match($this->regexPEC, $sdi) ||
                               preg_match($this->regexLEGALMAIL, $sdi) ||
                               preg_match($this->regexWEBSERV, $sdi);
 
-                if (!$isValidSDI) {
+                if (! $isValidSDI) {
                     $errors->add(self::$metaKey . 'sdi_type',
                         sprintf(
                             __('E-mail (PEC) or Unique Code %1$s is not correct', WC_EL_INV_TEXTDOMAIN),
@@ -2839,7 +2843,8 @@ final class InvoiceFields
                 $vatCodeLength = isset($vatCode) ? strlen($vatCode) : 0;
 
                 // VAT Check for Businesses and Freelancers
-                if (!preg_match($this->regexVAT, $country . $vatCode) || ! ctype_digit($vatCode) || $vatCodeLength !== 11) {
+                if (! preg_match($this->regexVAT,
+                        $country . $vatCode) || ! ctype_digit($vatCode) || $vatCodeLength !== 11) {
                     wc_add_notice(
                         sprintf(
                             __('VAT number %1$s is not correct', WC_EL_INV_TEXTDOMAIN),
@@ -2851,11 +2856,11 @@ final class InvoiceFields
 
                 // Tax Code / VAT Number Check for Companies
                 if ('company' === $invoiceType) {
-                    $isVATValid = preg_match($this->regexVAT, $country . $taxCode);
+                    $isVATValid        = preg_match($this->regexVAT, $country . $taxCode);
                     $isCFOrAssociation = ctype_digit($taxCode) && strlen($taxCode) === 11; // CF of an association or company
 
                     if ('on' !== $disableTaxCode) {
-                        if (!$isCFOrAssociation) {
+                        if (! $isCFOrAssociation) {
                             // Invalid company/association CF
                             wc_add_notice(
                                 sprintf(
@@ -2864,7 +2869,7 @@ final class InvoiceFields
                                 ),
                                 'error'
                             );
-                        } elseif ($taxCode === $vatCode && !$isVATValid) {
+                        } elseif ($taxCode === $vatCode && ! $isVATValid) {
                             // If the CF and VAT number match, I check that it is a valid VAT number
                             wc_add_notice(
                                 sprintf(
@@ -2879,7 +2884,7 @@ final class InvoiceFields
 
                 // Tax Code Check for Freelancers
                 if ('freelance' === $invoiceType) {
-                    if ('on' !== $disableTaxCode && !preg_match($this->regexCF, $taxCode)) {
+                    if ('on' !== $disableTaxCode && ! preg_match($this->regexCF, $taxCode)) {
                         wc_add_notice(
                             sprintf(
                                 __('TAX code %1$s is not correct', WC_EL_INV_TEXTDOMAIN),
@@ -2891,12 +2896,12 @@ final class InvoiceFields
                 }
 
                 // Check PEC Email or SDI Recipient Code
-                if (!empty($sdi)) {
+                if (! empty($sdi)) {
                     $isValidSDI = preg_match($this->regexPEC, $sdi) ||
                                   preg_match($this->regexLEGALMAIL, $sdi) ||
                                   preg_match($this->regexWEBSERV, $sdi);
 
-                    if (!$isValidSDI) {
+                    if (! $isValidSDI) {
                         wc_add_notice(
                             sprintf(
                                 __('E-mail (PEC) or Unique Code %1$s is not correct', WC_EL_INV_TEXTDOMAIN),

@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 alfiopiccione <alfio.piccione@gmail.com>
@@ -111,6 +110,107 @@ $filtersFront = array(
                     'woocommerce_order_status_completed',
                 ),
                 'callback' => 'WcElectronInvoice\\Xml\\CreateXml::createXMLOnOrderCompleted',
+                'priority' => 10,
+            ),
+
+            /**
+             * Action front WC orders
+             * - REST route for invoice/receipt PDF
+             * - Create invoice/receipt PDF
+             */
+            array(
+                'filter'   => 'rest_api_init',
+                'callback' => function () {
+                    register_rest_route('pop-wp/v1', '/invoice/(?P<order_id>\d+)', [
+                        'methods'             => 'GET',
+                        'callback'            => function ($request) {
+                            $orderID            = (int)$request['order_id'];
+                            $params             = $request->get_params();
+                            $action             = $params['action'];
+                            $nonce              = $params['nonce'];
+                            $order              = wc_get_order($orderID);
+                            $choiceTypeModifier = $order->get_meta('_billing_choice_type');
+
+                            $type = 'invoice';
+                            if (is_subclass_of($order,
+                                    '\WcElectronInvoice\Providers\Order') && 'receipt' === $choiceTypeModifier) {
+                                $type = 'receipt';
+                            }
+
+                            $key      = WcElectronInvoice\Admin\Settings\OptionPage::getK();
+                            $url      = esc_url_raw(add_query_arg([
+                                'shop_order'  => $orderID,
+                                'provider'    => 'woocommerce',
+                                'key'         => $key,
+                                'format'      => 'pdf',
+                                'choice_type' => $type,
+                                'action'      => $action,
+                                'nonce'       => $nonce,
+                                'route'       => $request->get_route(),
+                                'v'           => time(),
+                            ], site_url('/')));
+                            $response = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/pdf', 'front'));
+
+                            if (is_wp_error($response)) {
+                                return new WP_Error('pdf_error', 'PDF recovery error', ['status' => 500]);
+                            }
+
+                            $pdfOutput = wp_remote_retrieve_body($response);
+                            $headers   = wp_remote_retrieve_headers($response);
+                            $filename  = 'invoice.pdf';
+
+                            if (isset($headers['content-disposition']) &&
+                                preg_match('/filename="?([^"]+)"?/i', $headers['content-disposition'], $matches)
+                            ) {
+                                $filename = $matches[1];
+                            }
+                            if (ob_get_length()) {
+                                ob_end_clean();
+                            }
+
+                            header('Content-Type: application/pdf');
+                            header('Content-Disposition: attachment; filename="' . $filename . '"');
+                            header('Content-Length: ' . strlen($pdfOutput));
+                            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+                            header('Pragma: no-cache');
+
+                            echo $pdfOutput;
+                            exit;
+                        },
+                        'permission_callback' => function ($request) {
+                            $params = $request->get_params();
+                            $action = $params['action'];
+
+                            return ('invoice_pdf' === $action || 'receipt_pdf' === $action);
+                        },
+                    ]);
+                },
+                'priority' => 10,
+            ),
+            array(
+                'filter'   => 'wp',
+                'callback' => function () {
+                    $orderID    = \WcElectronInvoice\Functions\filterInput($_GET, 'shop_order', FILTER_VALIDATE_INT);
+                    $provider   = \WcElectronInvoice\Functions\filterInput($_GET, 'provider', FILTER_UNSAFE_RAW);
+                    $key        = \WcElectronInvoice\Functions\filterInput($_GET, 'key', FILTER_UNSAFE_RAW);
+                    $format     = \WcElectronInvoice\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+                    $choiceType = \WcElectronInvoice\Functions\filterInput($_GET, 'choice_type', FILTER_UNSAFE_RAW);
+                    $action     = \WcElectronInvoice\Functions\filterInput($_GET, 'action', FILTER_UNSAFE_RAW);
+                    $nonce      = \WcElectronInvoice\Functions\filterInput($_GET, 'nonce', FILTER_UNSAFE_RAW);
+                    $route      = \WcElectronInvoice\Functions\filterInput($_GET, 'route', FILTER_UNSAFE_RAW);
+
+                    if (wp_verify_nonce($nonce, 'wc_el_inv_pop_invoice') &&
+                        $route === "/pop-wp/v1/invoice/{$orderID}" &&
+                        $orderID && $provider && $key && $format && $choiceType &&
+                        ('invoice_pdf' === $action || 'receipt_pdf' === $action)
+                    ) {
+                        // Filter XML data and create PDF
+                        add_filter('wc_el_inv-xml_data_filter', 'WcElectronInvoice\\Pdf\\CreatePdf::create');
+                        $xml = new \WcElectronInvoice\Xml\BuildXml();
+                        $xml->send();
+                        exit();
+                    }
+                },
                 'priority' => 10,
             ),
         ),

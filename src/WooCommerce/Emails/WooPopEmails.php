@@ -49,20 +49,26 @@ final class WooPopEmails
     public static function emailClasses($emails)
     {
         // @codingStandardsIgnoreLine
-        if (! array_key_exists('InvoiceXmlCompletedOrder', $emails)) {
-            $emails['InvoiceXmlCompletedOrder'] = include \WcElectronInvoice\Plugin::getPluginDirPath(
-                '/src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php');
+        if (! class_exists("\WcElectronInvoice\WooCommerce\Emails\InvoiceXmlCompletedOrder")) {
+            require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/WooCommerce/Emails/InvoiceXmlCompletedOrder.php');
         }
 
-        if (! array_key_exists('InvoicePdfCompletedOrder', $emails)) {
-            $emails['InvoicePdfCompletedOrder'] = include \WcElectronInvoice\Plugin::getPluginDirPath(
-                '/src/WooCommerce/Emails/InvoicePdfCompletedOrder.php');
+        // @codingStandardsIgnoreLine
+        if (! class_exists("\WcElectronInvoice\WooCommerce\Emails\InvoicePdfCompletedOrder")) {
+            require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/WooCommerce/Emails/InvoicePdfCompletedOrder.php');
         }
 
-        if (! array_key_exists('ReceiptPdfCompletedOrder', $emails)) {
-            $emails['ReceiptPdfCompletedOrder'] = include \WcElectronInvoice\Plugin::getPluginDirPath(
-                '/src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php');
+        // @codingStandardsIgnoreLine
+        if (! class_exists("\WcElectronInvoice\WooCommerce\Emails\ReceiptPdfCompletedOrder")) {
+            require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/WooCommerce/Emails/ReceiptPdfCompletedOrder.php');
         }
+
+        // @codingStandardsIgnoreLine
+        $emails['InvoiceXmlCompletedOrder'] = new \WcElectronInvoice\WooCommerce\Emails\InvoiceXmlCompletedOrder();
+        // @codingStandardsIgnoreLine
+        $emails['InvoicePdfCompletedOrder'] = new \WcElectronInvoice\WooCommerce\Emails\InvoicePdfCompletedOrder();
+        // @codingStandardsIgnoreLine
+        $emails['ReceiptPdfCompletedOrder'] = new \WcElectronInvoice\WooCommerce\Emails\ReceiptPdfCompletedOrder();
 
         return $emails;
     }

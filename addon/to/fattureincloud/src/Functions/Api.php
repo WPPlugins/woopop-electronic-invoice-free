@@ -5,7 +5,6 @@
  * @since      ${SINCE}
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -458,7 +457,6 @@ function settingsCompany($initSettings = false)
          * Update listVatTypes
          */
         Api::setVatTypes(true);
-
     } catch (ApiException $e) {
         if (401 === $e->getCode()) {
             $dataException = array(
@@ -1029,7 +1027,7 @@ function refreshOAuthToken()
 function createInvoice()
 {
     $key = OptionPage::getK();
-    if(! $key) {
+    if (! $key) {
         \WooPoPToFattureInCloud\Functions\log("POP secret-api-key undefined" . "\n");
         wp_send_json(array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -1037,10 +1035,9 @@ function createInvoice()
             'message' => esc_html__('Warning: the POP license expired', WP_FATT_CLOUD_TEXTDOMAIN),
             'code'    => 501,
         ));
+
         return;
     }
-
-    /* @todo add allowed addon check */
 
     // Log
     \WooPoPToFattureInCloud\Functions\log("createInvoice API > init" . "\n" . print_r($_POST, true) . "\n");
@@ -1127,11 +1124,6 @@ function createInvoice()
          ($order instanceof $wcOrderClass ||
           $order instanceof $wcOrderRefundClass))
     ) {
-
-        // Get WooPOP XML
-        $key     = get_option('wc_el_inv-secret-api-key');
-        $xmlArgs = "?key={$key}&format=xml&choice_type={$choiceType}&addon=fattureincloud&v=" . time();
-
         // Document type
         $documentType = getDocType($orderType);
         $orderID      = $order->get_id();
@@ -1190,21 +1182,20 @@ function createInvoice()
             die();
         }
 
-        // Normalize order type for request
-        $objType = $orderType;
-        if ('shop_order_refund' === $orderType) {
-            $objType = 'shop_order';
+        // Normalize type for XML (no XML format for receipt)
+        if ('receipt' === $choiceType) {
+            $choiceType = 'invoice';
         }
-
-        $url      = esc_url_raw(add_query_arg([
+        $url = esc_url_raw(add_query_arg([
             CreateXml::LIST_TYPE => $orderID,
             'provider'           => $provider,
             'key'                => $key,
             'format'             => 'xml',
             'choice_type'        => $choiceType,
+            'addon'              => 'fattureincloud',
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-        $xml      = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
-        $xml      = wp_remote_retrieve_body($xml);
+        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
+        $xml = wp_remote_retrieve_body($xml);
 
         // Is valid XML ?
         $isXmlFromRemoTe = isXml($xml);
@@ -1844,7 +1835,7 @@ function createInvoice()
                         // Filter product code
                         $prodCode = apply_filters('wfc-invoice_product_code', $prodCode, $item);
 
-                        $prod     = wc_get_product((int)$item->CodiceArticolo->CodiceValore->__toString());
+                        $prod = wc_get_product((int)$item->CodiceArticolo->CodiceValore->__toString());
                         if ($prod instanceof \WC_Product) {
                             $prodName      = $prod->get_name();
                             $prodShortDesc = $prod->get_short_description();
@@ -2087,7 +2078,8 @@ function createInvoice()
             }
 
             // Check issued document exist
-            $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID, true, 'order', $provider);
+            $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID, true,
+                'order', $provider);
             if (isset($documentID) && '' !== $documentID) {
                 if (! $jobEvent) {
                     wp_send_json(array(
@@ -2168,7 +2160,8 @@ function createInvoice()
                 $clientBody = new CreateClientRequest(array(
                     'data' => array(
                         'name'                => $companyName ?: '',
-                        'type'                => $pIva && 'company' === $customerType ? 'company' : 'person', // Client Type
+                        'type'                => $pIva && 'company' === $customerType ? 'company' : 'person',
+                        // Client Type
                         'first_name'          => $customerName,
                         'last_name'           => $customerLastName,
                         'vat_number'          => $pIva && 'company' === $customerType ? $pIva : '',
@@ -2180,7 +2173,8 @@ function createInvoice()
                         'address_extra'       => apply_filters('wfc-create-client_address_extra', $extraAddress,
                             $order),
                         'country'             => $country,
-                        'email'               => $email ?: $wcClientEmail, // billing email or user email
+                        'email'               => $email ?: $wcClientEmail,
+                        // billing email or user email
                         'certified_email'     => $pecEmail ?: '',
                         'phone'               => $phone ?: '',
                         'ei_code'             => $uniqueCode ?: '',
@@ -2278,7 +2272,7 @@ function createInvoice()
                 if ('credit_note' === $documentType) {
                     // Refund order
                     $orderRefund = wc_get_order($orderID);
-                    if(is_object($orderRefund) && method_exists($orderRefund, 'get_id')) {
+                    if (is_object($orderRefund) && method_exists($orderRefund, 'get_id')) {
                         // Save document id and number
                         $order->update_meta("wfc-issued_credit_note_{$orderRefund->get_id()}_document_id",
                             $issuedDocumentInv->getData()->getId());
@@ -2730,7 +2724,8 @@ function sendInvoice()
         return;
     }
 
-    $validDoc = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_valid_document', null, $id, true, 'order', $provider);
+    $validDoc = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_valid_document', null, $id, true, 'order',
+        $provider);
     if (! $validDoc) {
         return;
     }
@@ -2821,7 +2816,7 @@ function sendInvoice()
                     $url       = esc_url_raw(add_query_arg([
                         CreateXml::LIST_TYPE => $orderID,
                         'provider'           => $provider,
-                        'key'                => $key,
+                        'key'                => OptionPage::getK(),
                         'format'             => 'pdf',
                         'nonce'              => $nonce,
                         'choice_type'        => $type,
@@ -2991,9 +2986,11 @@ function deleteInvoice()
         return;
     }
 
-    $receiptID = \WcElectronInvoice\Functions\getPostMeta('wfc-receipt_document_id', null, $id, true, 'order', $provider);
+    $receiptID = \WcElectronInvoice\Functions\getPostMeta('wfc-receipt_document_id', null, $id, true, 'order',
+        $provider);
     // Document type stored in order
-    $orderChoiceType = \WcElectronInvoice\Functions\getPostMeta('_billing_choice_type', null, $id, true, 'order', $provider) ?: 'invoice';
+    $orderChoiceType = \WcElectronInvoice\Functions\getPostMeta('_billing_choice_type', null, $id, true, 'order',
+        $provider) ?: 'invoice';
 
     $response = array(
         'title'   => '',
@@ -3025,7 +3022,8 @@ function deleteInvoice()
             if ('shop_order_refund' === $order->get_type()) {
                 $refundOrderID = $order->get_id();
                 $parentOrderID = $order->get_parent_id();
-                $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($parentOrderID, $provider);
+                $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($parentOrderID,
+                    $provider);
                 $order->delete_meta("wfc-issued_credit_note_{$refundOrderID}_document_id");
                 $order->delete_meta("wfc-issued_credit_note_{$refundOrderID}_invoice_number");
                 $order->delete_meta("wfc-issued_credit_note_{$refundOrderID}_document_pdf_url");

@@ -181,7 +181,7 @@ function popApi($url, array $args = array(), array $params = array(), string $re
             $result = $body;
         } elseif ('pdf' === $return) {
             if ('on' !== $params['data']['pdf']['invoice_html']) {
-                @header('Content-Type: application/pdf; charset=' . get_option('blog_charset'));
+                @header('Content-Type: application/pdf');
                 @header("Content-Disposition: attachment;filename={$fileName}.pdf");
             } else {
                 @header('Content-Type: text/html; charset=' . get_option('blog_charset'));

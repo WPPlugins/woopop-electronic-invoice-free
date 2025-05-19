@@ -273,5 +273,3 @@ class InvoiceXmlCompletedOrder extends \WC_Email
         );
     }
 }
-
-return new InvoiceXmlCompletedOrder();

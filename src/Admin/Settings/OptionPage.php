@@ -1205,7 +1205,7 @@ final class OptionPage extends OptionFields
             $uidOption = (int)get_option('pop_account_user_id', false);
             if ($uidOption) {
                 $wizard = new Wizard();
-                $config = $wizard->updateConfig(null, $options['wc_el_inv-settings-license_key']);
+                $config = $wizard->updateConfig($options['wc_el_inv-settings-license_key']);
 
                 // Set license_key from API
                 if (property_exists($config, 'license_key') && isset($config->license_key)) {

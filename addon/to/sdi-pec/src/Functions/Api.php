@@ -199,8 +199,6 @@ function uploadInvoice()
         return;
     }
 
-    /* @todo add allowed addon check */
-
     // No ajax request ?
     if (! isAjaxRequest()) {
         return;
@@ -276,6 +274,10 @@ function uploadInvoice()
         // Order ID
         $orderID = $order->get_id();
 
+        // Normalize type for XML (no XML format for receipt)
+        if ('receipt' === $choiceType) {
+            $choiceType = 'invoice';
+        }
         $url = esc_url_raw(add_query_arg([
             CreateXml::LIST_TYPE => $orderID,
             'provider'           => $provider,
@@ -285,7 +287,7 @@ function uploadInvoice()
             'addon'              => 'fatturesdi',
             'v'                  => time(),
         ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
+        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
         $xml = wp_remote_retrieve_body($xml);
 
         // Is valid XML ?
@@ -401,9 +403,12 @@ function uploadInvoice()
             $progressiveNumber = wcOrderProgressiveFileNumber($orderID);
             $number            = base_convert($progressiveNumber, 10, 36);
             $number            = str_pad($number, 5, '0', STR_PAD_LEFT);
-            $vatNumber         = GeneralFields::getGeneralInvoiceOptionCountryState() . GeneralFields::getGeneralInvoiceOptionVatNumber();
+            $vatNumber = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+                    '/') . '/',
+                '', GeneralFields::getGeneralInvoiceOptionVatNumber()
+            );
             // Invoice file name
-            $fileName = $vatNumber . '_' . $number;
+            $fileName = GeneralFields::getGeneralInvoiceOptionCountryState(). $vatNumber . '_' . $number;
 
             /**
              * Filter file name

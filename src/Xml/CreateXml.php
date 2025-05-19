@@ -1316,7 +1316,7 @@ final class CreateXml
                 'choice_type'   => $type,
             ],
                 site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-            $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
+            $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
             $bodyXml = wp_remote_retrieve_body($xml);
 
             // Fallback for get XML
@@ -1345,9 +1345,12 @@ final class CreateXml
                     'provider' => $provider,
                 ),
             );
-            $fileName        = GeneralFields::getGeneralInvoiceOptionCountryState() .
-                               GeneralFields::getGeneralInvoiceOptionVatNumber() . '_' .
-                               self::progressiveFileNumber($dataForFileName);
+
+            $VatNumber = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+                    '/') . '/',
+                '', GeneralFields::getGeneralInvoiceOptionVatNumber()
+            );
+            $fileName  = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($dataForFileName);
 
             if (! $xmlDir) {
                 $uploadDir = trailingslashit(wp_get_upload_dir()['basedir']) . 'pop-invoice';
@@ -1839,7 +1842,7 @@ final class CreateXml
                 ],
                     site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
                 // The request is finalized with an api call to api
-                $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs());
+                $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
                 $bodyXml = wp_remote_retrieve_body($xml);
 
                 // Fallback for get XML
@@ -1864,9 +1867,12 @@ final class CreateXml
                         'provider' => $provider,
                     ),
                 );
-                $fileName        = GeneralFields::getGeneralInvoiceOptionCountryState() .
-                                   GeneralFields::getGeneralInvoiceOptionVatNumber() . '_' .
-                                   self::progressiveFileNumber($dataForFileName) . '.xml';
+
+                $VatNumber = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+                        '/') . '/',
+                    '', GeneralFields::getGeneralInvoiceOptionVatNumber()
+                );
+                $fileName  = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($dataForFileName) . '.xml';
 
                 // Return attachments
                 return $this->buildAttachment($order, $fileName, $bodyXml);
@@ -1967,11 +1973,11 @@ final class CreateXml
         $ordersData[0]->choice_type = $choiceType ?: 'invoice';
 
         // XML file name
-        $VatNumber    = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
+        $VatNumber = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
                 '/') . '/',
             '', GeneralFields::getGeneralInvoiceOptionVatNumber()
         );
-        $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($ordersData);
+        $fileName  = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($ordersData);
 
         $ordersData[0]->filename = $fileName;
 
@@ -2001,9 +2007,9 @@ final class CreateXml
     public function createFromCloud($ordersData, $returnFile = 'xml')
     {
         $paramArgs = \WcElectronInvoice\Functions\filterInput($_GET, 'param_args', FILTER_UNSAFE_RAW);
-        $obj = (object)$ordersData[0];
+        $obj       = (object)$ordersData[0];
 
-        if(! $paramArgs) {
+        if (! $paramArgs) {
             // Return local file if exist
             returnLocalFile(
                 [
@@ -2516,7 +2522,7 @@ final class CreateXml
                                 'unit_price'       => $this->numberFormat($itemFeeTotal, null, false),
                                 'total_price'      => $this->numberFormat($itemFeeTotal, null, false),
                                 'rate'             => $this->numberFormat($itemRate, 2),
-                                'total_tax'        => abs($itemFeeTotalTax),
+                                'total_tax'        => $this->numberFormat($itemFeeTotalTax, null, false),
                             );
                         }
                     }

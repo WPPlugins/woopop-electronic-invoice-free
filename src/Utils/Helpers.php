@@ -51,6 +51,14 @@ class Helpers
     public static function setQueryData($args, $wpQuery, $buildClass)
     {
         /**
+         * front action
+         */
+        $action = \WcElectronInvoice\Functions\filterInput($_GET, 'action', FILTER_UNSAFE_RAW);
+        if (isset($action) && 'invoice_pdf' === $action || 'receipt_pdf' === $action) {
+            $args['admin_endpoint'] = true;
+        }
+
+        /**
          * wp-admin endpoint
          */
         if (isset($args['admin_endpoint']) && true === $args['admin_endpoint']) {

@@ -2,8 +2,8 @@
 * **Contributors:** popdev, Picaland, mirkolofio
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
-* **Tested up to:** 6.8
-* **Stable tag:** 6.1.5
+* **Tested up to:** 6.8.1
+* **Stable tag:** 6.1.6
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -130,6 +130,13 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.1.6 - 20/05/2025 =
+* Fix: Refactored PDF generation via REST API for authenticated access
+* Fix: xml/pdf file name format
+* Fix: Normalize type for XML (no XML format for receipt)
+* Fix: remove abs for fee total_tax
+* Fix: Cannot declare class (WooPopEmails > emailClasses)
+
 = 6.1.5 - 28/04/2025 =
 * Add: update level info button
 * Fix: code optimization and cleanup

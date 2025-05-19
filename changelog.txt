@@ -1,3 +1,10 @@
+= 6.1.6 - 20/05/2025 =
+Fixed: Refactored PDF generation via REST API for authenticated access
+Fixed: xml/pdf file name format
+Fixed: Normalize type for XML (no XML format for receipt)
+Fixed: remove abs for fee total_tax
+Fixed: Cannot declare class (WooPopEmails > emailClasses)
+
 = 6.1.5 - 28/04/2025 =
 Added: update level info button
 Fixed: code optimization and cleanup
