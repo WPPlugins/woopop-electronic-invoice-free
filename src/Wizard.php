@@ -267,7 +267,8 @@ class Wizard
         }
 
         $license_key = filterInput($_POST, 'license_key', FILTER_UNSAFE_RAW);
-        if (! $license_key) {
+        $user_id     = filterInput($_POST, 'user_id', FILTER_UNSAFE_RAW);
+        if (! $user_id || ! $license_key) {
             return null;
         }
 

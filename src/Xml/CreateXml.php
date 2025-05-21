@@ -2317,7 +2317,7 @@ final class CreateXml
                 }
 
                 // Set discount unit
-                $discountUnit = $this->numberFormat((($item['subtotal'] - $item['total'])));
+                $discountUnit = $this->numberFormat((($item['subtotal'] - $item['total']) / abs($item['quantity'])));
                 // Set Unit Price if have discount or not
                 $PrezzoUnitario = multiCurrencyConversion($this->calcUnitPrice($item, $ordersData, $vies),
                     $obj->currency, 'EUR');

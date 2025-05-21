@@ -1,3 +1,7 @@
+= 6.1.7 - 21/05/2025 =
+Fixed: wizard flow
+Fixed: discount unit
+
 = 6.1.6 - 20/05/2025 =
 Fixed: Refactored PDF generation via REST API for authenticated access
 Fixed: xml/pdf file name format
