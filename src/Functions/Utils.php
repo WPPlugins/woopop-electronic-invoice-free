@@ -35,7 +35,6 @@ use WcElectronInvoice\Integrations;
 use WcElectronInvoice\Providers\OrderQuery;
 use WcElectronInvoice\Sanitize\Arrays;
 use WcElectronInvoice\Sanitize\Text;
-use WcElectronInvoice\WooCommerce\Fields\GeneralFields;
 use WcElectronInvoice\Xml\CreateXml;
 
 /**
@@ -1148,11 +1147,11 @@ function getXmlFromOrder($order)
             true)
     );
 
+    $xml = $createXml->create($buildXml->xmlData);
+
     ob_start();
-    // remove header content type
-    add_filter('wc_el_inv-create-xml-global-header', '__return_false');
     // Create xml
-    $createXml->create($buildXml->xmlData);
+    echo $xml;
 
     return ob_get_clean();
 }
@@ -1255,7 +1254,7 @@ function getSessionCookieArgs(string $accept = 'application/pdf', string $locati
     $cookies = array();
     $args    = array();
 
-    if('front' === $location && 'application/pdf' === $accept) {
+    if ('front' === $location && 'application/pdf' === $accept) {
         foreach ($_COOKIE as $name => $value) {
             if (stripos($name, 'wordpress_logged_in') !== false || stripos($name, 'wp_woocommerce_session') !== false) {
                 $cookies[] = new \WP_Http_Cookie(['name' => $name, 'value' => $value]);
@@ -1588,9 +1587,9 @@ function returnLocalFile($data, $returnFile)
             $extension = pathinfo($full_path, PATHINFO_EXTENSION);
             $extension = strtolower($extension);
             if ($extension === 'xml') {
-                $mimeType = mime_content_type($full_path);
+                $mimeType = getMimeType($full_path);
 
-                if ($mimeType !== 'application/xml' && $mimeType !== 'text/xml') {
+                if ($mimeType !== 'application/xml') {
                     wp_die('File type mismatch', 'Access denied', ['response' => 403]);
                 }
             } else {
@@ -1613,11 +1612,15 @@ function returnLocalFile($data, $returnFile)
             } elseif (false === $save_bulk) {
                 // Single file redirect for view
                 if (file_exists($full_path)) {
-                    $mime = mime_content_type($full_path);
-                    header("Content-Type: {$mime}");
-                    header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($full_path)) . '"');
-                    readfile($full_path);
-                    exit;
+                    if (defined('DOING_CRON') && DOING_CRON) {
+                        return file_get_contents($full_path);
+                    } else {
+                        $mime = getMimeType($full_path);
+                        header("Content-Type: {$mime}");
+                        header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($full_path)) . '"');
+                        readfile($full_path);
+                        exit;
+                    }
                 }
             } else {
                 // Return local file string
@@ -1646,7 +1649,7 @@ function returnLocalFile($data, $returnFile)
             $extension = pathinfo($full_path, PATHINFO_EXTENSION);
             $extension = strtolower($extension);
             if ($extension === 'pdf') {
-                $mimeType = mime_content_type($full_path);
+                $mimeType = getMimeType($full_path);
 
                 if ($mimeType !== 'application/pdf') {
                     wp_die('File type mismatch', 'Access denied', ['response' => 403]);
@@ -1660,7 +1663,7 @@ function returnLocalFile($data, $returnFile)
             }
 
             if (file_exists($full_path)) {
-                $mime = mime_content_type($full_path); // probabilmente application/pdf
+                $mime = getMimeType($full_path); // probabilmente application/pdf
                 header("Content-Type: {$mime}");
                 header('Content-Disposition: inline; filename="' . sanitize_file_name(basename($full_path)) . '"');
                 readfile($full_path);
@@ -1668,6 +1671,33 @@ function returnLocalFile($data, $returnFile)
             }
         }
     }
+}
+
+/**
+ * getMimeType
+ *
+ * @param $full_path
+ *
+ * @return string
+ */
+function getMimeType($full_path): string
+{
+    if (function_exists('mime_content_type')) {
+        return mime_content_type($full_path);
+    }
+
+    $extension = strtolower(pathinfo($full_path, PATHINFO_EXTENSION));
+
+    $mimeTypes = [
+        'xml' => 'application/xml',
+        'pdf' => 'application/pdf',
+        'csv' => 'text/csv',
+        'txt' => 'text/plain',
+        'zip' => 'application/zip',
+        // altri tipi se ti servono
+    ];
+
+    return $mimeTypes[$extension] ?? 'application/octet-stream';
 }
 
 /**

@@ -1,3 +1,10 @@
+= 6.1.8 - 29/05/2025 =
+Fixed: returnLocalFile for DOING_CRON context
+Fixed: createFromCloud > popApi result for DOING_CRON context
+Fixed: check the order status set during the invoice creation flow
+Fixed: minor style fix
+Added: getMimeType function
+
 = 6.1.7 - 21/05/2025 =
 Fixed: wizard flow
 Fixed: discount unit

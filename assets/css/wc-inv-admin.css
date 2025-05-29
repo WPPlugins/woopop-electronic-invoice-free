@@ -313,6 +313,17 @@ body.toplevel_page_wc_el_inv-options-page form .addon input[type="radio"] {
   display: none;
 }
 
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js {
+  background-color: initial !important;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js p,
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js td,
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js th,
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js ul li {
+  color: #3c434a !important;
+}
+
 body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_section_general .wc_el_inv-form.pop_not_connected .wrap .pop_notifications {
   position:  absolute;
   z-index:   10;

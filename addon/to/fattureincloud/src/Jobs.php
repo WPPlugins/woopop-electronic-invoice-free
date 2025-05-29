@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WooPoPToFattureInCloud
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -147,13 +146,15 @@ class Jobs
         }
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
         // Check if order exist.
-        $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true, 'order', $provider);
+        $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true, 'order',
+            $provider);
         // Check if document exist
-        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $orderID, true, 'order', $provider);
+        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $orderID, true, 'order',
+            $provider);
         // Check WC_Order instance
         $wcOrderClass = \WooPoPToFattureInCloud\Functions\wcOrderClassName($order, '\WC_Order');
 
@@ -229,13 +230,14 @@ class Jobs
         }
 
         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider  = null; //'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
+        $provider = null; //'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
 
         // Check if order exist.
         $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $id, true, 'order', $provider);
         // Check if document exist
-        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $id, true, 'order', $provider);
+        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $id, true, 'order',
+            $provider);
         // Check WC_Order instance
         $wcOrderClass = \WooPoPToFattureInCloud\Functions\wcOrderClassName($order, '\WC_Order');
 
@@ -314,13 +316,15 @@ class Jobs
         $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($ID, $provider);
 
         // Return if document exist
-        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $order->get_id(), true, 'order', $provider);
+        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $order->get_id(), true,
+            'order', $provider);
         if ($documentID) {
             return;
         }
 
         // Return if document is send
-        $documentSend = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_send_document', null, $order->get_id(), true, 'order', $provider);
+        $documentSend = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_send_document', null, $order->get_id(),
+            true, 'order', $provider);
         if ($documentSend) {
             return;
         }
@@ -330,7 +334,7 @@ class Jobs
             'WooPoPToFattureInCloudJobsScheduledImport',
             [$order->get_id()]
         );
-        if(is_object($nextScheduled)) {
+        if (is_object($nextScheduled)) {
             if ($nextScheduled->timestamp &&
                 1 === (int)did_action($nextScheduled->hook) &&
                 doing_action($nextScheduled->hook) &&
@@ -347,7 +351,9 @@ class Jobs
         }
 
         // Return if order not completed status
-        if ('completed' !== $order->get_status()) {
+        $valueOrderStatus = get_option('wfc_scheduled_order_status', 'completed');
+        $orderStatus      = $order->get_status();
+        if ($valueOrderStatus !== $orderStatus) {
             // Log
             \WooPoPToFattureInCloud\Functions\log(
                 "OrderID {$ID} Not completed status." . "\nWC_Order: " . print_r($order,
@@ -402,11 +408,12 @@ class Jobs
                 $create = true;
             }
 
-            if(! $create) {
+            if (! $create) {
                 // Log
                 $time = date('d-m-Y H:i:s', time());
                 \WooPoPToFattureInCloud\Functions\log("[{$time}] Jobs not createInvoice - used filter 'wfc-create-invoice_job_filter' " . print_r($_POST,
                         true) . "\n");
+
                 return;
             }
 
@@ -415,7 +422,8 @@ class Jobs
                 sleep(10);
 
                 // Get invoice document id
-                $docID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID, true, 'order', $provider);
+                $docID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID, true,
+                    'order', $provider);
                 $receiptID = \WcElectronInvoice\Functions\getPostMeta("wfc-receipt_document_id", null,
                     $orderID, true, 'order', $provider) ?: null;
 
@@ -435,7 +443,8 @@ class Jobs
                     sleep(10);
 
                     // Get valid document
-                    $validDoc = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_valid_document", null, $orderID, true, 'order', $provider);
+                    $validDoc = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_valid_document", null, $orderID,
+                        true, 'order', $provider);
 
                     if ($validDoc) {
                         // Disabled sending option
@@ -553,13 +562,14 @@ class Jobs
                 try {
                     if (! empty($orders)) {
                         // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-	                    //       Mirco: non so chi abbia lasciato questa nota, ma assolutamente no. Provider NULL non lo passi.
-	                    //       Scopri chi è il provider e passi l'informazione corretta subito. NOn lo puoi certo dedurre da un ID.
-	                    //       Quindi, piuttosto, qua sopra: foreach registered providers => get orders last 7 days => loop orders
-                        $provider  = 'woocommerce';
+                        //       Mirco: non so chi abbia lasciato questa nota, ma assolutamente no. Provider NULL non lo passi.
+                        //       Scopri chi è il provider e passi l'informazione corretta subito. NOn lo puoi certo dedurre da un ID.
+                        //       Quindi, piuttosto, qua sopra: foreach registered providers => get orders last 7 days => loop orders
+                        $provider = 'woocommerce';
                         foreach ($orders as $orderID) {
                             // it's useless but I'll check
-                            $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true, 'order', $provider);
+                            $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true,
+                                'order', $provider);
                             if ('sent' === $checkSent) {
                                 continue;
                             }

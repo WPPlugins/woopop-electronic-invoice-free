@@ -1186,22 +1186,29 @@ function createInvoice()
         if ('receipt' === $choiceType) {
             $choiceType = 'invoice';
         }
-        $url = esc_url_raw(add_query_arg([
-            CreateXml::LIST_TYPE => $orderID,
-            'provider'           => $provider,
-            'key'                => $key,
-            'format'             => 'xml',
-            'choice_type'        => $choiceType,
-            'addon'              => 'fattureincloud',
-        ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
-        $xml = wp_remote_retrieve_body($xml);
 
-        // Is valid XML ?
-        $isXmlFromRemoTe = isXml($xml);
+        $xml             = false;
+        $isXmlFromRemoTe = false;
+        $validXML        = false;
+        if (! $jobEvent) {
+            $url = esc_url_raw(add_query_arg([
+                CreateXml::LIST_TYPE => $orderID,
+                'provider'           => $provider,
+                'key'                => $key,
+                'format'             => 'xml',
+                'choice_type'        => $choiceType,
+                'addon'              => 'fattureincloud',
+            ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+            $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
+            $xml = wp_remote_retrieve_body($xml);
+
+            // Is valid XML ?
+            $isXmlFromRemoTe = isXml($xml);
+            $validXML        = $isXmlFromRemoTe->valid;
+        }
 
         // Fallback for get XML
-        if (! $isXmlFromRemoTe->valid && 'credit_note' !== $documentType) {
+        if (! is_object($isXmlFromRemoTe) && ! $validXML && 'credit_note' !== $documentType) {
             // Get xml from order
             $xml = getXmlFromOrder($order);
         }
@@ -1918,24 +1925,24 @@ function createInvoice()
             }
 
             // Get order status
-            $status = $order->get_status();
+            $status           = $order->get_status();
+            // check status for scheduled
+            $valueOrderStatus = get_option('wfc_scheduled_order_status', 'completed');
+
             // Paid
-            $paid          = ('shop_order' === $orderType && ('completed' === $status));
+            $paid          = ('shop_order' === $orderType && ($valueOrderStatus === $status));
             $orderPaidDate = $order->get_date_paid();
+
             // Payment terms
             $payTerms         = apply_filters('wfc-payments_list_payment_terms', 8);
             $orderPaymentDate = $paid && $orderPaidDate ? $orderPaidDate->date('Y-m-d') : null;
+
             // No paid date set paid with completed date
             if (! $orderPaymentDate && 'completed' === $status) {
                 $orderPaymentDate = $order->get_date_completed()->date('Y-m-d');
             }
 
-            if ($order->has_status('completed')) {
-                /*
-                $doDateNoPaid = apply_filters('wfc-payments_list_due_date',
-                    $order->get_date_completed()->modify('+8 days')->date('Y-m-d')
-                );
-                */
+            if ($order->has_status($valueOrderStatus)) {
                 $doDateNoPaid = $orderPaymentDate;
                 // set paid_date - completed order set completed date
                 $orderNoPaymentDate = '';

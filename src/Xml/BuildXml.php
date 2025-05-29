@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WcElectronInvoice\Xml
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -66,18 +65,18 @@ class BuildXml extends BuildQuery
     public function send()
     {
         // Initialized var for check xml type: loop xml, single xml or bulk actions save
-        $format     = \WcElectronInvoice\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
-        $saveBulk   = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
+        $format   = \WcElectronInvoice\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $saveBulk = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
         // Used for maker invoices csv
         $saveBulkType = \WcElectronInvoice\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
 
         // If stored data use this. Store filtered order in table list
         $storedTempData = get_option('temp_order_filtered');
         if (! empty($storedTempData) && 'xml' === $format && 'true' === $saveBulk) {
-			/** This part is to handle bulk downloads **/
+            /** This part is to handle bulk downloads **/
             $xmlData = $storedTempData;
         } else {
-	        /** This part is to handle single xml requests **/
+            /** This part is to handle single xml requests **/
 
             // Get query
             $query = $this->xmlQuery();
@@ -86,7 +85,7 @@ class BuildXml extends BuildQuery
             if (! $this->typeXmlCondition($query)) {
                 return false;
             }
-			
+
             switch ($query) {
                 // Single order
                 case is_subclass_of($query, '\WcElectronInvoice\Providers\Order'):
@@ -102,7 +101,7 @@ class BuildXml extends BuildQuery
             // Get json data.
             $xmlData = $this->getXmlData();
         }
-		
+
         /**
          * Filter xml data
          *
@@ -136,8 +135,8 @@ class BuildXml extends BuildQuery
             $data->create($xmlData);
             die();
         } else {
-	        wp_safe_redirect( add_query_arg( 'found_order', 'no' ) );
-			exit;
+            wp_safe_redirect(add_query_arg('found_order', 'no'));
+            exit;
         }
     }
 
@@ -656,27 +655,30 @@ class BuildXml extends BuildQuery
              */
             $csvFileName      = apply_filters('wc_el_inv-orders_csv_filename', "orders");
             $uploadDir        = wp_upload_dir();
-            $uploadsCsvPopDir = apply_filters('wc_el_inv-uploads_csv_directory', trailingslashit($uploadDir['basedir']) . 'pop-csv', $uploadDir, $download);
+            $uploadsCsvPopDir = apply_filters('wc_el_inv-uploads_csv_directory',
+                trailingslashit($uploadDir['basedir']) . 'pop-csv', $uploadDir, $download);
             if (! current_user_can('manage_options')) {
-                if($download) {
-                    wp_die(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN), 'error');
+                if ($download) {
+                    wp_die(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN),
+                        'error');
                 } else {
                     error_log(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN));
                 }
             }
             if (! file_exists($uploadsCsvPopDir)) {
                 if (! wp_mkdir_p($uploadsCsvPopDir)) {
-                    if($download) {
+                    if ($download) {
                         wp_die(esc_html__('Unable to create the directory to save the CSV file.', WC_EL_INV_TEXTDOMAIN),
                             'error');
                     } else {
-                        error_log(esc_html__('Unable to create the directory to save the CSV file.', WC_EL_INV_TEXTDOMAIN));
+                        error_log(esc_html__('Unable to create the directory to save the CSV file.',
+                            WC_EL_INV_TEXTDOMAIN));
                     }
                 }
             }
             if (! is_writable($uploadsCsvPopDir)) {
                 if (! @chmod($uploadsCsvPopDir, 0755)) {
-                    if($download) {
+                    if ($download) {
                         wp_die(esc_html__('The directory is not writable, and permissions could not be modified. Please check manually.',
                             WC_EL_INV_TEXTDOMAIN), 'error');
                     } else {
@@ -685,7 +687,7 @@ class BuildXml extends BuildQuery
                     }
                 }
                 if (! is_writable($uploadsCsvPopDir)) {
-                    if($download) {
+                    if ($download) {
                         wp_die(esc_html__('The directory is still not writable after attempting to change permissions.',
                             WC_EL_INV_TEXTDOMAIN), 'error');
                     } else {
@@ -737,12 +739,13 @@ class BuildXml extends BuildQuery
                         esc_url($fileUrl),
                         esc_html__('here', WC_EL_INV_TEXTDOMAIN),
                     );
-                    if($download) {
+                    if ($download) {
                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                         wp_die($message, 'error');
                     } else {
                         $message = sprintf(
-                            esc_html__('No new data to append. File is up-to-date. You can download the existing file %s.', WC_EL_INV_TEXTDOMAIN),
+                            esc_html__('No new data to append. File is up-to-date. You can download the existing file %s.',
+                                WC_EL_INV_TEXTDOMAIN),
                             esc_url($fileUrl)
                         );
                         error_log($message);
@@ -752,7 +755,7 @@ class BuildXml extends BuildQuery
 
             $fp = fopen($filePath, $fileMode);
             if (! $fp) {
-                if($download) {
+                if ($download) {
                     wp_die(esc_html__('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN), 'error');
                 } else {
                     error_log(esc_html__('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN));
@@ -766,7 +769,7 @@ class BuildXml extends BuildQuery
             fclose($fp);
 
             if (! file_exists($filePath)) {
-                if($download) {
+                if ($download) {
                     wp_die(esc_html__('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN), 'error');
                 } else {
                     error_log(esc_html__('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN));
@@ -850,11 +853,11 @@ class BuildXml extends BuildQuery
                     $tempZipDir = Plugin::getPluginDirPath('/') . "/tempZip/";
                     if (! is_dir($tempZipDir)) {
                         wp_mkdir_p(trailingslashit($tempZipDir));
-                        if (!is_writable($tempZipDir)) {
+                        if (! is_writable($tempZipDir)) {
                             @chmod($tempZipDir, 0755);
-                            if (!is_writable($tempZipDir)) {
+                            if (! is_writable($tempZipDir)) {
                                 wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
-                                    WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempZipDir);
+                                        WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempZipDir);
                             }
                         }
                     }
@@ -916,7 +919,7 @@ class BuildXml extends BuildQuery
             $currentData = $cache->get($type);
             $data        = is_array($currentData) ? array_merge($this->xmlData, $currentData) : $this->xmlData;
             $json        = maybe_serialize($data);
-			
+
             $cache->set($json, $type);
         }
     }
@@ -1012,7 +1015,11 @@ class BuildXml extends BuildQuery
                     $varID       = $item->get_variation_id();
                     $id          = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
                     $product     = $item->get_product();
-                    $sku         = $product->get_sku();
+                    $sku     = null;
+                    if (is_object($product)) {
+                        $sku = $product->get_sku();
+                    }
+
                     $itemsData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
@@ -1261,7 +1268,11 @@ class BuildXml extends BuildQuery
                     $varID               = $item->get_variation_id();
                     $id                  = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
                     $product             = $item->get_product();
-                    $sku                 = $product->get_sku();
+                    $sku     = null;
+                    if (is_object($product)) {
+                        $sku = $product->get_sku();
+                    }
+
                     $itemsRefundedData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
@@ -1422,7 +1433,10 @@ class BuildXml extends BuildQuery
                     $varID   = $item->get_variation_id();
                     $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
                     $product = $item->get_product();
-                    $sku     = $product->get_sku();
+                    $sku     = null;
+                    if (is_object($product)) {
+                        $sku = $product->get_sku();
+                    }
 
                     $itemsData[] = array_merge(
                         $item->get_data(),
@@ -1719,7 +1733,10 @@ class BuildXml extends BuildQuery
                     $varID   = $item->get_variation_id();
                     $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
                     $product = $item->get_product();
-                    $sku     = $product->get_sku();
+                    $sku     = null;
+                    if (is_object($product)) {
+                        $sku = $product->get_sku();
+                    }
 
                     $itemsRefundedData[] = array_merge(
                         $item->get_data(),

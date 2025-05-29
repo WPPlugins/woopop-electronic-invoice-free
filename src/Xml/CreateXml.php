@@ -295,10 +295,16 @@ final class CreateXml
             $dateInvoice = $order->get_date_completed();
 
             $processingDate = $order->get_meta('_date_processing_set');
-            if (! is_null($processingDate) &&
-                '' !== $processingDate &&
-                'no_sent' === $order->get_invoice_sent() &&
-                'processing' === $order->get_status()
+            $invoiceSent = $order->get_invoice_sent();
+
+            if (
+                $processingDate &&
+                // Invoice sent
+                ('sent' === $invoiceSent ||
+                 // Invoice not sent and status processing
+                 ('no_sent' === $order->get_invoice_sent() &&
+                  'processing' === $order->get_status())
+                )
             ) {
                 $dateInvoice = new DateTimeProvider($processingDate);
             }
@@ -2198,7 +2204,8 @@ final class CreateXml
                     'invoice_suffix' => $suffix,
                 ),
                 // #2.1.1.7
-                'provident_fund'        => array(//'amount_contribution_fund' => '',
+                'provident_fund'        => array(
+                    //'amount_contribution_fund' => '',
                 ),
                 // #2.1.1.9
                 'total_document_amount' => $this->numberFormat(
@@ -3198,6 +3205,11 @@ final class CreateXml
                     echo print_r($isXml, true);
                     die;
                 }
+
+                if(defined('DOING_CRON') && DOING_CRON) {
+                    return trim($result);
+                }
+
                 // Single xml
                 // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                 echo trim($result);

@@ -278,23 +278,30 @@ function uploadInvoice()
         if ('receipt' === $choiceType) {
             $choiceType = 'invoice';
         }
-        $url = esc_url_raw(add_query_arg([
-            CreateXml::LIST_TYPE => $orderID,
-            'provider'           => $provider,
-            'key'                => $key,
-            'format'             => 'xml',
-            'choice_type'        => $choiceType,
-            'addon'              => 'fatturesdi',
-            'v'                  => time(),
-        ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-        $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
-        $xml = wp_remote_retrieve_body($xml);
 
-        // Is valid XML ?
-        $isXmlFromRemoTe = isXml($xml);
+        $xml             = false;
+        $isXmlFromRemoTe = false;
+        $validXML        = false;
+        if ('feCronJobUploadRequest' !== $ajaxAction) {
+            $url = esc_url_raw(add_query_arg([
+                CreateXml::LIST_TYPE => $orderID,
+                'provider'           => $provider,
+                'key'                => $key,
+                'format'             => 'xml',
+                'choice_type'        => $choiceType,
+                'addon'              => 'fatturesdi',
+                'v'                  => time(),
+            ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
+            $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
+            $xml = wp_remote_retrieve_body($xml);
+
+            // Is valid XML ?
+            $isXmlFromRemoTe = isXml($xml);
+            $validXML        = $isXmlFromRemoTe->valid;
+        }
 
         // Fallback for get XML
-        if (! $isXmlFromRemoTe->valid) {
+        if (! is_object($isXmlFromRemoTe) && ! $validXML) {
             // Get xml from order
             $xml = getXmlFromOrder($order);
         }
