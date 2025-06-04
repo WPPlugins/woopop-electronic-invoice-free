@@ -804,7 +804,7 @@ final class InvoiceFields
                 ($GLOBALS['pagenow'] === 'admin.php' && isset($_GET['page']) && $_GET['page'] === 'wc-orders')
             );
 
-        $number = apply_filters('wc_el_inv-list-table-invoice-number', $number, $order, $prefix);
+        $number = apply_filters('wc_el_inv-invoice-number', $number, $order, $prefix);
 
         if ($number !== $formattedNumber && ! $is_backend_orders_list) {
             $order->update_meta($formattedNumberMeta, $number);

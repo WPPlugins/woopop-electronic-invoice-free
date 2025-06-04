@@ -1530,6 +1530,10 @@ function containsNumber($string, $number)
  */
 function returnLocalFile($data, $returnFile)
 {
+    if (! apply_filters('pop_use_local_cache', true)) {
+        return;
+    }
+
     $objID     = isset($data['id']) ? intval($data['id']) : 0;
     $provider  = isset($data['order_provider']) ? sanitize_text_field($data['order_provider']) : '';
     $view      = isset($data['view']) && $data['view'];
@@ -1588,8 +1592,7 @@ function returnLocalFile($data, $returnFile)
             $extension = strtolower($extension);
             if ($extension === 'xml') {
                 $mimeType = getMimeType($full_path);
-
-                if ($mimeType !== 'application/xml') {
+                if ($mimeType !== 'application/xml' && $mimeType !== 'text/xml') {
                     wp_die('File type mismatch', 'Access denied', ['response' => 403]);
                 }
             } else {
@@ -1682,10 +1685,6 @@ function returnLocalFile($data, $returnFile)
  */
 function getMimeType($full_path): string
 {
-    if (function_exists('mime_content_type')) {
-        return mime_content_type($full_path);
-    }
-
     $extension = strtolower(pathinfo($full_path, PATHINFO_EXTENSION));
 
     $mimeTypes = [
@@ -1694,10 +1693,17 @@ function getMimeType($full_path): string
         'csv' => 'text/csv',
         'txt' => 'text/plain',
         'zip' => 'application/zip',
-        // altri tipi se ti servono
     ];
 
-    return $mimeTypes[$extension] ?? 'application/octet-stream';
+    if (isset($mimeTypes[$extension])) {
+        return $mimeTypes[$extension];
+    }
+
+    if (function_exists('mime_content_type')) {
+        return mime_content_type($full_path);
+    }
+
+    return 'application/octet-stream';
 }
 
 /**

@@ -1889,6 +1889,12 @@ function createInvoice()
                         $prodName = trim($item->Descrizione->__toString());
                     }
 
+                    // Add product name with metadata on FIC integration
+                    $productViewMeta = OptionPage::init()->getOptions('invoice_product_meta');
+                    if('on' === $productViewMeta) {
+                        $prodName = trim($item->Descrizione->__toString());
+                    }
+
                     // Vat Type data
                     $vatType = new VatType(array('id' => (int)$vatID));
 

@@ -1,3 +1,7 @@
+= 6.1.9 - 04/06/2025 =
+Fixed: getMimeType function (application/xml and text/xml)
+Added: filter "wc_el_inv-invoice-number" to invoiceNumber
+
 = 6.1.8 - 29/05/2025 =
 Fixed: returnLocalFile for DOING_CRON context
 Fixed: createFromCloud > popApi result for DOING_CRON context

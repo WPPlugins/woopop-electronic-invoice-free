@@ -174,7 +174,7 @@ function popApi($url, array $args = array(), array $params = array(), string $re
             @header("Content-Disposition: attachment;filename={$fileName}.xml");
         }
         if ('xml' === $return) {
-            @header('Content-Type: text/xml; charset=' . get_option('blog_charset'));
+            @header('Content-Type: application/xml; charset=' . get_option('blog_charset'));
             $result = $body;
         } elseif ('string' === $return) {
             @header('Content-Type: text/plain; charset=' . get_option('blog_charset'));

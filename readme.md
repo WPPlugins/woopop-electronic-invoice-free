@@ -3,7 +3,7 @@
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
 * **Tested up to:** 6.8.1
-* **Stable tag:** 6.1.8
+* **Stable tag:** 6.1.9
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -130,6 +130,10 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.1.9 - 04/06/2025 =
+* Fix: getMimeType function (application/xml and text/xml)
+* Add: filter "wc_el_inv-invoice-number" to invoiceNumber
+
 = 6.1.8 - 29/05/2025 =
 * Fix: returnLocalFile for DOING_CRON context
 * Fix: createFromCloud > popApi result for DOING_CRON context

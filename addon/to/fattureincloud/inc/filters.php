@@ -57,7 +57,7 @@ return apply_filters('wfc-filters', array(
             array(
                 'filter'   => 'init',
                 'callback' => 'WooPoPToFattureInCloud\\Jobs::twiceDailyCreateInvoice',
-                'priority' => 10,
+                'priority' => PHP_INT_MAX,
             ),
 
             /**
