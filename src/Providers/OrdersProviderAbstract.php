@@ -25,12 +25,11 @@ abstract class OrdersProviderAbstract {
 
 	/**
 	 * Enqueue the provider
-	 * @param OrderQuery $orderQuery
 	 *
 	 * @return void
 	 */
-	public function enqueue( OrderQuery $orderQuery ) {
-		$orderQuery->register_provider( $this );
+	public function enqueue() {
+		OrderQuery::instance()->register_provider( $this );
 	}
 
 	/**
@@ -42,13 +41,13 @@ abstract class OrdersProviderAbstract {
 	abstract function mapArgs( $args );
 
 	/**
-	 * Get the provider name
+	 * Get the provider name (slug, like woocommerce, pmpro, etc.)
 	 * @return string
 	 */
 	public abstract function name();
 
 	/**
-	 * Get the provider label
+	 * Get the provider label (like WooCommerce, PMPro, etc.)
 	 * @return string
 	 */
 	public abstract function get_label();

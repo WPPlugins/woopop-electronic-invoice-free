@@ -66,7 +66,7 @@ abstract class OrderAbstract {
 
 	abstract function get_status();
 
-	abstract function get_meta( $key, $default = '' );
+	abstract function get_meta( $key, $single = true );
 
 	abstract function update_meta( $key, $value );
 
@@ -121,11 +121,12 @@ abstract class OrderAbstract {
 
 	abstract function set_invoice_sent_timestamp($timestamp, $order_id = '' );
 
-	abstract function get_invoice_timestamp($order_id = '');
+	abstract function get_invoice_sent_timestamp($order_id = '');
 	abstract function get_vat_number();
 
 	abstract function get_order_number_invoice();
 
+	abstract function get_edit_user_url();
 	abstract function get_edit_order_url();
 
 	function get_provider() {

@@ -2,6 +2,11 @@
 
 namespace WcElectronInvoice;
 
+if (! defined('ABSPATH')) {
+    exit; // Exit if accessed directly.
+}
+
+
 use function WcElectronInvoice\Functions\getActiveAddon;
 use function WcElectronInvoice\Functions\getListKeyValue;
 
@@ -32,7 +37,8 @@ class Integrations
         'WP-POP-FIC-MS'  => 'fattureincloud-stock',
         'WP-POP-AR'      => 'aruba',
         'WP-POP-SDI-PEC' => 'sdi-pec',
-        'WP-POP-CZM-PMS' => 'cozmos',
+        'WP-POP-CZM-PMS' => 'cozmos', // is this useful?
+        'WP-POP-PMPRO'   => 'pmpro',  // is this useful?
     ];
 
     /**
@@ -47,6 +53,7 @@ class Integrations
         'fattureincloud-stock'    => WC_EL_INV_DIR . 'addon/to/fattureincloud-stock/index',
         'sdi-pec'                 => WC_EL_INV_DIR . 'addon/to/sdi-pec/index',
         'cozmos'                  => WC_EL_INV_DIR . 'addon/for/cozmos/index',
+        'pmpro'                   => WC_EL_INV_DIR . 'addon/for/pmpro/index',
     );
 
     /**
@@ -55,6 +62,30 @@ class Integrations
     public function __construct($plugins = array())
     {
         self::$addonPlugins = array_merge($plugins, self::$addonPlugins);
+    }
+
+    /**
+     * haveIntegrationActive
+     *
+     * @return bool
+     */
+    public static function  haveIntegrationActive(): bool
+    {
+        // SDI via POP is not in the list as here we control the activation of
+        // third party integrations (FIC, ARUBA, etc...), while SDI via POP is a "native" integration
+        $options = [
+            'wc_el_inv-addon-fattureincloud',
+            'wc_el_inv-addon-sdi-pec',
+            'wc_el_inv-addon-aruba',
+        ];
+
+        foreach ($options as $option) {
+            if (boolval(get_option($option))) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -149,11 +180,13 @@ class Integrations
         $list         = getListKeyValue($allowedAddon, 'item_code', 'status');
 
         // Get status from list
-        $statusFic       = getActiveAddon('WP-POP-FIC', $list);
-        $statusFicRc     = getActiveAddon('WP-POP-FIC-RC', $list);
-        $statusFicMs     = getActiveAddon('WP-POP-FIC-MS', $list);
-        $statusAruba     = getActiveAddon('WP-POP-AR', $list);
-        $statusSdiPec    = getActiveAddon('WP-POP-SDI-PEC', $list);
+        $statusFic    = getActiveAddon('WP-POP-FIC', $list);
+        $statusFicRc  = getActiveAddon('WP-POP-FIC-RC', $list);
+        $statusFicMs  = getActiveAddon('WP-POP-FIC-MS', $list);
+        $statusAruba  = getActiveAddon('WP-POP-AR', $list);
+        $statusSdiPec = getActiveAddon('WP-POP-SDI-PEC', $list);
+        $statusCzmPms = getActiveAddon('WP-POP-CZM-PMS', $list);
+        $statusPmPro  = getActiveAddon('WP-POP-PMPRO', $list);
 
         // Get status option
         $sdiPecActive     = boolval(get_option('wc_el_inv-addon-sdi-pec'));
@@ -161,6 +194,8 @@ class Integrations
         $ficActive        = boolval(get_option('wc_el_inv-addon-fattureincloud'));
         $ficReceiptActive = boolval(get_option('wc_el_inv-addon-fattureincloud-receipts'));
         $ficStockActive   = boolval(get_option('wc_el_inv-addon-fattureincloud-stock'));
+        $czmActive        = boolval(get_option('wc_el_inv-addon-cozmos'));
+        $pmproActive      = boolval(get_option('wc_el_inv-addon-pmpro'));
 
         if ($statusFic) {
             if (! $arubaActive && ! $sdiPecActive && $ficActive) {
@@ -187,8 +222,11 @@ class Integrations
                 require_once untrailingslashit(self::$addonCore['sdi-pec'] . '.php');
             }
         }
-        if ((\WcElectronInvoice\Functions\isCozmoslabsPaidMemberSubscriptionsActive())) {
+        if (\WcElectronInvoice\Functions\isCozmoslabsPaidMemberSubscriptionsActive() && $statusCzmPms && $czmActive) {
             require_once untrailingslashit(self::$addonCore['cozmos'] . '.php');
         }
+	    if (\WcElectronInvoice\Functions\isPaidMembershipsProActive() && $statusPmPro && $pmproActive) {
+		    require_once untrailingslashit(self::$addonCore['pmpro'] . '.php');
+	    }
     }
 }

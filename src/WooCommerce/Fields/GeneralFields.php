@@ -213,9 +213,16 @@ class GeneralFields
             return '';
         }
 
-        return apply_filters('wc_el_inv-general_store_email',
-            get_option(self::$optionPrefix . 'general_store_email')
-        ) ?: '';
+        $generalEmail    = get_option(self::$optionPrefix . 'general_store_email');
+        $accountingEmail = get_option(self::$optionPrefix . 'company_accounting_email');
+
+        if (! $generalEmail && $accountingEmail) {
+            update_option(self::$optionPrefix . 'general_store_email', $accountingEmail);
+        }
+
+        $mail = $accountingEmail ?: $generalEmail;
+
+        return apply_filters('wc_el_inv-general_store_email', $mail) ?: '';
     }
 
     /**
@@ -350,7 +357,7 @@ class GeneralFields
         $country = get_option('woocommerce_default_country');
         $country = explode(':', $country);
 
-        if (count($country) === 1 && ! in_array($country[0], self::getEuCountries())) {
+        if (is_array($country) && count($country) === 1 && ! in_array($country[0], self::getEuCountries())) {
             return '';
         }
 

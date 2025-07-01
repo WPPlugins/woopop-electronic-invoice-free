@@ -110,7 +110,7 @@ class BuildXml extends BuildQuery
         $xmlData = apply_filters('wc_el_inv-xml_data_filter', $xmlData);
 
         // Initialized
-        $elements = count($xmlData);
+        $elements = is_array($xmlData) ? count($xmlData) : 0;
 
         // Zip invoices xml archive
         if (! empty($xmlData) && 1 <= $elements && 'true' === $saveBulk) {
@@ -820,58 +820,60 @@ class BuildXml extends BuildQuery
         }
 
         try {
-            // Initialized
-            $xmlLoop  = array();
-            $elements = count($xmlData);
-            $files    = array();
+            if (is_array($xmlData) && ! empty($xmlData)) {
+                // Initialized
+                $xmlLoop  = array();
+                $elements = count($xmlData);
+                $files    = array();
 
-            foreach ($xmlData as $xml) {
-                // Set xml index
-                $xmlLoop[] = $xml;
+                foreach ($xmlData as $xml) {
+                    // Set xml index
+                    $xmlLoop[] = $xml;
 
-                $data    = new CreateXml(new \SimpleXMLElement(
-                        '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
-                        LIBXML_NOERROR,
-                        false,
-                        'p',
-                        true)
-                );
-                $file    = $data->create($xmlLoop);
-                $files[] = $file;
+                    $data    = new CreateXml(new \SimpleXMLElement(
+                            '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
+                            LIBXML_NOERROR,
+                            false,
+                            'p',
+                            true)
+                    );
+                    $file    = $data->create($xmlLoop);
+                    $files[] = $file;
 
-                // reset xml index
-                $xmlLoop = array();
-                $elements--;
+                    // reset xml index
+                    $xmlLoop = array();
+                    $elements--;
 
-                if (0 === $elements) {
-                    $pathInfo    = pathinfo(reset($files));
-                    $zipFileName = 'invoice_zip';
-                    if (! empty($pathInfo)) {
-                        $zipFileName = $pathInfo['filename'];
-                    }
+                    if (0 === $elements) {
+                        $pathInfo    = pathinfo(reset($files));
+                        $zipFileName = 'invoice_zip';
+                        if (! empty($pathInfo)) {
+                            $zipFileName = $pathInfo['filename'];
+                        }
 
-                    $tempZipDir = Plugin::getPluginDirPath('/') . "/tempZip/";
-                    if (! is_dir($tempZipDir)) {
-                        wp_mkdir_p(trailingslashit($tempZipDir));
-                        if (! is_writable($tempZipDir)) {
-                            @chmod($tempZipDir, 0755);
+                        $tempZipDir = Plugin::getPluginDirPath('/') . "/tempZip/";
+                        if (! is_dir($tempZipDir)) {
+                            wp_mkdir_p(trailingslashit($tempZipDir));
                             if (! is_writable($tempZipDir)) {
-                                wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
-                                        WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempZipDir);
+                                @chmod($tempZipDir, 0755);
+                                if (! is_writable($tempZipDir)) {
+                                    wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
+                                            WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempZipDir);
+                                }
                             }
                         }
-                    }
 
-                    $zipCreated = CreateXml::createZip($files,
-                        Plugin::getPluginDirPath('/') . "/tempZip/{$zipFileName}.zip");
-                    if ($zipCreated && ($storeForLogged || strpos(wp_get_referer(),
-                                'admin.php?page=wc_el_inv-options-page'))) {
-                        wp_redirect(Plugin::getPluginDirUrl('/') . "/tempZip/{$zipFileName}.zip");
-                    } else {
-                        wp_safe_redirect(wp_get_referer() . "&created_zip=error");
-                    }
+                        $zipCreated = CreateXml::createZip($files,
+                            Plugin::getPluginDirPath('/') . "/tempZip/{$zipFileName}.zip");
+                        if ($zipCreated && ($storeForLogged || strpos(wp_get_referer(),
+                                    'admin.php?page=wc_el_inv-options-page'))) {
+                            wp_redirect(Plugin::getPluginDirUrl('/') . "/tempZip/{$zipFileName}.zip");
+                        } else {
+                            wp_safe_redirect(wp_get_referer() . "&created_zip=error");
+                        }
 
-                    return;
+                        return;
+                    }
                 }
             }
         } catch (\Exception $e) {
@@ -1012,9 +1014,9 @@ class BuildXml extends BuildQuery
         if (! empty($orderItems)) {
             foreach ($orderItems as $item) {
                 if (is_subclass_of($item, '\WcElectronInvoice\Providers\OrderItemAbstract')) {
-                    $varID       = $item->get_variation_id();
-                    $id          = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                    $product     = $item->get_product();
+                    $varID   = $item->get_variation_id();
+                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product = $item->get_product();
                     $sku     = null;
                     if (is_object($product)) {
                         $sku = $product->get_sku();
@@ -1265,9 +1267,9 @@ class BuildXml extends BuildQuery
         if (! empty($orderItems)) {
             foreach ($orderItems as $item) {
                 if (is_subclass_of($item, 'WcElectronInvoice\Providers\OrderItemAbstract')) {
-                    $varID               = $item->get_variation_id();
-                    $id                  = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
-                    $product             = $item->get_product();
+                    $varID   = $item->get_variation_id();
+                    $id      = isset($varID) && 0 !== $varID ? $varID : $item->get_product_id();
+                    $product = $item->get_product();
                     $sku     = null;
                     if (is_object($product)) {
                         $sku = $product->get_sku();
@@ -1545,6 +1547,7 @@ class BuildXml extends BuildQuery
         $filePath = '/inc/ordersJsonArgs.php';
         // @codingStandardsIgnoreLine
         $data = include Plugin::getPluginDirPath($filePath);
+        // var_dump( $data ); exit;
 
         $this->setXmlData($data);
     }

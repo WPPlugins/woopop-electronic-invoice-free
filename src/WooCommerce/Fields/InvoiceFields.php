@@ -33,11 +33,12 @@ if (! defined('ABSPATH')) {
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use WcElectronInvoice\EndPoint\Endpoints;
 use WcElectronInvoice\Functions\nusoap_client as NuSoapClient;
+use WcElectronInvoice\Integrations;
+use WcElectronInvoice\InvoiceApi;
 use WcElectronInvoice\Providers\OrderQuery;
 use WcElectronInvoice\Utils\Countries;
 use WcElectronInvoice\Utils\TimeZone;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
-use function WcElectronInvoice\Functions\getRivalsaTotals;
 use function WcElectronInvoice\Functions\sanitize;
 
 /**
@@ -300,6 +301,10 @@ final class InvoiceFields
      */
     public function editBillingFieldsFilter($fields)
     {
+        // Choice type
+        $page             = \WcElectronInvoice\Admin\Settings\OptionPage::init();
+        $choiceTypeOption = $page->getOptions('invoice_choice_type');
+
         $order = wc_get_order();
         if ($order && ! is_wp_error($order)) {
             $choiceType           = $order->get_meta('_billing_choice_type');
@@ -328,6 +333,11 @@ final class InvoiceFields
                 ));
 
                 foreach ($this->fields as $key => $field) {
+                    if ('on' !== $choiceTypeOption) {
+                        if ('billing_choice_type' === $key) {
+                            unset($field['options']['receipt']);
+                        }
+                    }
 
                     $key = str_replace('billing_', '', $key);
                     unset($field['class']);
@@ -693,6 +703,12 @@ final class InvoiceFields
                 } elseif ('undo' === $action[0] && 'true' === $action[1] && 0 !== $orderID) {
                     $order->set_invoice_sent('no_sent');
                     $order->set_invoice_sent_timestamp($date->getTimestamp());
+
+                    $statusSdiViaPop = InvoiceApi::getSdiPOPIntegrationData();
+                    if ($statusSdiViaPop->active_integration) {
+                        // remove uuid
+                        $order->delete_meta('sdi_pop-invoice_uuid');
+                    }
                 }
 
                 // Save
@@ -710,11 +726,10 @@ final class InvoiceFields
      *
      * - Multi provider
      *
-     * @param $item
+     * @param $order
      *
-     * @return string
-     * @since 1.0.0
-     *
+     * @return mixed|string|null
+     * @throws \Exception
      */
     private function invoiceNumber($order)
     {
@@ -722,18 +737,14 @@ final class InvoiceFields
         $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
         $wcOrderRefundClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order_Refund');
 
-        if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
-            ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund') &&
-            ! $order instanceof $wcOrderClass &&
-            ! $order instanceof $wcOrderRefundClass
-        ) {
-            return '';
+        if ($order instanceof $wcOrderClass || $order instanceof $wcOrderRefundClass) {
+            $order = OrderQuery::instance()->getProviderOrder($order->get_id(), 'woocommerce');
         }
 
         if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
             ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
         ) {
-            $order = OrderQuery::instance()->getProviderOrder($order->get_id(), 'woocommerce');
+            return '';
         }
 
         // Numeration type
@@ -890,8 +901,10 @@ final class InvoiceFields
             return;
         }
 
+        $invoiceNumber = $order->get_meta('order_number_invoice') ?: false;
+
         if (apply_filters('wc_el_inv-edit_order_disabled_invoice_fields',
-            ('completed' !== $order->get_status() && 'processing' !== $order->get_status()),
+            ('completed' !== $order->get_status() && 'processing' !== $order->get_status() && ! $invoiceNumber),
             $order)
         ) {
             return;
@@ -923,8 +936,9 @@ final class InvoiceFields
         }
 
         $invoiceNumberView = null;
-        if (0 !== preg_match("/<[^<]+>/", $this->invoiceNumber($order), $m)) {
-            $invoiceNumberView = $this->invoiceNumber($order);
+        $number            = $this->invoiceNumber($order);
+        if (0 !== preg_match("/<[^<]+>/", $number, $m)) {
+            $invoiceNumberView = $number;
         }
 
         echo '<div class="wc_el_inv__general-order invoice-date">';
@@ -995,6 +1009,9 @@ final class InvoiceFields
 
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo self::actions($order->get_id(), $order, $docType);
+        if (! Integrations::haveIntegrationActive()) {
+            echo '<hr>' . InvoiceApi::actions('', $order->get_id(), null);
+        }
         echo '</div></div>';
     }
 
@@ -1036,7 +1053,7 @@ final class InvoiceFields
             $checkOrderSentTime = isset($checkOrderSentTime) && '' !== $checkOrderSentTime ? $checkOrderSentTime : false;
 
             // Get Refunds
-            $refunds = $order->get_refunds();
+            $refunds = $order->get_refunds() ?: [];
             if (! empty($refunds)) {
                 foreach ($refunds as $index => $refund) {
                     // Order refund
@@ -1265,7 +1282,7 @@ final class InvoiceFields
                     $invoiceType = $this->getMeta($order, 'invoice_type');
                     $vatNumber   = $this->getMeta($order, 'vat_number');
                     if ('company' === $invoiceType || 'freelance' === $invoiceType) {
-                        $check          = $this->viesCheck($vatNumber, $order->get_billing_country());
+                        $check          = self::viesCheck($vatNumber, $order->get_billing_country());
                         $orderViesCheck = $order->get_meta('order_vies_check') ?: false;;
                         if (false === $check || ! $orderViesCheck) {
                             $viesMsg = sprintf('<span style="color:red;"> %s <a target="_blank" href="%s">%s</a></span>',
@@ -1513,7 +1530,7 @@ final class InvoiceFields
         $value = $default;
 
         if ($order) {
-            if (defined('WC_VERSION') && version_compare(WC_VERSION, '2.7', '<')) {
+            if (defined('WC_VERSION') && version_compare(\WC_VERSION, '2.7', '<')) {
                 $value = get_post_meta($order->get_id(), "{$prefix}{$key}", true);
             } else {
                 if (method_exists($order, 'get_meta')) {
@@ -1530,33 +1547,37 @@ final class InvoiceFields
     /**
      * Check VIES VAT
      *
-     * @param      $vatCode
-     * @param      $country
-     * @param bool $otherCheck
+     * @param string $vatCode
+     * @param string $country
+     * @param bool   $forceCheck
      *
      * @return bool
      */
-    public static function viesCheck($vatCode, $country, bool $otherCheck = false)
+    public static function viesCheck($vatCode, $country, bool $forceCheck = false)
     {
         // Vies check options
-        $invoiceViesCheck = TaxFields::getViesCheck();
+        $optionShouldCheckVies = TaxFields::getViesCheck();
 
-        // If disable default check is null
-        if (false === $otherCheck &&
-            (is_checkout() || is_account_page()) &&
-            ('yes' !== $invoiceViesCheck)
-        ) {
+        // Woo only: if setting is set to NOT check vies and it's NOT forced, skip.
+        if ((is_checkout() || is_account_page()) && 'yes' !== $optionShouldCheckVies && false === $forceCheck) {
             return false;
         }
 
+        // If one of the required arguments is empty, return false
         if (! $vatCode && ! $country) {
             return false;
         }
 
-        if ($validTransient = get_transient('wc_el_inv-vies_' . $country . '_' . $vatCode)) {
-            if (! $otherCheck) {
-                return (bool)$validTransient;
-            }
+        // Normalize args: remove country code from vatNumber
+        $vatCode = str_replace($country, '', $vatCode);
+
+        // todo: should we also bail (to false) if ! $forceCheck && ! $optionShouldCheckVies ??
+
+        // Use validation cache, if available and not forced to re-validate
+        $validationCacheKey = 'wc_el_inv-vies_' . $country . '_' . $vatCode;
+        $alreadyValidated   = get_transient($validationCacheKey);
+        if (! $forceCheck && $alreadyValidated) {
+            return (bool)$alreadyValidated;
         }
 
         try {
@@ -1576,10 +1597,14 @@ final class InvoiceFields
                 $client = new \SoapClient("https://ec.europa.eu/taxation_customs/vies/checkVatService.wsdl");
             }
 
-            // Remove country code from vatNumber
-            $vatCode = str_replace($country, '', $vatCode);
-
-            if (! class_exists('SoapClient')) {
+            if (class_exists('SoapClient')) {
+                /* @var $client \SoapClient */
+                $response = $client->checkVat(array(
+                    'countryCode' => $country,
+                    'vatNumber'   => $vatCode,
+                ));
+            } else {
+                /* @var $client NuSoapClient */
                 $response = $client->call('checkVat', array(
                     'countryCode' => $country,
                     'vatNumber'   => $vatCode,
@@ -1589,47 +1614,38 @@ final class InvoiceFields
                 if (! is_object($response) && is_array($response) && ! empty($response)) {
                     $response = (object)$response;
                 }
-            } else {
-                $response = $client->checkVat(array(
-                    'countryCode' => $country,
-                    'vatNumber'   => $vatCode,
-                ));
             }
 
-            // Save response for a day
-            if (is_object($response) && property_exists($response, 'valid')) {
-                $transientValue = $response->valid;
-            } else {
-                $transientValue = false;
-            }
-            set_transient('wc_el_inv-vies_' . $country . '_' . $vatCode, $transientValue, DAY_IN_SECONDS);
+            // Save validation result in cache
+            $viesValidatedYepnope = is_object($response) && property_exists($response, 'valid') && $response->valid;
+            set_transient($validationCacheKey, $viesValidatedYepnope, DAY_IN_SECONDS);
 
-            if (is_object($response) && property_exists($response, 'valid') && $response->valid) {
-                return true;
-            } else {
-                return false;
-            }
+            return $viesValidatedYepnope;
         } catch (\SoapFault $e) {
-            if ($otherCheck) {
+            $errorType = esc_html($e->getMessage());
 
-                $string = '';
-                if (esc_html($e->getMessage()) === 'SERVICE_UNAVAILABLE') {
-                    $string = __('Service Unavailable', WC_EL_INV_TEXTDOMAIN);
-                }
+            // Catch errors which worth to be logged for debugging
+            // Skipping useless to be logged errors: INVALID_INPUT
+            $string = '';
+            if ($errorType === 'VAT_BLOCKED') {
+                $string = sprintf(__('The VAT number (%1$s) entered is blocked', WC_EL_INV_TEXTDOMAIN), $vatCode);
+            }
 
-                if (esc_html($e->getMessage()) === 'VAT_BLOCKED') {
-                    $string = sprintf(__('The VAT number (%1$s) entered is blocked', WC_EL_INV_TEXTDOMAIN), $vatCode);
-                }
+            if ($errorType === 'INVALID_INPUT') {
+                $string = sprintf(__('The VAT number (%1$s) entered is not valid', WC_EL_INV_TEXTDOMAIN), $vatCode);
+            }
 
-                if (esc_html($e->getMessage()) === 'INVALID_INPUT') {
-                    $string = sprintf(__('The VAT number (%1$s) entered is not valid', WC_EL_INV_TEXTDOMAIN), $vatCode);
-                }
+            if (in_array($errorType, ['MS_UNAVAILABLE', 'SERVICE_UNAVAILABLE'])) {
+                $string = sprintf(__('Your request cannot be processed due to unreachability of the Member State (%1$s) you are trying to reach. Please try again later.',
+                    WC_EL_INV_TEXTDOMAIN), $country);
+            }
 
-                if (esc_html($e->getMessage()) === 'MS_MAX_CONCURRENT_REQ') {
-                    $string = sprintf(__('Your request cannot be processed due to heavy traffic to the Member State (%1$s) you are trying to reach. Please try again later.',
-                        WC_EL_INV_TEXTDOMAIN), $country);
-                }
+            if ($errorType === 'MS_MAX_CONCURRENT_REQ') {
+                $string = sprintf(__('Your request cannot be processed due to heavy traffic to the Member State (%1$s) you are trying to reach. Please try again later.',
+                    WC_EL_INV_TEXTDOMAIN), $country);
+            }
 
+            if (! empty($string)) {
                 $exception = (object)array(
                     'valid'          => false,
                     'message'        => esc_html($e->getMessage()),
@@ -1641,14 +1657,12 @@ final class InvoiceFields
 
                 return false;
             }
-
-            if (esc_html($e->getMessage()) === 'INVALID_INPUT') {
-                return false;
-            }
         } catch (\Exception $e) {
-            // To avoid blocking the process I exclude the control or in case of error
-            return false;
+            // Catch any non-SoapFault errors to avoid fatals.
+            error_log($e->getTraceAsString());
         }
+
+        return false;
     }
 
     /**
@@ -1789,11 +1803,9 @@ final class InvoiceFields
 
         // No vies check
         // Used for company and Ref. N7
-        if ($customerVatNumber) {
-            $vies        = self::viesCheck($customerVatNumber, $customerCountry, true);
-            $noValidVies = (false === $vies || (is_object($vies) && ! $vies->valid));
-            if ($noValidVies && ('company' === $customerInvoiceType || 'freelance' === $customerInvoiceType)
-            ) {
+        if ($customerVatNumber && in_array($customerInvoiceType, ['company', 'freelance'])) {
+            $vies = self::viesCheck($customerVatNumber, $customerCountry, true);
+            if (false === $vies) {
                 $type = "{$type}_no_vies";
             }
         }
@@ -1993,12 +2005,8 @@ final class InvoiceFields
         if ($vatNumber || $taxCode || $customerType) {
 
             $viesCheck = false;
-            $viesObj   = null;
-
-            // Vies check
             if ($vatNumber) {
-                $viesObj   = self::viesCheck($vatNumber, $country, true);
-                $viesCheck = true === $viesObj || (is_object($viesObj) && $viesObj->valid);
+                $viesCheck = self::viesCheck($vatNumber, $country, true);
             }
 
             // Remove taxes if vies check or extra UE
@@ -2100,15 +2108,17 @@ final class InvoiceFields
 
                 // Set totals and add trigger element for view vies message
                 add_filter('woocommerce_calculated_total',
-                    function ($total, $instance) use ($viesObj, $viesCheck, $country, $vatNumber, $customerType) {
+                    function ($total, $instance) use ($viesCheck, $country, $vatNumber, $customerType) {
 
                         // Cart total html
                         add_filter('woocommerce_cart_totals_order_total_html',
-                            function ($value) use ($viesObj, $viesCheck, $country, $vatNumber, $customerType) {
+                            function ($value) use ($viesCheck, $country, $vatNumber, $customerType) {
                                 // Set class used from js script
                                 if (true === $viesCheck) {
                                     $code = 'vies_tax';
                                 } else {
+                                    // Nice idea, but at the moment $viesCheck is just a bool.
+                                    // todo: should get the exception transient, maybe there's the message in there.
                                     $code = is_array($viesCheck) ? strtolower($viesCheck['message']) : 'not_valid';
                                     if (! $viesCheck && ! $vatNumber) {
                                         $code = "not_vies_check_for_{$customerType}";
@@ -2122,10 +2132,14 @@ final class InvoiceFields
                                 );
 
                                 $log = '';
+                                // Nice idea, but at the moment $viesCheck is just a bool.
+                                // todo: should get the exception transient, maybe there's the message in there.
+                                /*
                                 if ('dev' === WC_EL_INV_ENV) {
                                     $log = '<br><script id="json_debug" type="application/ld+json">' . print_r(json_encode($viesObj),
                                             true) . '</script>';
                                 }
+                                */
 
                                 return $value . "<span id='wc_el_inv_vies_trigger' class='{$code} {$countryClass}'> {$abbr} </span>" . $log;
                             }, PHP_INT_MAX);
@@ -2136,24 +2150,30 @@ final class InvoiceFields
             } else {
                 if (! $viesCheck && 'IT' !== $country) {
                     add_filter('woocommerce_calculated_total',
-                        function ($total, $instance) use ($viesObj, $viesCheck, $country, $vatNumber, $customerType) {
+                        function ($total, $instance) use ($viesCheck, $country, $vatNumber, $customerType) {
 
                             // Cart total html
                             add_filter('woocommerce_cart_totals_order_total_html',
-                                function ($value) use ($viesObj, $viesCheck, $country, $vatNumber, $customerType) {
+                                function ($value) use ($viesCheck, $country, $vatNumber, $customerType) {
                                     // Set class used from js script
                                     $code = is_array($viesCheck) ? strtolower($viesCheck['message']) : 'not_valid';
                                     if (! $viesCheck && ! $vatNumber) {
+                                        // Nice idea, but at the moment $viesCheck is just a bool.
+                                        // todo: should get the exception transient, maybe there's the message in there.
                                         $code = "not_vies_check_for_{$customerType}";
                                     }
 
                                     $countryClass = "country_{$country}";
 
                                     $log = '';
+                                    // Nice idea, but at the moment $viesCheck is just a bool.
+                                    // todo: should get the exception transient, maybe there's the message in there.
+                                    /*
                                     if ('dev' === WC_EL_INV_ENV) {
                                         $log = '<br><script id="json_debug" type="application/ld+json">' . print_r(json_encode($viesObj),
                                                 true) . '</script>';
                                     }
+                                    */
 
                                     return $value . "<span id='wc_el_inv_vies_log' class='{$code} {$countryClass}'>{$log}</span>";
                                 }, PHP_INT_MAX);
@@ -3030,7 +3050,7 @@ final class InvoiceFields
                 ! in_array($country, self::$euVatCountry) xor
                 ('IT' !== $country &&
                  in_array($country, self::$euVatCountry) &&
-                 $this->viesCheck($vatCode, $country) &&
+                 self::viesCheck($vatCode, $country) &&
                  ('company' === $invoiceType || 'freelance' === $invoiceType)
                 )
             ) {

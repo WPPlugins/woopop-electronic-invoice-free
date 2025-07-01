@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -73,6 +72,11 @@ if (! is_admin()) {
             'mode'                              => defined('WC_EL_INV_ENV') ? WC_EL_INV_ENV : null,
             'ajax_url'                          => untrailingslashit(admin_url('admin-ajax.php')),
             'ajax_nonce'                        => wp_create_nonce('wc_el_inv_ajax-ajax_nonce'),
+            'user_level'                        => \WcElectronInvoice\Wizard::popGetUserLevel(),
+            'sdi_notice_details'                => __('Details', WC_EL_INV_TEXTDOMAIN),
+            'sdi_notice_path'                   => __('Path', WC_EL_INV_TEXTDOMAIN),
+            'sdi_notice_content'                => __('Content', WC_EL_INV_TEXTDOMAIN),
+            'sdi_notice_message'                => __('Message', WC_EL_INV_TEXTDOMAIN),
             'required_text'                     => esc_html__('required', WC_EL_INV_TEXTDOMAIN),
             'not_required_text'                 => esc_html__('not required', WC_EL_INV_TEXTDOMAIN),
             'text_edit'                         => esc_html__('Edit', WC_EL_INV_TEXTDOMAIN),

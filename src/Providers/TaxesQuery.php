@@ -8,33 +8,8 @@ class TaxesQuery {
 
 	protected static $instance;
 
-	private $taxProviders = [];
-
 	/**
-	 * Get tax provider by its key
-	 * @param $provider_name
-	 *
-	 * @return TaxProviderAbstract
-	 */
-	public function getTaxProvider( $provider_key ) {
-
-		/**
-		 * Enqueue all order providers
-		 * @hook wc_el_inv-enqueue_data_taxes_providers
-		 *
-		 * @param TaxProviderAbstract $this
-		 *
-		 * @return void
-		 */
-		do_action( 'wc_el_inv-enqueue_taxes_provider', $this );
-
-		return isset($this->taxProviders[ $provider_key ]) ? $this->taxProviders[ $provider_key ] : null;
-
-
-	}
-
-	/**
-	 * Return a single instance of OrderQuery
+	 * Return a single instance
 	 *
 	 * @return TaxesQuery
 	 */
@@ -46,6 +21,23 @@ class TaxesQuery {
 		return self::$instance;
 	}
 
+
+	/**
+	 * @var TaxProviderAbstract[]
+	 */
+	protected $taxProviders = [];
+
+	/**
+	 * Get tax provider by its key
+	 *
+	 * @param $provider_name
+	 *
+	 * @return TaxProviderAbstract
+	 */
+	public function getTaxProvider( $provider_name ) {
+		return $this->taxProviders[ $provider_name ] ?? null;
+	}
+
 	/**
 	 * Register a products provider
 	 *
@@ -54,11 +46,7 @@ class TaxesQuery {
 	 * @return void
 	 */
 	public function register_provider( TaxProviderAbstract $provider ) {
-
-		if ( ! in_array( $provider->get_provider_key(), $this->taxProviders ) ) {
-			$this->taxProviders[$provider->get_provider_key()] = $provider;
-		}
-
+		$this->taxProviders[ $provider->name() ] = $provider;
 	}
 
 }

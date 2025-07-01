@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 alfiopiccione <alfio.piccione@gmail.com>
@@ -112,14 +111,55 @@ $wcFilters = array(
 
             // Remove temp Pdf files after sent completed email @since 1.0.0
             array(
-                'filter'   => 'woocommerce_email_sent',
-                'callback' => function($return, $emilID, $emailObj) {
+                'filter'        => 'woocommerce_email_sent',
+                'callback'      => function ($return, $emilID, $emailObj) {
                     $pdf = new \WcElectronInvoice\Pdf\CreatePdf();
                     $pdf->removeSentInvoice($return, $emilID, $emailObj);
                 },
-                'priority' => PHP_INT_MAX,
+                'priority'      => PHP_INT_MAX,
                 'accepted_args' => 3,
-            )
+            ),
+
+            /**
+             * Cron Jobs Import
+             */
+            array(
+                'filter'        => array(
+                    'PoPToSDIJobsScheduledImport',
+                ),
+                'callback'      => function ($orderID, $provider) {
+                    $_POST = [
+                        'id'       => $orderID,
+                        'provider' => $provider,
+                        'action'   => 'createAndSendInvoice',
+                        'method'   => 'cronjob',
+                    ];
+                    \WcElectronInvoice\InvoiceApi::createAndSendInvoice();
+                },
+                'priority'      => 10,
+                'accepted_args' => 2,
+            ),
+
+            /**
+             * Cron Jobs Notify
+             */
+            array(
+                'filter'        => array(
+                    'PoPToSDIJobsScheduledNotify',
+                ),
+                'callback'      => function ($orderID, $uuid, $provider) {
+                    $_POST = [
+                        'id'       => $orderID,
+                        'uuid'     => $uuid,
+                        'provider' => $provider,
+                        'action'   => 'notificationsInvoice',
+                        'method'   => 'cronjob',
+                    ];
+                    \WcElectronInvoice\InvoiceApi::notificationsInvoice();
+                },
+                'priority'      => 10,
+                'accepted_args' => 3,
+            ),
         ),
         'filter' => array(
 
@@ -187,15 +227,15 @@ $wcFilters = array(
             // wc mail completed attachments    @since 1.0.0
             array(
                 'filter'        => 'woocommerce_email_attachments',
-                'callback'      => function($attachments, $emailID, $order) {
-                    $pdf = new \WcElectronInvoice\Pdf\CreatePdf();
+                'callback'      => function ($attachments, $emailID, $order) {
+                    $pdf         = new \WcElectronInvoice\Pdf\CreatePdf();
                     $attachments = $pdf->attachmentsPdfToEmail($attachments, $emailID, $order);
 
                     return is_array($attachments) ? $attachments : array();
                 },
                 'priority'      => PHP_INT_MAX,
                 'accepted_args' => 3,
-            )
+            ),
         ),
     ),
 );

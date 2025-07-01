@@ -61,8 +61,6 @@ class Init
      *
      * @since  1.0.0
      *
-     * @throws \Exception In case the init has been performed.
-     *
      * @param LoaderInterface $loader  The loader to use during the init.
      * @param array           $filters The filters for back-end.
      */
@@ -83,7 +81,7 @@ class Init
      */
     public function __wakeup()
     {
-        trigger_error(esc_html__('Cheatin&#8217; huh?', WP_FATT_ARUBA_TEXTDOMAIN), E_USER_ERROR);
+        trigger_error(esc_html__('Cheatin&#8217; huh?', WC_EL_INV_TEXTDOMAIN), E_USER_ERROR);
     }
 
     /**
@@ -95,7 +93,7 @@ class Init
      */
     public function __clone()
     {
-        trigger_error(esc_html__('Cheatin&#8217; huh?', WP_FATT_ARUBA_TEXTDOMAIN), E_USER_ERROR);
+        trigger_error(esc_html__('Cheatin&#8217; huh?', WC_EL_INV_TEXTDOMAIN), E_USER_ERROR);
     }
 
     /**

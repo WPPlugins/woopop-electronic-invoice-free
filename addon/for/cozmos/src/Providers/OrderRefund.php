@@ -7,7 +7,6 @@ defined( 'ABSPATH' ) || die( 'Not allowed.' );
 class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 	/**
 	 * @var \PMS_Payment
-	 *
 	 */
 	protected $order;
 
@@ -142,8 +141,8 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 		// TODO: Implement set_invoice_sent_timestamp() method.
 	}
 
-	function get_invoice_timestamp( $order_id = '' ) {
-		// TODO: Implement get_invoice_timestamp() method.
+	function get_invoice_sent_timestamp( $order_id = '' ) {
+		// TODO: Implement get_invoice_sent_timestamp() method.
 	}
 
 	function get_vat_number() {
@@ -152,6 +151,10 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 
 	function get_order_number_invoice() {
 		// TODO: Implement get_order_number_invoice() method.
+	}
+
+	function get_edit_user_url() {
+		// TODO: Implement get_edit_order_url() method.
 	}
 
 	function get_edit_order_url() {
@@ -200,5 +203,13 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 
 	function get_billing_country() {
 		// TODO: Implement get_billing_country() method.
+	}
+
+	function get_date_created() {
+		// TODO: Implement get_date_created() method.
+	}
+
+	function get_date_completed() {
+		// TODO: Implement get_date_completed() method.
 	}
 }

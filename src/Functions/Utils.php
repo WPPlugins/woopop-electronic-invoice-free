@@ -312,6 +312,34 @@ function getCurrentLanguage()
 }
 
 /**
+ * TODO: add cozmos
+ * TODO: use apply_filters and hook from single for-addons.
+ *
+ * @return mixed|string|void
+ */
+function getBusinessBillingCountry()
+{
+	if( isWooCommerceActive() ) {
+		$shop_location = wc_get_base_location();
+		$shop_country = $shop_location['country'];
+
+		if( !empty( $shop_country ) ) {
+			return $shop_country;
+		}
+	}
+
+	if( isPaidMembershipsProActive() ) {
+		$business_address   = get_option( 'pmpro_business_address', [] );
+		$merchantVatCountry = $business_address['billing_country'] ?? '';
+		if ( !empty( $merchantVatCountry ) ) {
+			return $merchantVatCountry;
+		}
+	}
+
+	return '';
+}
+
+/**
  * Send a JSON response back to an Ajax request, indicating failure.
  *
  * If the `$data` parameter is a WP_Error object, the errors
@@ -379,78 +407,26 @@ function sendJson($response, $status_code = null)
 /**
  * Get Post Meta
  *
- * !!>> WooCommerce provider <<!!
- *
  * @param        $key
- * @param null   $default
+ * @param mixed  $default
  * @param int    $post
  * @param bool   $single
  * @param string $type
+ * @param string $provider This must be provided. Defaulted to "woocommerce" just to avoid rewriting all the old code
  *
  * @return false|mixed|null
  */
-function getPostMeta($key, $default = null, $post = 0, $single = true, $type = 'order', $provider = 'woocommerce')
+function getPostMeta($key, $default = false, $post = 0, $single = true, $type = 'order', $provider = 'woocommerce')
 {
     // Provider support
     $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($post, $provider);
     if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order') ||
         is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
 
-        return $order->get_meta($key, $default);
-    } else {
-        // Old method
-
-        if ($provider === 'woocommerce' && isWooCommerceActive()) {
-            // WooCommerce Support for High-Performance Order Storage
-            if ('order' === $type &&
-                class_exists('\Automattic\WooCommerce\Utilities\OrderUtil') &&
-                \Automattic\WooCommerce\Utilities\OrderUtil::custom_orders_table_usage_is_enabled()
-            ) {
-                // HPOS usage is enabled.
-                // Get the order.
-                $order = wc_get_order($post);
-
-                if (! $order || is_wp_error($order)) {
-                    return $default;
-                }
-
-                // Retrieve the post meta.
-                $metaValue = $order->get_meta($key, $single);
-
-                // Return the default value if meta value is empty
-                if (($single && '' === $metaValue || ! $single && empty($metaValue)) && null !== $default) {
-                    return $default;
-                }
-
-                return $metaValue;
-            } else {
-                // Traditional CPT-based orders are in use.
-                // Get the post.
-                $post = get_post($post);
-
-                if (! $post || is_wp_error($post)) {
-                    return $default;
-                }
-
-                // Return the default value if meta data doesn't exists.
-                if (! metadata_exists('post', $post->ID, $key) && null !== $default) {
-                    return $default;
-                }
-
-                // Retrieve the post meta.
-                $metaValue = get_post_meta($post->ID, $key, $single);
-
-                // Return the default value if meta value is empty
-                if (($single && '' === $metaValue || ! $single && empty($metaValue)) && null !== $default) {
-                    return $default;
-                }
-
-                return $metaValue;
-            }
-        }
+        return $order->get_meta($key, $single) ?? $default;
     }
 
-    return false;
+    return $default;
 }
 
 /**
@@ -1090,9 +1066,19 @@ function getN5RefNormative()
  *
  * @return object
  */
-function isXml($string)
+function isXml($string): object
 {
     $prev   = libxml_use_internal_errors(true);
+
+    if(! is_string($string)) {
+        return (object)array(
+            'valid'      => false,
+            'xml'        => false,
+            'xml_string' => false,
+            'errors'     => ['error' => 'param string is array', 'string' => print_r($string, true)],
+        );
+    }
+
     $docXml = simplexml_load_string($string);
     $errors = libxml_get_errors();
     libxml_clear_errors();
@@ -1222,7 +1208,7 @@ function log($message)
 {
     if (defined('WP_DEBUG') && WP_DEBUG) {
         $message = WC_EL_INV_NAME . "\n{$message}\n# ------------------------------------------- #\n";
-        error_log(date_i18n('d/m/Y H:i') . ' - ' . $message);
+        error_log($message);
     }
 }
 
@@ -1530,9 +1516,9 @@ function containsNumber($string, $number)
  */
 function returnLocalFile($data, $returnFile)
 {
-    if (! apply_filters('pop_use_local_cache', true)) {
-        return;
-    }
+	if ( ! apply_filters( 'pop_use_local_cache', true ) ) {
+		return;
+	}
 
     $objID     = isset($data['id']) ? intval($data['id']) : 0;
     $provider  = isset($data['order_provider']) ? sanitize_text_field($data['order_provider']) : '';
@@ -1615,7 +1601,7 @@ function returnLocalFile($data, $returnFile)
             } elseif (false === $save_bulk) {
                 // Single file redirect for view
                 if (file_exists($full_path)) {
-                    if (defined('DOING_CRON') && DOING_CRON) {
+                    if (defined('DOING_CRON') && DOING_CRON || defined('DOING_AJAX') && DOING_AJAX) {
                         return file_get_contents($full_path);
                     } else {
                         $mime = getMimeType($full_path);

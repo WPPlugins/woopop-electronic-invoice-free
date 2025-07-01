@@ -31,17 +31,6 @@ class OrderQuery
 		    $args['limit'] = apply_filters( 'wc_el_inv-list-orders-limit-max', 500 );
 	    }
 		
-        /**
-         * Enqueue all order providers
-         *
-         * @hook wc_el_inv-enquque_data_providers
-         *
-         * @param OrdersProviderAbstract $this
-         *
-         * @return void
-         */
-        do_action('wc_el_inv-enqueue_orders_provider', $this);
-
         $orders = array();
 
         foreach ($this->ordersProviders as $provider) {
@@ -64,21 +53,8 @@ class OrderQuery
      */
     public function getProviderOrder($order_id, $provider)
     {
-        /**
-         * Enqueue all order providers
-         *
-         * @hook wc_el_inv-enquque_data_providers
-         *
-         * @param OrdersProviderAbstract $this
-         *
-         * @return void
-         */
-        do_action('wc_el_inv-enqueue_orders_provider', $this);
-
-
-		// TODO: POP 7.0 should support provider name as string (only) and fail if provider is not provided.
 	    if ( empty( $provider ) ) {
-		    $provider = 'woocommerce';
+		    throw new \Exception( 'POP: Provider name is required' );
 	    }
 		
 		if( is_string( $provider ) ){
@@ -88,22 +64,7 @@ class OrderQuery
 	    if ( $provider ) {
 		    return $provider->getOrder( $order_id );
 	    }
-
-        // Get provider from orders
-	    // Codice subottimale. Disattivato.
-	    /*
-        if(! $provider_name) {
-            foreach ($this->ordersProviders as $provider) {
-                $orders = self::getOrders();
-                foreach ($orders as $order) {
-                    if ($order->get_id() == $order_id) {
-                        return $provider->getOrder($order_id, $provider->name());
-                    }
-                }
-            }
-        }
-	    */
-
+		
         return null;
     }
 

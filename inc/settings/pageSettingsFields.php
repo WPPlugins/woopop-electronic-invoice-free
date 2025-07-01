@@ -29,6 +29,7 @@ if (! defined('ABSPATH')) {
 }
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\InvoiceApi;
 use WcElectronInvoice\WooCommerce\Fields\GeneralFields;
 use function WcElectronInvoice\Functions\checkOptions;
 
@@ -48,6 +49,7 @@ $creditNoteNumber                = $page->getOptions('number_next_credit_note');
 $creditNoteNumberDisabled        = isset($creditNoteNumber) && '' !== $creditNoteNumber ? 'disabled' : '';
 $creditNoteReceiptNumber         = $page->getOptions('number_next_credit_note_receipt');
 $creditNoteReceiptNumberDisabled = isset($creditNoteReceiptNumber) && '' !== $creditNoteReceiptNumber ? 'disabled' : '';
+$level                           = \WcElectronInvoice\Wizard::popGetUserLevel();
 
 switch ($section) {
     // General Tab
@@ -109,7 +111,7 @@ switch ($section) {
             'field_title'    => '',
             'field_callback' => function () {
                 $uidOption  = (int)get_option('pop_account_user_id', false);
-                $licenseKey = OptionPage::init()->getOptions('license_key') || null;
+                $licenseKey = OptionPage::init()->getOptions('license_key') ?? null;
 
                 if ($licenseKey || $uidOption) :
                     echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s - <a target="_blank" href="https://assistenza.popapi.io/support/tickets/new">assistenza.popapi.io</a></p></div>',
@@ -120,58 +122,62 @@ switch ($section) {
 
                 if ($uidOption) {
                     echo '<div class="GeneralInvoiceData_output_fields">';
-	                $disconnect = esc_url_raw(add_query_arg([
-		                'page'       => 'wc_el_inv-options-page',
-		                'tab'        => 'general',
-		                'disconnect' => 'true',
-	                ], admin_url('/admin.php')));
+                    $disconnect = esc_url_raw(add_query_arg([
+                        'page'       => 'wc_el_inv-options-page',
+                        'tab'        => 'general',
+                        'disconnect' => 'true',
+                    ], admin_url('/admin.php')));
 
-	                $license_refresh_url = esc_url_raw(add_query_arg([
-		                'page'                => 'wc_el_inv-options-page',
-		                'tab'                 => 'general',
-		                'forced_level_update' => '1',
-	                ], admin_url('/admin.php')));
+                    $license_refresh_url = esc_url_raw(add_query_arg([
+                        'page'                => 'wc_el_inv-options-page',
+                        'tab'                 => 'general',
+                        'forced_level_update' => '1',
+                    ], admin_url('/admin.php')));
 
-	                $country        = GeneralFields::getGeneralInvoiceOptionCountryState();
-	                $taxRegime      = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
-	                $regime         = get_option("wc_el_inv-general_store_tax_regime", false);
-	                $storeTaxRegime = $regime;
-	                if ($regime && $country) {
-		                $storeTaxRegime = $regime . ' - ' . $taxRegime[$country][get_option("wc_el_inv-general_store_tax_regime",
-				                false)];
-	                }
+                    $country        = GeneralFields::getGeneralInvoiceOptionCountryState();
+                    $taxRegime      = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
+                    $regime         = get_option("wc_el_inv-general_store_tax_regime", false);
+                    $storeTaxRegime = $regime;
+                    if ($regime && $country) {
+                        $storeTaxRegime = $regime . ' - ' . $taxRegime[$country][get_option("wc_el_inv-general_store_tax_regime",
+                                false)];
+                    }
 
-	                $name    = get_option("wc_el_inv-general_store_your_name", '');
-	                $surname = get_option("wc_el_inv-general_store_your_surname", '');
-	                $company = get_option("wc_el_inv-general_store_company_name", '');
-	                $vat     = get_option("wc_el_inv-general_store_vat_number", '');
+                    $name    = get_option("wc_el_inv-general_store_your_name", '');
+                    $surname = get_option("wc_el_inv-general_store_your_surname", '');
+                    $company = get_option("wc_el_inv-general_store_company_name", '');
+                    $vat     = get_option("wc_el_inv-general_store_vat_number", '');
 
-	                echo '<div class="pop_account_panel">';
-	                echo '<p style="margin-bottom:15px;font-size:13px;">';
-	                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	                echo sprintf(esc_html__('You are logged in as %s %s (%s - %s)', WC_EL_INV_TEXTDOMAIN), $name,
-		                $surname, $company, $vat);
-	                echo '</p>';
-	                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-	                echo '<div class="pop_account_panel_actions" style="display: flex">';
-	                echo sprintf('<a id="button_pop_cloud_license_refresh" class="button button-secondary" style="margin-right: 10px" href="%s">%s</a>',
-		                esc_url($license_refresh_url),
-		                esc_html__('Update license info', WC_EL_INV_TEXTDOMAIN)
-	                );
-	                echo sprintf('<a id="button_pop_cloud_disconnect" class="button button-primary" href="%s"><span class="dashicons dashicons-unlock"></span> %s</a>',
-		                esc_url($disconnect),
-		                esc_html__('Disconnect from POP', WC_EL_INV_TEXTDOMAIN)
-	                );
-	                echo '</div>';
-	                echo '</div>';
+                    echo '<div class="pop_account_panel">';
+                    echo '<p style="margin-bottom:15px;font-size:13px;">';
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    echo sprintf(esc_html__('You are logged in as %s %s (%s - %s)', WC_EL_INV_TEXTDOMAIN), $name,
+                        $surname, $company, $vat);
+                    echo '</p>';
+                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                    echo '<div class="pop_account_panel_actions" style="display: flex">';
+                    echo sprintf('<a id="button_pop_cloud_license_refresh" class="button button-secondary" style="margin-right: 10px" href="%s">%s</a>',
+                        esc_url($license_refresh_url),
+                        esc_html__('Update license info', WC_EL_INV_TEXTDOMAIN)
+                    );
+                    echo sprintf('<a id="button_pop_cloud_disconnect" class="button button-primary" href="%s"><span class="dashicons dashicons-unlock"></span> %s</a>',
+                        esc_url($disconnect),
+                        esc_html__('Disconnect from POP', WC_EL_INV_TEXTDOMAIN)
+                    );
+                    echo '</div>';
+                    echo '</div>';
                     // General invoice data
                     if (class_exists('\WcElectronInvoice\Admin\Settings\TableFields') &&
                         method_exists('\WcElectronInvoice\Admin\Settings\TableFields', 'output')
                     ) {
-                        $taxRegime         = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
-                        $countryCode       = GeneralFields::getGeneralInvoiceOptionCountryState() ?: 'IT';
-                        $verificationField = ! checkOptions('general') ? 'field-verification' : '';
-                        $generalShopFields = apply_filters('wc_el_inv-general_shop_fields', array(
+                        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
+                        $paidLevel = \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth');
+
+                        $getSdiPOPIntegrationData = InvoiceApi::getSdiPOPIntegrationData();
+                        $taxRegime                = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/taxRegime.php');
+                        $countryCode              = GeneralFields::getGeneralInvoiceOptionCountryState() ?: 'IT';
+                        $verificationField        = ! checkOptions('general') ? 'field-verification' : '';
+                        $generalShopFields        = apply_filters('wc_el_inv-general_shop_fields', array(
                             // Invoice data
                             array(
                                 'title' => '',
@@ -329,6 +335,7 @@ switch ($section) {
                                 'desc'              => '',
                                 'placeholder'       => '',
                                 'default'           => '',
+                                'value'             => GeneralFields::getGeneralInvoiceOptionEmailAddress(),
                                 'custom_attributes' => array(
                                     'disabled' => $uidOption ? 'disabled' : false,
                                     'readonly' => $uidOption ? 'readonly' : false,
@@ -339,8 +346,7 @@ switch ($section) {
                                 'id'   => 'store_invoice',
                             ),
                         ));
-                        // Transmitter data.
-                        $generalShopFields = array_merge($generalShopFields, array(
+                        $transmitterFields        = array(
                             // Transmitter data
                             array(
                                 'title'             => sprintf('%s',
@@ -401,7 +407,114 @@ switch ($section) {
                                 'type' => 'sectionend',
                                 'id'   => 'store_invoice_transmitter',
                             ),
-                        ));
+                        );
+                        $sdiViaPOPFields          = array(
+                            // Sdi via POP data
+                            array(
+                                'title'             => sprintf('%s',
+                                    esc_html__('SdI via POP:', WC_EL_INV_TEXTDOMAIN)),
+                                'type'              => 'title',
+                                'desc'              => sprintf('<div class="sdi_pop_api_info"><p><b>%s</b></p><p>%s</p><ul><li>%s</li><li>%s</li></ul><p>%s</p><p><b>%s</b></p><p>%s</p><ul><li>%s</li><li>%s</li></ul></div>',
+                                    _x('Credit Usage Information for Each Invoice', 'sdi_pop_api_info',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    _x("For every invoice sent to the SDI (Sistema di Interscambio), credits will be automatically deducted based on the services used. Here's how credit consumption works:",
+                                        'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN),
+                                    _x("- 1 credit is used for generating the XML file of the invoice.",
+                                        'sdi_pop_api_info',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    _x("- 1 credit is used for sending the invoice to the SDI.", 'sdi_pop_api_info',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    _x('So, each invoice sent consumes at least 2 credits.', 'sdi_pop_api_info',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                    _x('Additional Services (Optional)', 'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN),
+                                    _x('If you enable one or more of the following services, additional credits will be deducted:',
+                                        'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN),
+                                    _x("- Digital preservation: 1 additional credit is used to store the invoice according to legal requirements.",
+                                        'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN),
+                                    _x("- Digital signature: 1 additional credit is used to digitally sign the invoice before sending.",
+                                        'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN)
+                                ),
+                                'id'                => 'sdi_via_pop_data',
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-active_sdipop_integration',
+                                'type'              => 'text',
+                                'title_html'        => $paidLevel && $getSdiPOPIntegrationData->active_integration ?
+                                    '<span class="color_green dashicons dashicons-yes-alt" title="' . esc_html__('active',
+                                        WC_EL_INV_TEXTDOMAIN) . '"></span> ' . esc_html__('Integration status',
+                                        WC_EL_INV_TEXTDOMAIN) :
+                                    '<span class="color_red dashicons dashicons-dismiss" title="' . esc_html__('not available',
+                                        WC_EL_INV_TEXTDOMAIN) . '"></span> ' . esc_html__('Integration status',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => 'hidden',
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-business_apply_signature',
+                                'type'              => 'text',
+                                'title_html'        => $paidLevel && $getSdiPOPIntegrationData->active_signature ?
+                                    '<span class="color_green dashicons dashicons-yes-alt" title="' . esc_html__('active',
+                                        WC_EL_INV_TEXTDOMAIN) . '"></span> ' . esc_html__('Apply digital signature before sending invoices to SdI',
+                                        WC_EL_INV_TEXTDOMAIN) :
+                                    '<span class="color_red dashicons dashicons-dismiss" title="' . esc_html__('not available',
+                                        WC_EL_INV_TEXTDOMAIN) . '"></span> ' . esc_html__('Apply digital signature before sending invoices to SdI',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => 'hidden',
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'id'                => 'wc_el_inv-business_apply_legal_storage',
+                                'type'              => 'text',
+                                'title_html'        => $paidLevel && $getSdiPOPIntegrationData->active_storage ?
+                                    '<span class="color_green dashicons dashicons-yes-alt" title="' . esc_html__('active',
+                                        WC_EL_INV_TEXTDOMAIN) . '"></span> ' . esc_html__('Apply the legal storage for invoices sent',
+                                        WC_EL_INV_TEXTDOMAIN) :
+                                    '<span class="color_red dashicons dashicons-dismiss" title="' . esc_html__('not available',
+                                        WC_EL_INV_TEXTDOMAIN) . '"></span> ' . esc_html__('Apply the legal storage for invoices sent',
+                                        WC_EL_INV_TEXTDOMAIN),
+                                'desc'              => '',
+                                'placeholder'       => '',
+                                'default'           => '',
+                                'class'             => 'hidden',
+                                'custom_attributes' => array(
+                                    'disabled' => $uidOption ? 'disabled' : false,
+                                    'readonly' => $uidOption ? 'readonly' : false,
+                                ),
+                            ),
+                            array(
+                                'type'       => 'text',
+                                'title_html' => sprintf('<p><a target="_blank" href="' . WC_EL_INV_API_DOMAIN . '/mio-account/integrations/">%s</a> | <a target="_blank" href="https://help.popapi.io/come-attivare-invio-sdi-nativo/">%s</a></p>',
+                                    _x('Edit configuration', 'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN),
+                                    _x('Documentation', 'sdi_pop_api_info', WC_EL_INV_TEXTDOMAIN),
+                                ),
+                                'id'         => 'sdi_via_pop_data',
+                            ),
+                            array(
+                                'type' => 'sectionend',
+                                'id'   => 'sdi_via_pop_data',
+                            ),
+                        );
+
+                        // Reset array if country not IT
+                        $shopCountry  = get_option('wc_el_inv-general_store_country', null);
+                        if('IT' !== $shopCountry) {
+                            $sdiViaPOPFields = [];
+                        }
+
+                        // Transmitter data.
+                        $generalShopFields = array_merge($generalShopFields, $transmitterFields, $sdiViaPOPFields);
                         \WcElectronInvoice\Admin\Settings\TableFields::output((array)$generalShopFields);
                     }
                     echo '</div>';
@@ -939,7 +1052,6 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_invoice',
         );
-        $level              = \WcElectronInvoice\Wizard::popGetUserLevel();
         if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
             // Save xml dir
             $this->fieldsArgs[] = array(
@@ -1172,7 +1284,8 @@ switch ($section) {
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'checkout_title',
             'field_title'    => sprintf('<h4>%s</h4>', esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN)),
-            'field_callback' => function () {},
+            'field_callback' => function () {
+            },
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_provider-integration',
         );
@@ -1377,26 +1490,26 @@ switch ($section) {
         $this->sectionArgs['wc_el_inv_settings'] = array(
             'section_id'       => 'setting_section_advanced',
             'section_title'    => '',
-            'section_callback' => '',
-            'section_page'     => 'wc_el_inv-options-page',
-        );
-        $this->fieldsArgs[]                      = array(
-            'field_id'       => 'section_advanced_navs',
-            'field_title'    => '',
-            'field_callback' => function () {
-                echo '<nav id="wc_output_fields_nav"><ul>';
+            'section_callback' => function () {
+                echo '<nav class="nav_section_advanced" id="wc_output_fields_nav"><ul>';
                 /**
                  * Extend nav
                  */
                 do_action('wc_el_inv-page_setting_provider_integration_nav');
+
+                $shopCountry  = get_option('wc_el_inv-general_store_country', null);
+                if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState() && 'IT' === $shopCountry) {
+                    echo sprintf('<li><a href="#automatic-sending">%s</a></li>',
+                        esc_html__('Automatic invoice sending', WC_EL_INV_TEXTDOMAIN)
+                    );
+                }
+
                 echo sprintf('<li><a href="#import-export">%s</a></li>',
                     esc_html__('Import/Export', WC_EL_INV_TEXTDOMAIN)
                 );
                 echo '</ul></nav>';
             },
-            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
-            'field_section'  => 'setting_section_advanced',
-            'field_args'     => array('class' => 'section_advanced_navs'),
+            'section_page'     => 'wc_el_inv-options-page',
         );
         $this->fieldsArgs[]                      = array(
             'field_id'       => 'export_collections_options_fields',
@@ -1434,6 +1547,7 @@ switch ($section) {
             'field_section'  => 'setting_section_advanced',
             'field_args'     => array('class' => 'import_collections'),
         );
+        // Reverse charge
         $this->fieldsArgs[] = array(
             'field_id'       => 'reverse_charge_options_fields',
             'field_title'    => '',
@@ -1459,7 +1573,7 @@ switch ($section) {
                                 $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature.php');
                             }
                             echo '<div class="ReverseChargeData_output_fields">';
-                            $taxInvoiceFields = apply_filters('wc_el_inv-product_setting_data_inputs_args', array(
+                            $taxInvoiceFields = apply_filters('wc_el_inv-reverse_charge_inputs_args', array(
                                 array(
                                     'title' => esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
                                     'type'  => 'title',
@@ -1471,8 +1585,9 @@ switch ($section) {
                                     'id'                => 'wc_el_inv-ue_private_nature_code',
                                     'type'              => 'select',
                                     'title'             => esc_html__('Private EU:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Nature code for EU private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => sprintf('<small>%s<small>',
+                                        esc_html__('Nature code for EU private customers',
+                                            WC_EL_INV_TEXTDOMAIN)),
                                     'desc_tip'          => false,
                                     'options'           => ! empty($nature) ? $nature : array(),
                                     'class'             => 'wc-enhanced-select rc-nature-select',
@@ -1483,8 +1598,9 @@ switch ($section) {
                                     'id'                => 'wc_el_inv-ue_private_normative_reference',
                                     'type'              => 'text',
                                     'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Normative reference for UE private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => sprintf('<small>%s<small>',
+                                        esc_html__('Normative reference for UE private customers',
+                                            WC_EL_INV_TEXTDOMAIN)),
                                     'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
                                     'desc_tip'          => false,
                                     'class'             => 'ref-nature',
@@ -1499,7 +1615,7 @@ switch ($section) {
                                     'title'             => sprintf(esc_html__('Company UE (%s):', WC_EL_INV_TEXTDOMAIN),
                                         esc_html__('VAT validated by VIES', WC_EL_INV_TEXTDOMAIN)
                                     ),
-                                    'desc'              => sprintf('%s %s',
+                                    'desc'              => sprintf('<small>%s %s</small>',
                                         esc_html__('Nature code for UE company customers', WC_EL_INV_TEXTDOMAIN),
                                         esc_html__('in case of VAT validated by VIES',
                                             WC_EL_INV_TEXTDOMAIN)
@@ -1526,7 +1642,7 @@ switch ($section) {
                                     'title'             => sprintf(esc_html__('Company UE (%s):', WC_EL_INV_TEXTDOMAIN),
                                         esc_html__('VAT not validated by VIES', WC_EL_INV_TEXTDOMAIN)
                                     ),
-                                    'desc'              => sprintf('%s %s',
+                                    'desc'              => sprintf('<small>%s %s</small>',
                                         esc_html__('Nature code for UE company customers', WC_EL_INV_TEXTDOMAIN),
                                         esc_html__('in case of VAT not validated by VIES',
                                             WC_EL_INV_TEXTDOMAIN)
@@ -1552,8 +1668,9 @@ switch ($section) {
                                     'id'                => 'wc_el_inv-extra_ue_private_nature_code',
                                     'type'              => 'select',
                                     'title'             => esc_html__('Private Extra UE:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Nature code for non-UE private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => sprintf('<small>%s<small>',
+                                        esc_html__('Nature code for non-UE private customers',
+                                            WC_EL_INV_TEXTDOMAIN)),
                                     'desc_tip'          => false,
                                     'options'           => ! empty($nature) ? $nature : array(),
                                     'class'             => 'wc-enhanced-select rc-nature-select',
@@ -1564,8 +1681,9 @@ switch ($section) {
                                     'id'                => 'wc_el_inv-extra_ue_private_normative_reference',
                                     'type'              => 'text',
                                     'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Normative reference for non-UE private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => sprintf('<small>%s<small>',
+                                        esc_html__('Normative reference for non-UE private customers',
+                                            WC_EL_INV_TEXTDOMAIN)),
                                     'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
                                     'desc_tip'          => false,
                                     'class'             => 'ref-nature',
@@ -1578,8 +1696,9 @@ switch ($section) {
                                     'id'                => 'wc_el_inv-extra_ue_company_nature_code',
                                     'type'              => 'select',
                                     'title'             => esc_html__('Company Extra UE:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Nature code for EU private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => sprintf('<small>%s<small>',
+                                        esc_html__('Nature code for EU private customers',
+                                            WC_EL_INV_TEXTDOMAIN)),
                                     'desc_tip'          => false,
                                     'options'           => ! empty($nature) ? $nature : array(),
                                     'class'             => 'wc-enhanced-select rc-nature-select',
@@ -1590,8 +1709,9 @@ switch ($section) {
                                     'id'                => 'wc_el_inv-extra_ue_company_normative_reference',
                                     'type'              => 'text',
                                     'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                                    'desc'              => esc_html__('Normative reference for EU private customers',
-                                        WC_EL_INV_TEXTDOMAIN),
+                                    'desc'              => sprintf('<small>%s<small>',
+                                        esc_html__('Normative reference for EU private customers',
+                                            WC_EL_INV_TEXTDOMAIN)),
                                     'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
                                     'desc_tip'          => false,
                                     'class'             => 'ref-nature',
@@ -1614,6 +1734,87 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_advanced',
             'field_args'     => array('class' => 'reverse_charge'),
+        );
+        // Automatic sending
+        $this->fieldsArgs[] = array(
+            'field_id'       => 'automatic_sending_options_fields',
+            'field_title'    => '',
+            'field_callback' => function () {
+                $shopCountry  = get_option('wc_el_inv-general_store_country', null);
+                if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState() && 'IT' === $shopCountry) {
+                    $level                    = \WcElectronInvoice\Wizard::popGetUserLevel();
+                    $getSdiPOPIntegrationData = InvoiceApi::getSdiPOPIntegrationData();
+                    echo '<div class="AutomaticInvoiceSending_output_fields">';
+                    $sdiPOPAutomations = apply_filters('wc_el_inv-automatic_sending_inputs_args', array(
+                        array(
+                            'title' => esc_html__('Automations', WC_EL_INV_TEXTDOMAIN),
+                            'type'  => 'title',
+                            'desc'  => '',
+                            'id'    => 'automatic_sending_invoice',
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-enable_automatic_sending',
+                            'type'              => 'checkbox',
+                            'title'             => esc_html__('Automatic sending:', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => esc_html__('Enable automatic sending', WC_EL_INV_TEXTDOMAIN),
+                            'class'             => 'enable-automatic-sending',
+                            'desc_tip'          => false,
+                            'default'           => '',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') &&
+                                $getSdiPOPIntegrationData->active_plugin_integration ? false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') &&
+                                $getSdiPOPIntegrationData->active_plugin_integration ? false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-automatic_sending_status',
+                            'type'              => 'select',
+                            'title'             => esc_html__('Auto-send status:', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => '<small>' . esc_html__('Select the order status (e.g., completed, processing, etc.) that should trigger the automatic invoice submission to SDI. When an order reaches the selected status, a cron job will be scheduled to automatically send the invoice to the Italian Exchange System (SDI).',
+                                    WC_EL_INV_TEXTDOMAIN) . '</small>',
+                            'options'           => apply_filters('wc_el_inv-sdi_pop_cron_job_statuses', [
+                                'completed'  => __('Completed', WC_EL_INV_TEXTDOMAIN),
+                                'processing' => __('Processing', WC_EL_INV_TEXTDOMAIN),
+                            ]),
+                            'class'             => 'wc-enhanced-select automatic-sending-status-select',
+                            'desc_tip'          => false,
+                            'default'           => '',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') &&
+                                $getSdiPOPIntegrationData->active_plugin_integration ? false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') &&
+                                $getSdiPOPIntegrationData->active_plugin_integration ? false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-automatic_sending_time',
+                            'type'              => 'number',
+                            'title'             => esc_html__('Delay before sending (in hours)', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => '<small>' . esc_html__('Specify how many hours should pass after the selected order status is set before automatically sending the invoice to SDI. The value defines the delay time, in hours, before the cron job for invoice submission is triggered.',
+                                    WC_EL_INV_TEXTDOMAIN) . '</small>',
+                            'class'             => 'automatic-sending-time',
+                            'desc_tip'          => false,
+                            'default'           => '1',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') &&
+                                $getSdiPOPIntegrationData->active_plugin_integration ? false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') &&
+                                $getSdiPOPIntegrationData->active_plugin_integration ? false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'type' => 'sectionend',
+                            'id'   => 'automatic_sending',
+                        ),
+                    ));
+                    \WcElectronInvoice\Admin\Settings\TableFields::output((array)$sdiPOPAutomations);
+                    echo '</div>';
+                }
+            },
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_advanced',
+            'field_args'     => array('class' => 'automatic_sending'),
         );
         break;
     // Addon

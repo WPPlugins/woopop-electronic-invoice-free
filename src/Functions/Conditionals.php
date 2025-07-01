@@ -68,6 +68,18 @@ function isCozmoslabsPaidMemberSubscriptionsActive()
 }
 
 /**
+ * Is Stranger Studios Paid Memberships Pro active
+ *
+ * @return bool
+ * @since 6.1.6
+ *
+ */
+function isPaidMembershipsProActive()
+{
+	return defined( 'PMPRO_VERSION' );
+}
+
+/**
  * Have an active Provider
  *
  * @return bool

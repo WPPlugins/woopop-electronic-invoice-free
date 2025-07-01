@@ -83,7 +83,7 @@ return apply_filters('wfc-filters', array(
                     if (class_exists('WooPoPToFattureInCloud\Plugin') && 'off' !== $activeSendInvoiceEmail) {
                         if ($emailObj instanceof WC_Email && 'customer_invoice' === $emilID) {
                             $order      = $emailObj->object;
-                            $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $order->get_id()) || null;
+                            $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $order->get_id());
                             if (is_a($order, 'WC_Order') && $documentID) {
                                 $order->update_meta_data('wfc-sending_proforma', true);
                                 // Save
@@ -104,7 +104,7 @@ return apply_filters('wfc-filters', array(
                 'callback'      => function ($allowedEmailID, $orderID) {
                     $order      = wc_get_order($orderID);
                     $useFicPdf = get_option('wfc_use_fic_pdf');
-                    $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID) || null;
+                    $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID);
 
                     if ($order->has_status('completed') && ! $documentID && 'on' === $useFicPdf) {
                         $allowedEmailID = array();

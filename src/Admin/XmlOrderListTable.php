@@ -32,7 +32,8 @@ if (! defined('ABSPATH')) {
 
 use WcElectronInvoice\Admin\Settings\Fields\XmlOrdersList;
 use WcElectronInvoice\Admin\Settings\OptionPage;
-use WcElectronInvoice\EndPoint\Endpoints;
+use WcElectronInvoice\Integrations;
+use WcElectronInvoice\InvoiceApi;
 use WcElectronInvoice\Plugin;
 use WcElectronInvoice\Providers\OrderAbstract;
 use WcElectronInvoice\Providers\OrderQuery;
@@ -89,8 +90,8 @@ class XmlOrderListTable extends \WP_List_Table
     public function __construct($args = array())
     {
         parent::__construct(array(
-            'singular' => 'woopop-invoice',
-            'plural'   => 'woopop-invoices',
+            'singular' => 'pop-invoice',
+            'plural'   => 'pop-invoices',
             'ajax'     => false,
         ));
 
@@ -150,7 +151,18 @@ class XmlOrderListTable extends \WP_List_Table
         $nonce    = wp_create_nonce('wc_el_inv_pop_invoice');
 
         // Check if invoice is sent
-        $order     = OrderQuery::instance()->getProviderOrder($item['id'], $provider);
+        $order = OrderQuery::instance()->getProviderOrder($item['id'], $provider);
+
+        // Bail if the order got deleted.
+        if (! $order) {
+            return esc_html__('Order not found.', WC_EL_INV_TEXTDOMAIN);
+        }
+
+        // Bail if the associated invoices does not exist (yet?).
+        if (! $order->get_order_number_invoice()) {
+            return esc_html__('Invoice not generated.', WC_EL_INV_TEXTDOMAIN);
+        }
+
         $checkSent = $order->get_invoice_sent();
         $checkSent = isset($checkSent) && 'sent' === $checkSent ? true : false;
 
@@ -306,6 +318,11 @@ class XmlOrderListTable extends \WP_List_Table
 
         $output .= '<hr>';
 
+        if (! Integrations::haveIntegrationActive()) {
+            // Invoice API action
+            $output = InvoiceApi::actions($output, $id, $item);
+        }
+
         /**
          * Filter actions out put
          *
@@ -325,7 +342,12 @@ class XmlOrderListTable extends \WP_List_Table
      */
     private function orderCustomer($item)
     {
-        $customerLink = get_edit_user_link($item['customer_id']);
+        if (empty($item['customer_id'])) {
+            return '[deleted]';
+        }
+
+        $order        = OrderQuery::instance()->getProviderOrder($item['id'], $item['provider']);
+        $customerLink = $order->get_edit_user_url();
         $edit         = esc_html__('Edit customer', WC_EL_INV_TEXTDOMAIN);
 
         $name         = $item['billing']['first_name'] ?: '';
@@ -343,8 +365,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         return sprintf('%s %s',
             ucfirst($fullName),
-            isset($item['customer_id']) && 0 !== $item['customer_id'] ?
-                "<br><small class='edit'><a href='{$customerLink}' title='{$edit}'>{$edit}</a></small>" : ''
+            "<br><small class='edit'><a href='{$customerLink}' title='{$edit}'>{$edit}</a></small>"
         );
     }
 
@@ -608,6 +629,8 @@ class XmlOrderListTable extends \WP_List_Table
     private function invoiceNumber($item)
     {
         $options = OptionPage::init();
+
+        // todo: remove all the WC-specific logic and make sure the refunded order is handled correctly.
 
         $order              = OrderQuery::instance()->getProviderOrder($item['id'], $item['provider']);
         $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
@@ -1350,6 +1373,8 @@ class XmlOrderListTable extends \WP_List_Table
             }
         } catch (\Exception $e) {
             echo esc_html__("No orders found: ", WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage());
+            // echo more details, file, line...
+            echo esc_html($e->getFile()) . ' ' . esc_html($e->getLine());
 
             return $ordersList;
         }
@@ -1674,7 +1699,7 @@ class XmlOrderListTable extends \WP_List_Table
                     unset($orders[$index]);
                 }
                 // Get check order sent meta time
-                $checkOrderSentTime = $order->get_invoice_timestamp($order->get_parent_id());
+                $checkOrderSentTime = $order->get_invoice_sent_timestamp($order->get_parent_id());
                 $checkOrderSentTime = isset($checkOrderSentTime) && '' !== $checkOrderSentTime ? $checkOrderSentTime : false;
                 // Get check order sent meta
                 $checkSent   = $order->get_invoice_sent($order->get_parent_id());
@@ -1684,7 +1709,7 @@ class XmlOrderListTable extends \WP_List_Table
                 $checkRefundSent = $order->get_invoice_sent($order->get_id());
                 $checkRefundSent = isset($checkRefundSent) && 'sent' === $checkRefundSent ? true : false;
                 // Get refund sent meta time
-                $invoiceRefundSentTime = $order->get_invoice_timestamp($order->get_id());
+                $invoiceRefundSentTime = $order->get_invoice_sent_timestamp($order->get_id());
                 $invoiceRefundSentTime = isset($invoiceRefundSentTime) && '' !== $invoiceRefundSentTime ? $invoiceRefundSentTime : false;
 
                 // Remove refund when search invoice
@@ -1704,7 +1729,7 @@ class XmlOrderListTable extends \WP_List_Table
                 }
 
                 $totalRefund = abs($parentOrder->get_total_refunded());
-                $refunds     = $parentOrder->get_refunds();
+                $refunds     = $parentOrder->get_refunds() ?: [];
                 if (! $checkSent && floatval(0) === (abs($parentOrder->get_total()) - $totalRefund)) {
                     // No sent Invoice and zero is diff from order total and total refunded
                     unset($orders[$index]);
@@ -1769,11 +1794,11 @@ class XmlOrderListTable extends \WP_List_Table
      */
     public function processBulkAction()
     {
-        if (isset($_POST['woopop-invoice'])) {
+        if (isset($_POST['pop-invoice'])) {
 
             $action = \WcElectronInvoice\Functions\filterInput($_POST, 'bulk-sent', FILTER_UNSAFE_RAW);
 
-            $args['woopop-invoice'] = array(
+            $args['pop-invoice'] = array(
                 'filter' => array(FILTER_UNSAFE_RAW),
                 'flags'  => FILTER_FORCE_ARRAY,
             );
@@ -1870,7 +1895,7 @@ class XmlOrderListTable extends \WP_List_Table
 
         $perPage     = self::LIST_PAGINATION;
         $currentPage = $this->get_pagenum();
-        $totalItems  = count($this->data);
+        $totalItems  = is_array($this->data) && ! empty($this->data) ? count($this->data) : 0;
 
         gc_collect_cycles();
 
@@ -1955,7 +1980,7 @@ class XmlOrderListTable extends \WP_List_Table
                     $this->customerVatOrSdi($item, 'tax_code')
                 );
                 $data .= sprintf('<strong>%s:</strong> %s<br>',
-                    esc_html__('SDI or PEC', WC_EL_INV_TEXTDOMAIN),
+                    esc_html__('SdI or PEC', WC_EL_INV_TEXTDOMAIN),
                     $this->customerVatOrSdi($item, 'sdi_type')
                 );
                 $data .= sprintf('<hr><strong>%s:</strong> %s',

@@ -128,7 +128,7 @@ class Loader implements LoaderInterface
      */
     public function __wakeup()
     {
-        trigger_error(esc_html__('Cheatin&#8217; huh?', WP_FATT_ARUBA_TEXTDOMAIN), E_USER_ERROR);
+        trigger_error(esc_html__('Cheatin&#8217; huh?', WC_EL_INV_TEXTDOMAIN), E_USER_ERROR);
     }
 
     /**
@@ -140,7 +140,7 @@ class Loader implements LoaderInterface
      */
     public function __clone()
     {
-        trigger_error(esc_html__('Cheatin&#8217; huh?', WP_FATT_ARUBA_TEXTDOMAIN), E_USER_ERROR);
+        trigger_error(esc_html__('Cheatin&#8217; huh?', WC_EL_INV_TEXTDOMAIN), E_USER_ERROR);
     }
 
     /**
@@ -200,8 +200,6 @@ class Loader implements LoaderInterface
      * Add Filters based on context
      *
      * @since  1.0.0
-     *
-     * @throws \ErrorException If the $func parameter is not callable
      *
      * @return void
      */

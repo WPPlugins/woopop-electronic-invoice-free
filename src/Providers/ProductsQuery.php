@@ -8,74 +8,8 @@ class ProductsQuery {
 
 	private static $instance;
 
-	private $productsProviders = [];
-
 	/**
-	 * Get Products from all providers
-	 * @param $args
-	 *
-	 * @return array
-	 */
-	public function getProducts( $args = array(), $provider_name = '' ) {
-
-		/**
-		 * Enqueue all products providers
-		 * @hook wc_el_inv-enquque_data_providers
-		 *
-		 * @param ProductsProviderAbstract $this
-		 *
-		 * @return void
-		 */
-		do_action( 'wc_el_inv-enqueue_products_provider', $this );
-
-		$products = array();
-
-		foreach ( $this->productsProviders as $provider ) {
-
-			// If provider name is not empty and the provider name is not the same as the provider name, skip
-			if ( !empty($provider_name) && $provider->name() !== $provider_name ) {
-				continue;
-			}
-
-			foreach ( $provider->getProducts( $args ) as $product ) {
-				array_push( $products, $product );
-			}
-
-		}
-
-		return $products;
-	}
-
-	/**
-	 * Get product by id and provider name
-	 * @param $product_id
-	 * @param $provider_name
-	 *
-	 * @return ProductAbstract
-	 */
-	public function getProduct( $product_id, $provider_key ) {
-
-		/**
-		 * Enqueue all order providers
-		 * @hook wc_el_inv-enquque_data_providers
-		 *
-		 * @param ProductsProviderAbstract $this
-		 *
-		 * @return void
-		 */
-		do_action( 'wc_el_inv-enqueue_products_provider', $this );
-
-		foreach ( $this->productsProviders as $provider ) {
-			if ( $provider->get_provider_key() === $provider_key ) {
-				return $provider->getProduct( $product_id );
-			}
-		}
-
-
-	}
-
-	/**
-	 * Return a single instance of OrderQuery
+	 * Return a single instance
 	 *
 	 * @return ProductsQuery
 	 */
@@ -87,6 +21,29 @@ class ProductsQuery {
 		return self::$instance;
 	}
 
+
+	/**
+	 * @var ProductsProviderAbstract[]
+	 */
+	protected $productsProviders = [];
+
+	/**
+	 * Get product by id and provider name
+	 *
+	 * @param $product_id
+	 * @param $provider_name
+	 *
+	 * @return ProductAbstract
+	 */
+	public function getProduct( $product_id, $provider_name ) {
+		$provider = $this->productsProviders[ $provider_name ];
+		if ( ! $provider ) {
+			return null;
+		}
+
+		return $provider->getProduct( $product_id );
+	}
+
 	/**
 	 * Register a products provider
 	 *
@@ -95,11 +52,7 @@ class ProductsQuery {
 	 * @return void
 	 */
 	public function register_provider( ProductsProviderAbstract $provider ) {
-
-		if ( ! in_array( $provider->get_provider_key(), $this->productsProviders ) ) {
-			$this->productsProviders[] = $provider;
-		}
-
+		$this->productsProviders[ $provider->name() ] = $provider;
 	}
 
 }

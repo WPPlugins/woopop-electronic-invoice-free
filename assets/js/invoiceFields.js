@@ -1101,16 +1101,7 @@
          */
         function viesCheckActions()
         {
-            $('#billing_vat_number, #billing_tax_code, #billing_choice_type, #billing_invoice_type').change(function () {
-                var valid = $('#billing_vat_number_field label .valid_vies');
-                if (valid.length !== 0) {
-                    valid.remove();
-                }
-
-                $('body').trigger('update_checkout');
-            });
-
-            $('#billing_vat_number, #billing_tax_code, #billing_choice_type, #billing_invoice_type').blur(function () {
+            $('#billing_vat_number, #billing_tax_code, #billing_choice_type, #billing_invoice_type').on( 'change, blur', function () {
                 var valid = $('#billing_vat_number_field label .valid_vies');
                 if (valid.length !== 0) {
                     valid.remove();

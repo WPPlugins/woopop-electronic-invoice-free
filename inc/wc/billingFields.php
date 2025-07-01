@@ -1,7 +1,5 @@
 <?php
 /**
- * billingFields.php
- *
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>

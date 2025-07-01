@@ -856,8 +856,8 @@
                             }
 
                             taxCode.value = '';
-                            console.log(wc_el_inv_invoice.pms_invalid_tax_code)
-                            taxCode.setCustomValidity(wc_el_inv_invoice.pms_invalid_tax_code);
+                            console.log(wc_el_inv_invoice.pop_invalid_tax_code)
+                            taxCode.setCustomValidity(wc_el_inv_invoice.pop_invalid_tax_code);
                             taxCode.insertAdjacentHTML('afterend',
                                 "<p style='margin:0' class='no-valid-cf'><small>(*) " + wc_el_inv_invoice.invalid_tax_code + "</small></p>"
                             );
@@ -925,7 +925,7 @@
                 if (vatRegex.test(vat.value)) {
                     vat.setCustomValidity("");
                 } else {
-                    vat.setCustomValidity(wc_el_inv_invoice.pms_invalid_vat_number);
+                    vat.setCustomValidity(wc_el_inv_invoice.pop_invalid_vat_number);
                 }
                 vat.reportValidity();
             });
@@ -952,8 +952,8 @@
                 if (sdiRegex.test(sdi.value) || pecRegex.test(sdi.value)) {
                     sdi.setCustomValidity("");
                 } else {
-                    console.log(wc_el_inv_invoice.pms_invalid_sdi_pec)
-                    sdi.setCustomValidity(wc_el_inv_invoice.pms_invalid_sdi_pec);
+                    console.log(wc_el_inv_invoice.pop_invalid_sdi_pec)
+                    sdi.setCustomValidity(wc_el_inv_invoice.pop_invalid_sdi_pec);
                 }
                 sdi.reportValidity();
             });

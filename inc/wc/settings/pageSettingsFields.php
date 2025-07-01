@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 alfiopiccione <alfio.piccione@gmail.com>
@@ -189,7 +188,7 @@ add_action('wc_el_inv-page_setting_provider_integration_nav', function () {
  */
 add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
     echo '<div class="ReverseChargeData_output_fields">';
-    if('ES' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
+    if ('ES' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
         $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature-es.php');
     } else {
         $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature.php');
@@ -223,7 +222,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     }
                 }
             }
-            $taxInvoiceFields = apply_filters('wc_el_inv-product_setting_data_inputs_args', array(
+            $taxInvoiceFields = apply_filters('wc_el_inv-reverse_charge_inputs_args', array(
                 array(
                     'title' => esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
                     'type'  => 'title',
@@ -262,11 +261,11 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'type'              => 'select',
                     'title'             => esc_html__('Tax classes:', WC_EL_INV_TEXTDOMAIN),
                     'desc'              => empty($taxClassesOptions) ?
-                        sprintf('<span style="color:red;font-weight:700;">%s</span>',
+                        sprintf('<small><span style="color:red;font-weight:700;">%s</span></small>',
                             esc_html__('(*) Enable Taxes in WooCommerce to enable tax class selection for reverse charge.',
                                 WC_EL_INV_TEXTDOMAIN)) :
-                        esc_html__('Select zero rate tax classes for (Reverse charge) - usually "Zero rate"',
-                            WC_EL_INV_TEXTDOMAIN),
+                        sprintf('<small>%s<small>', esc_html__('Select zero rate tax classes for (Reverse charge) - usually "Zero rate"',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'options'           => ! empty($taxClassesOptions) ? array_merge(array(
                         '' => esc_html__('Select', WC_EL_INV_TEXTDOMAIN),
                     ), $taxClassesOptions) : array(),
@@ -280,8 +279,9 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'                => 'wc_el_inv-ue_private_nature_code',
                     'type'              => 'select',
                     'title'             => esc_html__('Private UE:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => esc_html__('Nature code for EU private customers',
-                        WC_EL_INV_TEXTDOMAIN),
+                    'desc'              => sprintf('<small>%s<small>',
+                        esc_html__('Nature code for EU private customers',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'desc_tip'          => false,
                     'options'           => ! empty($nature) ? $nature : array(),
                     'class'             => 'wc-enhanced-select rc-nature-select',
@@ -292,8 +292,9 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'                => 'wc_el_inv-ue_private_normative_reference',
                     'type'              => 'text',
                     'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => esc_html__('Normative reference for EU private customers',
-                        WC_EL_INV_TEXTDOMAIN),
+                    'desc'              => sprintf('<small>%s<small>',
+                        esc_html__('Normative reference for EU private customers',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
                     'desc_tip'          => false,
                     'class'             => 'ref-nature',
@@ -308,7 +309,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'title'             => sprintf(esc_html__('Company EU (%s):', WC_EL_INV_TEXTDOMAIN),
                         esc_html__('VAT validated by VIES', WC_EL_INV_TEXTDOMAIN)
                     ),
-                    'desc'              => sprintf('%s %s',
+                    'desc'              => sprintf('<small>%s %s</small>',
                         esc_html__('Nature code for EU company customers', WC_EL_INV_TEXTDOMAIN),
                         esc_html__('in case of VAT validated by VIES',
                             WC_EL_INV_TEXTDOMAIN)
@@ -335,7 +336,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'title'             => sprintf(esc_html__('Company EU (%s):', WC_EL_INV_TEXTDOMAIN),
                         esc_html__('VAT not validated by VIES', WC_EL_INV_TEXTDOMAIN)
                     ),
-                    'desc'              => sprintf('%s %s',
+                    'desc'              => sprintf('<small>%s %s</small>',
                         esc_html__('Nature code for EU company customers', WC_EL_INV_TEXTDOMAIN),
                         esc_html__('in case of VAT not validated by VIES',
                             WC_EL_INV_TEXTDOMAIN)
@@ -361,8 +362,9 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'                => 'wc_el_inv-extra_ue_private_nature_code',
                     'type'              => 'select',
                     'title'             => esc_html__('Non-EU private:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => esc_html__('Nature code for non-EU private customers',
-                        WC_EL_INV_TEXTDOMAIN),
+                    'desc'              => sprintf('<small>%s<small>',
+                        esc_html__('Nature code for non-EU private customers',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'desc_tip'          => false,
                     'options'           => ! empty($nature) ? $nature : array(),
                     'class'             => 'wc-enhanced-select rc-nature-select',
@@ -373,8 +375,9 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'                => 'wc_el_inv-extra_ue_private_normative_reference',
                     'type'              => 'text',
                     'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => esc_html__('Normative reference for non-EU private customers',
-                        WC_EL_INV_TEXTDOMAIN),
+                    'desc'              => sprintf('<small>%s<small>',
+                        esc_html__('Normative reference for non-EU private customers',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
                     'desc_tip'          => false,
                     'class'             => 'ref-nature',
@@ -387,8 +390,9 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'                => 'wc_el_inv-extra_ue_company_nature_code',
                     'type'              => 'select',
                     'title'             => esc_html__('Non-EU Companies:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => esc_html__('Nature code for non-EU company customers',
-                        WC_EL_INV_TEXTDOMAIN),
+                    'desc'              => sprintf('<small>%s<small>',
+                        esc_html__('Nature code for non-EU company customers',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'desc_tip'          => false,
                     'options'           => ! empty($nature) ? $nature : array(),
                     'class'             => 'wc-enhanced-select rc-nature-select',
@@ -399,8 +403,9 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'                => 'wc_el_inv-extra_ue_company_normative_reference',
                     'type'              => 'text',
                     'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => esc_html__('Normative reference for non-EU company customers',
-                        WC_EL_INV_TEXTDOMAIN),
+                    'desc'              => sprintf('<small>%s<small>',
+                        esc_html__('Normative reference for non-EU company customers',
+                            WC_EL_INV_TEXTDOMAIN)),
                     'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
                     'desc_tip'          => false,
                     'class'             => 'ref-nature',
@@ -414,7 +419,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                 ),
             ));
             // Reverse Charge fields
-            \WC_Admin_Settings::output_fields((array)$taxInvoiceFields);
+            \WcElectronInvoice\Admin\Settings\TableFields::output((array)$taxInvoiceFields);
         }
     }
     echo '</div>';

@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -31,7 +30,6 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-use WcElectronInvoice\License;
 use WcElectronInvoice\Wizard;
 use function WcElectronInvoice\Functions\checkOptions;
 use function WcElectronInvoice\Functions\filterInput;
@@ -176,6 +174,9 @@ final class OptionPage extends OptionFields
      */
     private function __construct()
     {
+        // Load Localisation files.
+        \WcElectronInvoice\Plugin::load_plugin_textdomain();
+
         // Setting data setup
         $this->setup();
         $this->options = $this->getOptions();
@@ -189,7 +190,7 @@ final class OptionPage extends OptionFields
     private function setup()
     {
         // Args for register settings
-        $this->sanitize    = array($this, 'sanitizeOptions');
+        $this->sanitize = array($this, 'sanitizeOptions');
 
         // Update message
         if (! empty($_REQUEST) && ! empty($_POST)) {
@@ -268,7 +269,7 @@ final class OptionPage extends OptionFields
 
             $addonTitle = null;
             if (class_exists('WooPoPToSdIPec\Plugin')) {
-                $addonTitle = 'SDI PEC';
+                $addonTitle = 'SdI PEC';
             } elseif (class_exists('WooPoPToFattureAruba\Plugin')) {
                 $addonTitle = 'Fatture Aruba';
             } elseif (class_exists('WooPoPToFattureInCloud\Plugin')) {
@@ -294,8 +295,8 @@ final class OptionPage extends OptionFields
             'function'    => null,
         );
 
-        $uidOption  = (int)get_option('pop_account_user_id', false);
-        if(! $uidOption) {
+        $uidOption = (int)get_option('pop_account_user_id', false);
+        if (! $uidOption) {
             $this->subPageArgs['sub_menu_page'][] = array(
                 'parent_slug' => $this->menuSlug,
                 'page_title'  => esc_html__('Wizard setup', WC_EL_INV_TEXTDOMAIN),
@@ -342,12 +343,13 @@ final class OptionPage extends OptionFields
             return;
         }
 
-        $license = self::getK();
-        $status  = isset($license) && '' !== $license ? 'active' : 'not-active' . ' ' . WC_EL_INV_ENV;
+        $uidOption  = (int)get_option('pop_account_user_id', false);
+        $licenseKey = $this->getOptions('license_key') ?? null;
+        $status     = ($licenseKey || $uidOption) ? 'active' : 'not-active' . ' ' . WC_EL_INV_ENV;
 
         if ('dev' === WC_EL_INV_ENV) {
             $this->menuTitle = $this->menuTitle . ' - ' . WC_EL_INV_ENV;
-            $status          = 'development';
+            $status          = "development";
         }
 
         $adminBar->add_menu(array(
@@ -403,7 +405,7 @@ final class OptionPage extends OptionFields
 
             $addonTitle = null;
             if (class_exists('WooPoPToSdIPec\Plugin')) {
-                $addonTitle = 'SDI PEC';
+                $addonTitle = 'SdI PEC';
             } elseif (class_exists('WooPoPToFattureAruba\Plugin')) {
                 $addonTitle = 'Fatture Aruba';
             } elseif (class_exists('WooPoPToFattureInCloud\Plugin')) {
@@ -425,8 +427,8 @@ final class OptionPage extends OptionFields
             'href'   => esc_url(admin_url('admin.php?page=' . $this->menuSlug . '&tab=integration')),
         ));
 
-        $uidOption  = (int)get_option('pop_account_user_id', false);
-        if(! $uidOption) {
+        $uidOption = (int)get_option('pop_account_user_id', false);
+        if (! $uidOption) {
             $adminBar->add_menu(array(
                 'parent' => $this->optionsName,
                 'id'     => $this->optionsName . '-wizard',
@@ -562,6 +564,10 @@ final class OptionPage extends OptionFields
             'wc_el_inv-extra_ue_private_normative_reference',
             'wc_el_inv-extra_ue_company_nature_code',
             'wc_el_inv-extra_ue_company_normative_reference',
+            // Automatic sending
+            'wc_el_inv-automatic_sending_status',
+            'wc_el_inv-enable_automatic_sending',
+            'wc_el_inv-automatic_sending_time',
         );
         $wcOptions         = array();
         foreach ($optionsKeyDefault as $key) {
@@ -777,7 +783,7 @@ final class OptionPage extends OptionFields
      */
     public function checkPageTab($tabs)
     {
-        $tab = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
+        $tab    = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
         $wizard = \WcElectronInvoice\Functions\filterInput($_GET, 'wizard', FILTER_UNSAFE_RAW);
 
         // Default active tab
@@ -788,7 +794,7 @@ final class OptionPage extends OptionFields
             }
         }
 
-        if('init' === $wizard) {
+        if ('init' === $wizard) {
             // Show wizard template
             $activeTab = 'wizard';
         }
@@ -803,9 +809,9 @@ final class OptionPage extends OptionFields
      */
     public function pageTab()
     {
-        $tab = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
+        $tab    = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
         $wizard = \WcElectronInvoice\Functions\filterInput($_GET, 'wizard', FILTER_UNSAFE_RAW);
-        if('init' === $wizard || 'wizard' === $tab) {
+        if ('init' === $wizard || 'wizard' === $tab) {
             return;
         }
 
@@ -813,11 +819,11 @@ final class OptionPage extends OptionFields
         $output = '';
 
         if (! empty($this->tabs)) {
-            $output = '<ul class="wc_el_inv__tabs active_'.$active.'">';
-            $icon = null;
+            $output = '<ul class="wc_el_inv__tabs active_' . $active . '">';
+            $icon   = null;
             foreach ($this->tabs as $key => $tab) {
                 $keyArgs = $key;
-                if('wizard' === $key) {
+                if ('wizard' === $key) {
                     $keyArgs = "wizard&wizard=init";
                 }
 
@@ -882,8 +888,8 @@ final class OptionPage extends OptionFields
         $submit          = isset($this->tabs[$active]['submit']) ? $this->tabs[$active]['submit'] : true;
         $ficAddonClass   = class_exists('WooPoPToFattureInCloud\Plugin') ? 'wc_el_inv-fic-addon' : '';
         $arubaAddonClass = class_exists('WooPoPToFattureAruba\Plugin') ? 'wc_el_inv-aruba-addon' : '';
-        $uidOption  = (int)get_option('pop_account_user_id', false);
-        $noConnect = ! $uidOption ? 'pop_not_connected' : 'pop_connected';
+        $uidOption       = (int)get_option('pop_account_user_id', false);
+        $noConnect       = ! $uidOption ? 'pop_not_connected' : 'pop_connected';
 
         // POP Notifications
         $notifications      = \WcElectronInvoice\Functions\notifications();
@@ -895,7 +901,8 @@ final class OptionPage extends OptionFields
         ?>
 
         <div class="wc_el_inv-wrapper no-js <?php echo esc_attr("{$notificationsClass} {$ficAddonClass} {$arubaAddonClass} current-{$this->tabs[$active]['section_id']}"); ?>">
-            <form class="wc_el_inv-form <?php echo esc_attr($noConnect); ?>" id="options_form" name="options_form" method="post" action="options.php">
+            <form class="wc_el_inv-form <?php echo esc_attr($noConnect); ?>" id="options_form" name="options_form"
+                  method="post" action="options.php">
                 <input name="tab" type="hidden" value="<?php echo esc_attr($active); ?>">
                 <header class="wc_el_inv__header">
                     <div id="icon-themes" class="icon32"></div>
@@ -1168,6 +1175,10 @@ final class OptionPage extends OptionFields
                 'wc_el_inv-extra_ue_private_normative_reference',
                 'wc_el_inv-extra_ue_company_nature_code',
                 'wc_el_inv-extra_ue_company_normative_reference',
+                // Automatic sending
+                'wc_el_inv-automatic_sending_status',
+                'wc_el_inv-enable_automatic_sending',
+                'wc_el_inv-automatic_sending_time',
             );
 
             /**
@@ -1182,7 +1193,8 @@ final class OptionPage extends OptionFields
                 foreach ($optionsKey as $key) {
                     $value = filterInput($sanitizedValue, $key, FILTER_UNSAFE_RAW);
                     if ('wc_el_inv-global_active_reverse_charge' === $key && 1 === (int)$value ||
-                        'wc_el_inv-invoice_vies_check' === $key && 1 === (int)$value
+                        'wc_el_inv-invoice_vies_check' === $key && 1 === (int)$value ||
+                        'wc_el_inv-enable_automatic_sending' === $key && 1 === (int)$value
                     ) {
                         update_option($key, 'yes');
                     } else {
@@ -1230,8 +1242,8 @@ final class OptionPage extends OptionFields
      */
     public function saveExtraData()
     {
-        $active = $this->checkPageTab($this->tabs);
-        $uidOption  = (int)get_option('pop_account_user_id', false);
+        $active    = $this->checkPageTab($this->tabs);
+        $uidOption = (int)get_option('pop_account_user_id', false);
 
         $args[$this->optionsName] = array(
             'filter' => array(FILTER_UNSAFE_RAW),
@@ -1272,14 +1284,14 @@ final class OptionPage extends OptionFields
                 if (! $currentLicense && ! $secretApiKey) {
                     // Delete license transient.
                     delete_option('wc_el_inv-license_check');
-                    if(! $uidOption) {
+                    if (! $uidOption) {
                         update_option('wc_el_inv-secret-api-key', '');
                     }
                 }
             }
         } else {
             delete_option('wc_el_inv-license_check');
-            if(! $uidOption) {
+            if (! $uidOption) {
                 update_option('wc_el_inv-secret-api-key', '');
             }
         }

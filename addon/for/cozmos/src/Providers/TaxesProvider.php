@@ -29,7 +29,7 @@ class TaxesProvider extends TaxProviderAbstract {
 
 		return [
 			'rate'     => (float) self::get_default_rate(),
-			'label'    => esc_attr__( 'Imposte', WPPMS_DOMAIN ),
+			'label'    => esc_attr__( 'Imposte', WC_EL_INV_TEXTDOMAIN ),
 			'shipping' => 'no',
 			'compound' => 'no',
 		];
@@ -51,7 +51,7 @@ class TaxesProvider extends TaxProviderAbstract {
 			'tax_rate_country'  => self::get_default_billing_country(),
 			'tax_rate_state'    => '',
 			'tax_rate'          => (float) self::get_default_rate(),
-			'tax_rate_name'     => esc_attr__( 'Imposte', WPPMS_DOMAIN ),
+			'tax_rate_name'     => esc_attr__( 'Imposte', WC_EL_INV_TEXTDOMAIN ),
 			'tax_rate_priority' => 1,
 			'tax_rate_compound' => 0,
 			'tax_rate_shipping' => 0,
@@ -114,7 +114,7 @@ class TaxesProvider extends TaxProviderAbstract {
 	/**
 	 * @inheritDoc
 	 */
-	function get_provider_key() {
+	function name() {
 		return 'cozmoslabspms';
 	}
 }

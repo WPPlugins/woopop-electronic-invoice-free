@@ -63,56 +63,58 @@ $filters = array(
             ),
 
             // delete meta xml/pdf url and file on payment update
-            array(
-                'filter'        => 'pms_payment_edit_form_field',
-                'callback'      => function ($payment) {
-                    if (! $payment) {
-                        return;
-                    }
+	        array(
+		        'filter'        => 'pms_payment_edit_form_field',
+		        'callback'      => function ( $payment ) {
+			        if ( ! $payment ) {
+				        return;
+			        }
 
-                    // Get order obj
-                    $order = OrderQuery::instance()->getProviderOrder($payment->id, 'cozmoslabspms');
+			        // Get order obj
+			        $order = OrderQuery::instance()->getProviderOrder( $payment->id, 'cozmoslabspms' );
 
-                    $xml_file                  = $order->get_meta('pop_invoice_file_xml');
-                    $xml_file_stylized = $order->get_meta('pop_invoice_file_xml_stylized');
-                    $pdf_file                  = $order->get_meta('pop_invoice_file_pdf');
+			        if ( isset( $_POST['pms-action'] ) && 'edit_payment' === $_POST['pms-action'] ) {
+				        $meta_keys = [
+					        'pop_invoice_file_xml',
+					        'pop_invoice_file_xml_stylized',
+					        'pop_invoice_file_pdf',
+				        ];
 
-                    if ($xml_file && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
-                        if (file_exists(ABSPATH . $xml_file) && is_file(ABSPATH . $xml_file)) {
-                            unlink(ABSPATH . $xml_file); // delete file
-                            $order->delete_meta('pop_invoice_file_xml'); // delete meta
-                            $order->save();
-                        }
-                    }
+				        foreach ( $meta_keys as $meta_key ) {
+					        $file_path = $order->get_meta( $meta_key );
 
-                    if ($xml_file_stylized && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
-                        if (file_exists(ABSPATH . $xml_file_stylized) && is_file(ABSPATH . $xml_file_stylized)) {
-                            unlink(ABSPATH . $xml_file_stylized); // delete file
-                            $order->delete_meta('pop_invoice_file_xml_stylized'); // delete meta
-                            $order->save();
-                        }
-                    }
+					        if ( $file_path && file_exists( ABSPATH . $file_path ) && is_file( ABSPATH . $file_path ) ) {
+						        if ( unlink( ABSPATH . $file_path ) ) { // Delete file
+							        $order->delete_meta( $meta_key ); // Delete meta
+							        $order->save();
+						        }
+					        }
+				        }
+			        }
+			        if ( ! empty( $_POST ) ) {
+				        $xml_file          = $order->get_meta( 'pop_invoice_file_xml' );
+				        $xml_file_stylized = $order->get_meta( 'pop_invoice_file_xml_stylized' );
+				        $pdf_file          = $order->get_meta( 'pop_invoice_file_pdf' );
 
-                    if ($pdf_file && isset($_POST['pms-action']) && 'edit_payment' === $_POST['pms-action']) {
-                        if (file_exists(ABSPATH . $pdf_file) && is_file(ABSPATH . $pdf_file)) {
-                            unlink(ABSPATH . $pdf_file); // delete file
-                            $order->delete_meta('pop_invoice_file_pdf'); // delete meta
-                            $order->save();
-                        }
-                    }
-
-                    if (empty($_POST) && ($xml_file || $xml_file_stylized || $pdf_file)) {
-                        echo "<style>.pop-cozmoslabs p {margin:0;width:100%}</style>";
-                        echo sprintf('<div class="pop-cozmoslabs cozmoslabs-form-field-wrapper"><p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml:</label> %s</p><p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml_stylized:</label> %s</p><p><label class="cozmoslabs-form-field-label">pop_invoice_file_pdf:</label> %s</p></div>',
-                            $xml_file,
-                            $xml_file_stylized,
-                            $pdf_file
-                        );
-                    }
-                },
-                'priority'      => PHP_INT_MAX,
-                'accepted_args' => 2,
-            ),
+				        if ( $xml_file || $xml_file_stylized || $pdf_file ) {
+					        echo '<style>.pop-cozmoslabs p {margin:0;width:100%}</style>';
+					        echo '<div class="pop-cozmoslabs cozmoslabs-form-field-wrapper">';
+					        if ( $xml_file ) {
+						        echo sprintf( '<p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml:</label> %s</p>', esc_html( $xml_file ) );
+					        }
+					        if ( $xml_file_stylized ) {
+						        echo sprintf( '<p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml_stylized:</label> %s</p>', esc_html( $xml_file_stylized ) );
+					        }
+					        if ( $pdf_file ) {
+						        echo sprintf( '<p><label class="cozmoslabs-form-field-label">pop_invoice_file_pdf:</label> %s</p>', esc_html( $pdf_file ) );
+					        }
+					        echo '</div>';
+				        }
+			        }
+		        },
+		        'priority'      => PHP_INT_MAX,
+		        'accepted_args' => 2,
+	        ),
 
             // save the admin payment form
             // lower priority to save the form before showing the fields
@@ -163,30 +165,7 @@ $filters = array(
                 'accepted_args' => 1,
             ),
         ),
-        'filter' => array(
-            // Set invoice number if empty
-            array(
-                'filter'        => 'wc_el_inv-list-table-invoice-number',
-                'callback'      => function ($number, $order, $prefix) {
-                    if ($order instanceof WooPoPCozmosLabsPMS\Providers\Order && ! $number) {
-                        $numerationType = $order->get_billing_choice_type();
-                        $number         = \WcElectronInvoice\Functions\getNextInvoiceNumber("number_next_{$numerationType}");
-                        if ($number) {
-                            // Set invoice number for order.
-                            $order->update_meta('order_number_invoice', $number);
-                            // Set formatted number
-                            \WcElectronInvoice\Functions\setFormattedInvoiceNumber($order, $numerationType);
-                            // Save
-                            $order->save();
-                        }
-                    }
-
-                    return $number;
-                },
-                'priority'      => 10,
-                'accepted_args' => 3,
-            ),
-        ),
+        'filter' => array()
     ),
 );
 

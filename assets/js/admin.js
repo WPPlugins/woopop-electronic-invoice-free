@@ -109,6 +109,9 @@
 
             // Edit.
             edit.addEventListener('click', function () {
+                if (edit.hasAttribute('readonly')) {
+                    return;
+                }
                 // Hide edit
                 edit.style.display = 'none';
                 input.removeAttribute('disabled');
@@ -139,6 +142,9 @@
 
             // Edit.
             edit.addEventListener('click', function () {
+                if (edit.hasAttribute('readonly')) {
+                    return;
+                }
                 // Hide edit
                 edit.style.display = 'none';
                 input.removeAttribute('disabled');
@@ -169,6 +175,9 @@
 
             // Edit.
             edit.addEventListener('click', function () {
+                if (edit.hasAttribute('readonly')) {
+                    return;
+                }
                 // Hide edit
                 edit.style.display = 'none';
                 input.removeAttribute('disabled');
@@ -189,6 +198,9 @@
 
             // Edit.
             edit2.addEventListener('click', function () {
+                if (edit.hasAttribute('readonly')) {
+                    return;
+                }
                 // Hide edit
                 edit2.style.display = 'none';
                 input2.removeAttribute('disabled');
@@ -516,7 +528,7 @@
 
             actionBulk.addEventListener('change', function (evt) {
                 var value = evt.target.value;
-                var cbs = document.querySelectorAll('input[name="woopop-invoice[]"]');
+                var cbs = document.querySelectorAll('input[name="pop-invoice[]"]');
                 var cbChecked = false;
                 _.forEach(cbs, function (cb) {
                     if (true === cb.checked) {
@@ -609,8 +621,10 @@
                          * Complete
                          */
                         complete: function (xhr, status) {
-                            // Stop running.
-                            console.log(xhr, status)
+                            if ('dev' === wc_el_inv_admin.mode) {
+                                // Stop running.
+                                console.log(xhr, status)
+                            }
                         }.bind(this),
                         /**
                          * Error
@@ -864,13 +878,20 @@
          */
         function advancedNav()
         {
-            var navLinks = document.querySelectorAll('.section_advanced_navs #wc_output_fields_nav ul li a');
+            var navLinks = document.querySelectorAll('.nav_section_advanced#wc_output_fields_nav ul li a');
 
             if (navLinks) {
-                if (window.location.hash === '#reverse-charge' || !window.location.hash) {
-                    activeSection('reverse-charge')
-                } else if(window.location.hash === '#import-export') {
-                    activeSection('import-export')
+
+                if ('free' === wc_el_inv_admin.user_level || 'growth' === wc_el_inv_admin.user_level) {
+                    activeSection('automatic-sending');
+                } else {
+                    if (window.location.hash === '#reverse-charge' || !window.location.hash) {
+                        activeSection('reverse-charge')
+                    } else if (window.location.hash === '#import-export') {
+                        activeSection('import-export')
+                    } else if (window.location.hash === '#automatic-sending') {
+                        activeSection('automatic-sending')
+                    }
                 }
 
                 navLinks.forEach(function (navLink) {
@@ -899,6 +920,7 @@
                 var Import = document.querySelector('.wc_el_inv-form .form-table tr.import_collections');
                 var Export = document.querySelector('.wc_el_inv-form .form-table tr.export_collections');
                 var ReverseCharge = document.querySelector('.wc_el_inv-form .form-table tr.reverse_charge');
+                var AutomaticSending = document.querySelector('.wc_el_inv-form .form-table tr.automatic_sending');
                 if ('reverse-charge' === section) {
                     if (Export) {
                         Export.style.display = 'none';
@@ -908,6 +930,9 @@
                     }
                     if (ReverseCharge) {
                         ReverseCharge.style.display = 'table-row';
+                    }
+                    if (AutomaticSending) {
+                        AutomaticSending.style.display = 'none';
                     }
                 }
 
@@ -920,6 +945,24 @@
                     }
                     if (ReverseCharge) {
                         ReverseCharge.style.display = 'none';
+                    }
+                    if (AutomaticSending) {
+                        AutomaticSending.style.display = 'none';
+                    }
+                }
+
+                if ('automatic-sending' === section) {
+                    if (Export) {
+                        Export.style.display = 'none';
+                    }
+                    if (Import) {
+                        Import.style.display = 'none';
+                    }
+                    if (ReverseCharge) {
+                        ReverseCharge.style.display = 'none';
+                    }
+                    if (AutomaticSending) {
+                        AutomaticSending.style.display = 'table-row';
                     }
                 }
             }
@@ -1064,21 +1107,27 @@
              */
             function disabledFieldsForFic()
             {
-                var fields = document.querySelectorAll('.wc_el_inv-fic-addon.current-setting_section_xml .wrap .woopop-invoices td.invoice_number input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_digits input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .reset_numerations input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_invoice input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year_format input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_invoice input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_receipt input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note_receipt input,\n' +
-                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note_receipt input');
+                var fields = document.querySelectorAll('.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .number_digits input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .reset_numerations input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .suffix_invoice input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .suffix_year input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .suffix_year_format input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .number_next_invoice input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .number_next_receipt input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .numeration_credit_note input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .number_next_credit_note input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .numeration_credit_note_receipt input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table .number_next_credit_note_receipt input,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table #edit_invoice_next_number,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table #edit_receipt_next_number,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table #edit_credit_note_next_number,\n' +
+                                                       '.wc_el_inv-fic-addon.current-setting_section_numeration .form-table #edit_credit_note_receipt_next_number');
+
+                console.log(fields);
                 if (fields) {
                     fields.forEach(function (field) {
                         field.setAttribute('disabled', 'disabled');
+                        field.setAttribute('readonly', 'readonly');
                     })
                 }
             }
@@ -1090,7 +1139,6 @@
             editOrderInvoiceNumber();
             editRefundInvoiceNumber();
             filterByDate();
-            markInvoice();
             refundItemControl();
             invoiceItemControl();
             searchOrderByID();
@@ -1120,6 +1168,246 @@
                 } else if (refundAmount.hasAttribute('readonly') && !mark.classList.contains('mark_as_sent')) {
                     refundAmount.removeAttribute('readonly');
                 }
+            });
+        });
+
+        document.body.classList.add('disable-clicks');
+        document.addEventListener('DOMContentLoaded', function () {
+            markInvoice();
+            document.body.classList.remove('disable-clicks');
+        });
+
+        /**
+         * Invoice API scrips
+         *
+         * 1. Create invoice
+         * 2. Notifications invoice
+         */
+        document.addEventListener('DOMContentLoaded', function () {
+            function showToastAndReload(message, raw, notice, timeout)
+            {
+                if (!timeout) {
+                    timeout = 4000;
+                }
+
+                if ('dev' === wc_el_inv_admin.mode) {
+                    console.log('message', message);
+                    console.log('raw', raw);
+                }
+
+                const toast = document.createElement('div');
+                toast.className = 'toast ' + notice;
+
+                let messageText = '';
+                if ('error' === notice) {
+                    messageText += `<span class="close" title="close">X</span>`;
+                }
+
+                messageText += message
+
+                let details = '';
+                if (raw?.response?.data?.violations) {
+                    raw.response.data.violations.forEach(violation => {
+                        details += `<hr><b>`;
+                        details += `- ${wc_el_inv_admin.sdi_notice_path}: ${violation.propertyPath}\n`;
+                        details += `</b>`;
+                        details += `- ${wc_el_inv_admin.sdi_notice_content}: ${violation.propertyContent}\n`;
+                        details += `- ${wc_el_inv_admin.sdi_notice_message}: ${violation.message}\n`;
+                    });
+                } else if (raw?.detail?.detail) {
+                    details += `- ${raw.detail.detail}\n`;
+                } else if (raw?.error) {
+                    details += `- ${raw.error}\n`;
+                }
+
+                if (details) {
+                    messageText += `<small>`;
+                    messageText += "\n" + wc_el_inv_admin.sdi_notice_details + ":\n"
+                    messageText += details;
+                    messageText += `</small>`;
+                }
+
+                toast.innerHTML = messageText.replace(/\n/g, '<br>');
+
+                window.requestAnimationFrame(() => {
+                    document.body.appendChild(toast);
+                    toast.style.opacity = '1';
+
+                    if ('error' === notice) {
+                        toast.querySelector('.close').addEventListener('click', function () {
+                            toast.remove()
+                        })
+                    } else {
+                        setTimeout(() => {
+                            toast.remove();
+                            if ('success' === notice || 'notify' === notice) {
+                                location.reload();
+                            }
+                        }, timeout);
+                    }
+                });
+            }
+
+            /**
+             * SDI via POP Actions - create
+             */
+            document.querySelectorAll('.sdi_pop_actions a.api-action.create').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    const apiAction = btn.closest('.sdi_pop_actions').querySelector('a.api-action');
+                    if (!apiAction) {
+                        return;
+                    }
+
+                    const provider = apiAction.dataset.provider;
+                    const id = apiAction.dataset.id;
+                    const uuid = apiAction.dataset.uuid;
+
+                    let loader = document.getElementById('loading-overlay');
+                    if (!loader) {
+                        loader = document.createElement('span');
+                        loader.id = 'loading-overlay';
+                        document.body.appendChild(loader);
+                    }
+                    loader.classList.remove('hidden');
+                    loader.classList.add('loading');
+
+                    fetch(ajaxurl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({
+                            action: 'createAndSendInvoice',
+                            method: 'ajax',
+                            provider: provider,
+                            id: id,
+                            uuid: uuid
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if ('dev' === wc_el_inv_admin.mode) {
+                                console.log('Response:', data);
+                            }
+                            showToastAndReload(data.data.message, data.data.raw, data.success ? 'success' : 'error', 6000);
+                        })
+                        .catch(error => {
+                            console.error('AJAX error:', error);
+                            showToastAndReload(error.message, null, 'error');
+                        }).finally(() => {
+                        loader.classList.remove('loading');
+                        loader.classList.add('hidden');
+                    });
+                });
+            });
+
+            /**
+             * SDI via POP Actions - notifications
+             */
+            document.querySelectorAll('.sdi_pop_actions a.api-action.notifications').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    const apiAction = btn.closest('.sdi_pop_actions').querySelector('a.api-action');
+                    if (!apiAction) {
+                        return;
+                    }
+
+                    const provider = apiAction.dataset.provider;
+                    const id = apiAction.dataset.id;
+                    const uuid = apiAction.dataset.uuid;
+
+                    let loader = document.getElementById('loading-overlay');
+                    if (!loader) {
+                        loader = document.createElement('span');
+                        loader.id = 'loading-overlay';
+                        document.body.appendChild(loader);
+                    }
+                    loader.classList.remove('hidden');
+                    loader.classList.add('loading');
+
+                    fetch(ajaxurl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({
+                            action: 'notificationsInvoice',
+                            method: 'ajax',
+                            provider: provider,
+                            id: id,
+                            uuid: uuid
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if ('dev' === wc_el_inv_admin.mode) {
+                                console.log('Response:', data);
+                            }
+                            showToastAndReload(data.data.message, null, data.success ? 'notify' : 'error');
+                        })
+                        .catch(error => {
+                            console.error('AJAX error:', error);
+                            showToastAndReload(error.message, null, 'error');
+                        }).finally(() => {
+                        loader.classList.remove('loading');
+                        loader.classList.add('hidden');
+                    });
+                });
+            });
+
+            /**
+             * SDI via POP Actions - preserve
+             */
+            document.querySelectorAll('.sdi_pop_actions a.api-action.preserve').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    const apiAction = btn.closest('.sdi_pop_actions').querySelector('a.api-action');
+                    if (!apiAction) {
+                        return;
+                    }
+
+                    const provider = apiAction.dataset.provider;
+                    const id = apiAction.dataset.id;
+                    const uuid = apiAction.dataset.uuid;
+
+                    let loader = document.getElementById('loading-overlay');
+                    if (!loader) {
+                        loader = document.createElement('span');
+                        loader.id = 'loading-overlay';
+                        document.body.appendChild(loader);
+                    }
+                    loader.classList.remove('hidden');
+                    loader.classList.add('loading');
+
+                    fetch(ajaxurl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({
+                            action: 'preserveInvoice',
+                            method: 'ajax',
+                            provider: provider,
+                            id: id,
+                            uuid: uuid
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if ('dev' === wc_el_inv_admin.mode) {
+                                console.log('Response:', data);
+                            }
+                            showToastAndReload(data.data.message, null, data.success ? 'preserve' : 'error');
+                        })
+                        .catch(error => {
+                            console.error('AJAX error:', error);
+                            showToastAndReload(error.message, null, 'error');
+                        }).finally(() => {
+                        loader.classList.remove('loading');
+                        loader.classList.add('hidden');
+                    });
+                });
             });
         });
 

@@ -152,7 +152,7 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 		return \WcElectronInvoice\Functions\getPostMeta( '_invoice_sent', null, $order_id );
 	}
 
-	function get_invoice_timestamp( $order_id = '' ) {
+	function get_invoice_sent_timestamp( $order_id = '' ) {
 		$order_id = empty( $order_id ) ? $this->get_parent_id() : $order_id;
 
 		return \WcElectronInvoice\Functions\getPostMeta( '_invoice_sent_timestamp', null, $order_id );
@@ -180,6 +180,10 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 
 	function get_refund_payment_method() {
 		return wc_get_order( $this->get_id() )->get_meta( 'refund_payment_method', true );
+	}
+
+	function get_edit_user_url() {
+		return get_edit_user_link( $this->get_user_id() );
 	}
 
 	function get_edit_order_url() {

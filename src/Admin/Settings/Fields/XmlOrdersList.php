@@ -243,17 +243,15 @@ final class XmlOrdersList
 
         // Filter by provider
         $ordersProviderQuery = \WcElectronInvoice\Providers\OrderQuery::instance();
-        $providers           = $ordersProviderQuery->get_providers();
+        $providers           = $ordersProviderQuery->get_providers() ?: [];
         if(count($providers) > 1) {
             $output .= '<label for="filter_provider">';
             $output .= '<select id="filter_provider" name="filter_provider">';
             $output .= "<option value='all'>" . esc_html__('All provider', WC_EL_INV_TEXTDOMAIN) . "</option>";
             foreach ($providers as $provider) {
-                if(method_exists($provider, 'name')) {
-                    $providerName =  ucfirst($provider->name());
-                    $selected = $currentProvider === $provider->name() ? 'selected="selected"' : '';
-                    $output   .= "<option {$selected} value={$provider->name()}>{$providerName}</option>";
-                }
+                $providerName = ucfirst( $provider->get_label() );
+                $selected     = $currentProvider === $provider->name() ? 'selected="selected"' : '';
+                $output       .= "<option {$selected} value={$provider->name()}>{$providerName}</option>";
             }
             $output .= '</select>';
             $output .= '</label>';
@@ -414,11 +412,11 @@ final class XmlOrdersList
         $labelNoSent = esc_html__('No Sent:', WC_EL_INV_TEXTDOMAIN);
         $lineCount   = count(XmlOrderListTable::$listIds);
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo "<p class='count-sent'>{$labelLines}<strong>{$lineCount}</strong></p>";
+        echo "<p class='count-sent'>{$labelLines}<strong> {$lineCount}</strong></p>";
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo "<p class='count-sent'>{$labelSent}<strong>{$data->sent}</strong></p>";
+        echo "<p class='count-sent'>{$labelSent}<strong> {$data->sent}</strong></p>";
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo "<p class='count-no-sent'>{$labelNoSent}<strong>{$data->noSent}</strong></p>";
+        echo "<p class='count-no-sent'>{$labelNoSent}<strong> {$data->noSent}</strong></p>";
 
         $tempZip = glob(
             Plugin::getPluginDirPath('/') . '/tempZip/*'

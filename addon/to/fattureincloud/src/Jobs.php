@@ -131,7 +131,7 @@ class Jobs
     }
 
     /**
-     * Change status trigger
+     * WooCommerce change status trigger
      *
      * @param int    $orderID The order id
      * @param string $from    The from state
@@ -145,16 +145,12 @@ class Jobs
             return false;
         }
 
-        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider = null; //'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
+	    // This hook is called by WooCommerce only when the order status changes
+	    // Todo: this should be extended to be compatible with the other providers as well.
+	    //       A new parameter to know of which provider the order is, should be added to the function
+	    $provider = 'woocommerce';
+        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
-        // Check if order exist.
-        $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true, 'order',
-            $provider);
-        // Check if document exist
-        $documentID = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $orderID, true, 'order',
-            $provider);
         // Check WC_Order instance
         $wcOrderClass = \WooPoPToFattureInCloud\Functions\wcOrderClassName($order, '\WC_Order');
 
@@ -168,16 +164,18 @@ class Jobs
             return false;
         }
 
-        // Document id exist
-        if (isset($documentID) && '' !== $documentID) {
+	    // Check if document exist
+	    $documentID = $order->get_meta( 'wfc-issued_document_id' );
+        if ($documentID) {
             // Log
             \WooPoPToFattureInCloud\Functions\log("Document ID exist: {$documentID}" . "\n");
 
             return false;
         }
 
-        // Sent
-        if ('sent' === $checkSent) {
+	    // Check if the invoice was already sent
+	    $checkSent = $order->get_meta("_invoice_sent", true);
+	    if ('sent' === $checkSent) {
             // Log
             \WooPoPToFattureInCloud\Functions\log("Document is sent: {$checkSent}" . "\n");
 
@@ -550,7 +548,7 @@ class Jobs
                     'return'         => 'ids',
                 );
 
-                $orders = \WcElectronInvoice\Providers\OrderQuery::instance()->getProvidersOrders($args);
+                $orders = \WcElectronInvoice\Providers\OrderQuery::instance()->getProvidersOrders($args) ?: [];
 
                 // Log
                 $counts = count($orders);

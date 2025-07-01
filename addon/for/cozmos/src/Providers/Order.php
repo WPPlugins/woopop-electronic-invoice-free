@@ -14,8 +14,8 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	 */
 	protected $order;
 
-	function set_order( $payment ) {
-		$this->order = $payment;
+	function set_order( $order ) {
+		$this->order = $order;
 	}
 
 	function get_id() {
@@ -48,6 +48,8 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
 		$data['id']             = (int) $this->get_id();
 		$data['parent_id']      = (int) $this->get_parent_id();
+		$data['status']         = $this->get_status();
+
 		$data['date_created']   = $data['date'];
 		$data['date_modified']  = $this->get_date_modified();
 		$data['date_completed'] = $this->get_date_completed();
@@ -106,13 +108,13 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		return $data;
 	}
 
-	function get_meta( $key, $default = '' ) {
+	function get_meta( $key, $single = true ) {
 
 		switch ( $key ) {
 			case '_billing_choice_type':
 				return $this->get_billing_choice_type();
 			default:
-				return pms_get_payment_meta( $this->id, $key, true );
+				return pms_get_payment_meta( $this->id, $key, $single );
 		}
 
 	}
@@ -370,8 +372,10 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		return (int) $this->order->user_id;
 	}
 
+	/**
+	 * @return string shop_order or shop_order_refund (to distinguish between order and refund)
+	 */
 	function get_type() {
-
 		switch ( $this->order->type ) {
 			case 'subscription_initial_payment':
 				return 'shop_order';
@@ -387,11 +391,11 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
 		switch ( $type ) {
 			case 'subscription_initial_payment':
-				return __( 'Initial Payment', WPPMS_DOMAIN );
+				return __( 'Initial Payment', WC_EL_INV_TEXTDOMAIN );
 			case 'manual_payment':
-				return __( 'Manual Payment', WPPMS_DOMAIN );
+				return __( 'Manual Payment', WC_EL_INV_TEXTDOMAIN );
 			default:
-				return __( 'Payment', WPPMS_DOMAIN );
+				return __( 'Payment', WC_EL_INV_TEXTDOMAIN );
 		}
 
 	}
@@ -431,16 +435,16 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
     function get_invoice_sent($order_id = '')
     {
-        $order_id = empty($order_id) ? $this->id : $order_id;
+	    $order_id = $order_id ?: $this->id;
         $value    = pms_get_payment_meta($order_id, 'pms_invoice_sent', true);
         if (is_bool($value)) {
-            return pms_get_payment_meta($order_id, 'pms_invoice_sent', true) ? 'sent' : 'no_sent';
+            return $value ? 'sent' : 'no_sent';
         }
 
-        return pms_get_payment_meta($order_id, 'pms_invoice_sent', true);
+        return $value;
     }
 
-	function get_invoice_timestamp( $order_id = '' ) {
+	function get_invoice_sent_timestamp( $order_id = '' ) {
         $order_id = empty( $order_id ) ? $this->id : $order_id;
 		return pms_get_payment_meta( $order_id, 'pms_invoice_timestamp', true );
 	}
@@ -473,7 +477,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
     function get_order_number_invoice()
     {
-        $number     = $this->get_meta('order_number_invoice', null);
+        $number     = $this->get_meta('order_number_invoice');
         $pms_number = pms_get_payment_meta($this->id, 'pms_inv_invoice_number', true);
         if ($pms_number && '' !== $pms_number && ! $number) {
             return $pms_number;
@@ -481,6 +485,10 @@ class Order extends \WcElectronInvoice\Providers\Order {
             return $number;
         }
     }
+
+	function get_edit_user_url() {
+		return get_edit_user_link( $this->get_user_id() );
+	}
 
 	function get_edit_order_url() {
 

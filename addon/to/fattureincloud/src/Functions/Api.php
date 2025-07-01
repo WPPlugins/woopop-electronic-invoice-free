@@ -538,7 +538,7 @@ function settingsPaymentAccount()
         die();
     }
 
-    if (! empty($payAccounts) && count($payAccounts) >= 1) {
+    if (is_array($payAccounts) && ! empty($payAccounts) && count($payAccounts) >= 1) {
         $payAccountSettings = array();
         foreach ($payAccounts as $key => $payAccount) {
             if ($payAccount['id'] === $accountID) {

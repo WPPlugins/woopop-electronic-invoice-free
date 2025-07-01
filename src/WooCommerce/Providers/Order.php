@@ -66,9 +66,9 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		return $this->order;
 	}
 
-	function get_meta( $key, $default = '' ) {
+	function get_meta( $key, $single = true ) {
         $order = $this->wc_get_order_once($this->get_id());
-		return $order->get_meta( $key, true );
+		return $order->get_meta( $key, $single );
 	}
 
     function update_meta($key, $value)
@@ -191,15 +191,15 @@ class Order extends \WcElectronInvoice\Providers\Order {
 			return OrderQuery::instance()->getProviderOrder($order_id, 'woocommerce')->get_invoice_sent();
 		}
 
-		return $this->get_meta( '_invoice_sent', '' );
+		return $this->get_meta( '_invoice_sent', true );
 	}
 
-	function get_invoice_timestamp( $order_id = '' ) {
+	function get_invoice_sent_timestamp( $order_id = '' ) {
 		if( ! empty( $order_id  ) ){
-			return OrderQuery::instance()->getProviderOrder($order_id, 'woocommerce')->get_invoice_timestamp();
+			return OrderQuery::instance()->getProviderOrder($order_id, 'woocommerce')->get_invoice_sent_timestamp();
 		}
 
-		return $this->get_meta( '_invoice_sent_timestamp', '' );
+		return $this->get_meta( '_invoice_sent_timestamp', true );
 	}
 
 	function set_invoice_sent( $sent, $order_id = '' ) {
@@ -222,6 +222,10 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
 	function get_refund_payment_method() {
 		return $this->wc_get_order_once( $this->get_id() )->get_meta( 'refund_payment_method', true );
+	}
+
+	function get_edit_user_url() {
+		return get_edit_user_link( $this->get_user_id() );
 	}
 
 	function get_edit_order_url() {

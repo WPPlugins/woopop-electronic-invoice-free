@@ -102,7 +102,7 @@ $ficActive    = boolval(get_option('wc_el_inv-addon-fattureincloud'));
 
 $addonTitle = null;
 if ($sdiPecActive) {
-    $addonTitle = 'SDI PEC';
+    $addonTitle = 'SdI PEC';
 } elseif ($arubaActive) {
     $addonTitle = 'Fatture Aruba';
 } elseif ($ficActive) {

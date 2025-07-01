@@ -6,7 +6,6 @@
  *
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  *  Copyright (C) 2025 alfiopiccione <alfio.piccione@gmail.com>
@@ -33,6 +32,7 @@ $integrations = new \WcElectronInvoice\Integrations(array(
     'woopop-to-fattureincloud-manage-stock' => 'wc_el_inv-addon-fattureincloud-stock',
     'woopop-to-fattureincloud-receipts'     => 'wc_el_inv-addon-fattureincloud-receipts',
     'woopop-to-sdi-pec'                     => 'wc_el_inv-addon-sdi-pec',
-    'woopop-cozmoslabs-pms'                 => 'wc_el_inv-addon-cozmos', // not distributed as an addon
+    'woopop-cozmoslabs-pms'                 => 'wc_el_inv-addon-cozmos',
+    //'woopop-pmpro'                          => 'wc_el_inv-addon-pmpro', // not distributed, coming soon
 ));
 $integrations->load();

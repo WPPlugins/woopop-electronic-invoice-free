@@ -24,6 +24,7 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use WcElectronInvoice\Wizard;
 use function WcElectronInvoice\Functions\popDeleteSavedFiles;
 
 if (! defined('ABSPATH')) {
@@ -219,34 +220,42 @@ $filtersAdmin = array(
             array(
                 'filter'   => 'admin_init',
                 'callback' => function () {
-                    $forceUpdate = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update', FILTER_VALIDATE_INT);
-	                $forceUpdateDone = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update_done', FILTER_VALIDATE_INT);
+                    $forceUpdate     = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update',
+                        FILTER_VALIDATE_INT);
+                    $forceUpdateDone = \WcElectronInvoice\Functions\filterInput($_GET, 'forced_level_update_done',
+                        FILTER_VALIDATE_INT);
                     if (1 === $forceUpdate) {
-	                    // Update user level and allowed addon data
-	                    $cachedLevel = get_option('pop_user_level');
+                        // Update user level and allowed addon data
+                        $cachedLevel = get_option('pop_user_level');
 
-	                    $newLevel = \WcElectronInvoice\Wizard::popGetUserLevel(true);
-	                    if ($newLevel !== $cachedLevel) {
-		                    \WcElectronInvoice\Plugin::allowedAddon(true);
-	                    }
+                        $newLevel = \WcElectronInvoice\Wizard::popGetUserLevel(true);
+                        if ($newLevel !== $cachedLevel) {
+                            \WcElectronInvoice\Plugin::allowedAddon(true);
+                        }
 
-	                    wp_safe_redirect( add_query_arg( array(
-		                    'forced_level_update'      => null,
-		                    'forced_level_update_done' => 1,
-	                    ) ) );
-	                    exit;
+                        // Update the configuration to restore the data for SDI integration via POP that may have
+                        // been deleted inside the plugin due to the switch to the Free tier
+                        $licenseKey = \WcElectronInvoice\Admin\Settings\OptionPage::init()->getOptions('license_key') ?? null;
+                        $wizard     = new Wizard();
+                        $wizard->updateConfig($licenseKey);
+
+                        wp_safe_redirect(add_query_arg(array(
+                            'forced_level_update'      => null,
+                            'forced_level_update_done' => 1,
+                        )));
+                        exit;
                     }
-					
-					if( 1 === $forceUpdateDone ){
-						add_action( 'wc_el_inv-plugin_header_notice', function(){
-							\WcElectronInvoice\Functions\showAdminNotice(
-								__( 'License info updated.', WC_EL_INV_TEXTDOMAIN ),
-								'success',
-								'',
-								null
-							);
-						});
-					}
+
+                    if (1 === $forceUpdateDone) {
+                        add_action('wc_el_inv-plugin_header_notice', function () {
+                            \WcElectronInvoice\Functions\showAdminNotice(
+                                __('License info updated.', WC_EL_INV_TEXTDOMAIN),
+                                'success',
+                                '',
+                                null
+                            );
+                        });
+                    }
                 },
                 'priority' => 20,
             ),
@@ -278,6 +287,33 @@ $filtersAdmin = array(
                 'filter'   => 'admin_init',
                 'callback' => array(new \WcElectronInvoice\Connection(), 'check'),
                 'priority' => 30,
+            ),
+
+            /**
+             * SDI POP createAndSendInvoice
+             */
+            array(
+                'filter'   => 'wp_ajax_createAndSendInvoice',
+                'callback' => 'WcElectronInvoice\\InvoiceApi::createAndSendInvoice',
+                'priority' => 10,
+            ),
+
+            /**
+             * SDI POP notificationsInvoice
+             */
+            array(
+                'filter'   => 'wp_ajax_notificationsInvoice',
+                'callback' => '\\WcElectronInvoice\\InvoiceApi::notificationsInvoice',
+                'priority' => 10,
+            ),
+
+            /**
+             * SDI POP preserveInvoice
+             */
+            array(
+                'filter'   => 'wp_ajax_preserveInvoice',
+                'callback' => '\\WcElectronInvoice\\InvoiceApi::preserveInvoice',
+                'priority' => 10,
             ),
         ),
         'filter' => array(

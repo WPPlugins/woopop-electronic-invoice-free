@@ -56,7 +56,7 @@ final class Connection
       }
   
       // Maybe show a "configure account" message, except on the wizard tab
-      if ( ! $uidOption && 'wizard' !== $tab ) {
+      if ( ! $uidOption && 'wizard' !== $tab && 'general' !== $tab) {
         add_action( 'wc_el_inv-plugin_header_notice', function () {
           // Not allowed
           self::configurationAccountMessage();

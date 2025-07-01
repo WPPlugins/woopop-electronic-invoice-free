@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -332,21 +331,15 @@ class Filters
                         }
                     }
 
-                    // Pay methods and accounts
+                    // Pay accounts
                     $payAccounts = Api::getPaymentAccounts();
                     // Pay account after selected
                     $payAccountSelectedActive = Api::getPaymentAccountActive();
                     $payAccountsList          = ! $payAccountSelectedActive ? $payAccounts : $payAccountSelectedActive;
-
-                    // Active payment account
-                    // @see https://secure.fattureincloud.it/settings-paymentaccounts
-                    $payAccountActive = array();
-                    if (! empty($payAccounts)) {
-                        $payAccountActive = reset($payAccounts);
-                    }
+                    // Pay methods
                     $payMethods = Api::getPaymentMethods();
 
-                    if (! empty($payAccounts) && count($payAccounts) === 1 || ! empty($payAccountsList)) {
+                    if (is_array($payAccounts) && ! empty($payAccounts) && count($payAccounts) === 1 || ! empty($payAccountsList)) {
                         // Select
                         $output .= sprintf("<label><strong>%s</strong>",
                             __('Set the global payment account:', WP_FATT_CLOUD_TEXTDOMAIN)
@@ -383,13 +376,9 @@ class Filters
                         );
                         $output .= '<ul class="payment_methods">';
 
-                        // Pay methods and accounts
-                        $payAccounts = Api::getPaymentAccounts();
-                        // Pay account after selected
-                        $payAccountSelectedActive = Api::getPaymentAccountActive();
                         $selectedGlobalPayAccount = '';
                         foreach ($payAccounts as $key => $payAccount) {
-                            $selected = $payAccountSelectedActive && ! empty($payAccountsList[$key]) && $payAccount['id'] === $payAccountsList[$key]['id'] ? true : false;
+                            $selected = $payAccountSelectedActive && ! empty($payAccountsList[$key]) && $payAccount['id'] === $payAccountsList[$key]['id'];
                             if ($selected) {
                                 $selectedGlobalPayAccount = $payAccount['name'];
                             }
@@ -417,7 +406,7 @@ class Filters
                                 $output .= "</select>{$desc}";
                             }
 
-                            if (count($payAccounts) > 1) {
+                            if (is_array($payAccounts) && ! empty($payAccounts) && count($payAccounts) > 1) {
                                 // Stored mapping value
                                 $storedValue = (object)get_option("wfc_mapping_payment_methods_{$payMethod['id']}") ?? null;
                                 // Mapping payment method and payment account
@@ -449,6 +438,9 @@ class Filters
                                     __('Associate a payment account to the method', WP_FATT_CLOUD_TEXTDOMAIN),
                                     $payMethod['name']);
                                 $output .= "</select>{$desc}";
+                            } else {
+                                $output .= sprintf('<span style="color: #c00c1c;" class="desc">(*) %s</span>',
+                                    __('Payment account missing', WP_FATT_CLOUD_TEXTDOMAIN));
                             }
 
                             $output .= '</li>';
@@ -481,7 +473,7 @@ class Filters
     public static function importAction($output, $id, $item)
     {
         $key = OptionPage::getK();
-        if(! $key) {
+        if (! $key) {
             return $output;
         }
 
@@ -493,8 +485,10 @@ class Filters
         $docType   = getDocType($orderType);
 
         $choiceType     = isset($item['choice_type']) && '' !== $item['choice_type'] ? $item['choice_type'] : 'invoice';
-        $documentID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $id, true, 'order', $provider) ?: null;
-        $documentPdfUrl = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_pdf_url', null, $id, true, 'order', $provider) ?: null;
+        $documentID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $id, true, 'order',
+            $provider) ?: null;
+        $documentPdfUrl = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_pdf_url', null, $id, true,
+            'order', $provider) ?: null;
 
         if ('credit_note' === $docType) {
             $refundOrder    = wc_get_order($id);
@@ -506,13 +500,20 @@ class Filters
                 null, $parentOrderID, true, 'order', $provider) ?: null;
         }
 
-        $documentReceiptID = \WcElectronInvoice\Functions\getPostMeta("wfc-receipt_document_id", null, $id, true, 'order', $provider);
-        $documentErrors    = \WcElectronInvoice\Functions\getPostMeta("wfc-create_invoice_errors", null, $id, true, 'order', $provider);
-        $orderChoiceType   = \WcElectronInvoice\Functions\getPostMeta("_billing_choice_type", null, $id, true, 'order', $provider) ?: 'invoice';
-        $checkSent         = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
-        $validDoc          = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_valid_document", null, $id, true, 'order', $provider);
-        $sendDoc           = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_send_document", null, $id, true, 'order', $provider);
-        $sendingProforma   = \WcElectronInvoice\Functions\getPostMeta("wfc-sending_proforma", null, $id, true, 'order', $provider) ?: null;
+        $documentReceiptID = \WcElectronInvoice\Functions\getPostMeta("wfc-receipt_document_id", null, $id, true,
+            'order', $provider);
+        $documentErrors    = \WcElectronInvoice\Functions\getPostMeta("wfc-create_invoice_errors", null, $id, true,
+            'order', $provider);
+        $orderChoiceType   = \WcElectronInvoice\Functions\getPostMeta("_billing_choice_type", null, $id, true, 'order',
+            $provider) ?: 'invoice';
+        $checkSent         = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order',
+            $provider);
+        $validDoc          = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_valid_document", null, $id, true,
+            'order', $provider);
+        $sendDoc           = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_send_document", null, $id, true,
+            'order', $provider);
+        $sendingProforma   = \WcElectronInvoice\Functions\getPostMeta("wfc-sending_proforma", null, $id, true, 'order',
+            $provider) ?: null;
 
         $wcClient    = isset($item['customer_id']) ? get_user_by('ID', $item['customer_id']) : null;
         $ficClientID = $wcClient instanceof \WP_User ? (int)get_user_meta($wcClient->ID, 'fic_client_id', true) : null;
@@ -682,7 +683,7 @@ class Filters
     public static function actionsInOrder($order)
     {
         $key = OptionPage::getK();
-        if(! $key) {
+        if (! $key) {
             return;
         }
 
@@ -743,7 +744,7 @@ class Filters
     public static function refundActions($refundID)
     {
         $key = OptionPage::getK();
-        if(! $key) {
+        if (! $key) {
             return;
         }
 

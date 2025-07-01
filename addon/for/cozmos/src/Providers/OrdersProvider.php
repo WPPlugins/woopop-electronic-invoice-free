@@ -66,7 +66,7 @@ class OrdersProvider extends OrdersProviderAbstract {
 	 *
 	 */
 	public function get_label() {
-		return __( 'CozmosLabs PMS', WPPMS_DOMAIN );
+		return __( 'CozmosLabs PMS', WC_EL_INV_TEXTDOMAIN );
 	}
 
 	/**
@@ -299,55 +299,55 @@ class OrdersProvider extends OrdersProviderAbstract {
 		// retrieve fields from POP and adding some payment fields like billing city, zip, etc
 		$wcFields = [
 			'pms_billing_first_name' => [
-				'label'   => esc_attr__( 'First Name', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'First Name', WC_EL_INV_TEXTDOMAIN ),
 				'id'      => 'pms_billing_first_name',
 				'type'    => 'text',
 				'default' => get_user_meta( $customer_id, 'pms_billing_first_name' ) ? get_user_meta( $customer_id, 'pms_billing_first_name' ) : '',
 			],
 			'pms_billing_last_name'  => [
-				'label'   => esc_attr__( 'Last Name', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Last Name', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'text',
 				'id'      => 'pms_billing_last_name',
 				'default' => get_user_meta( $customer_id, 'pms_billing_last_name' ) ? get_user_meta( $customer_id, 'pms_billing_last_name' ) : '',
 			],
 			'pms_billing_email'      => [
-				'label'   => esc_attr__( 'Email', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Email', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'email',
 				'id'      => 'pms_billing_email',
 				'default' => get_user_meta( $customer_id, 'pms_billing_email' ) ? get_user_meta( $customer_id, 'pms_billing_email' ) : '',
 			],
 			'pms_billing_company'    => [
-				'label'   => esc_attr__( 'Billing Company', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Billing Company', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'text',
 				'id'      => 'pms_billing_company',
 				'default' => get_user_meta( $customer_id, 'pms_billing_company' ) ? get_user_meta( $customer_id, 'pms_billing_company' ) : '',
 			],
 			'pms_billing_address'    => [
-				'label'   => esc_attr__( 'Billing Address', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Billing Address', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'text',
 				'id'      => 'pms_billing_address',
 				'default' => pms_get_payment_meta( 'pms_billing_address' ) ? pms_get_payment_meta( 'pms_billing_address' ) : '',
 			],
 			'pms_billing_city'       => [
-				'label'   => esc_attr__( 'Billing City', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Billing City', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'text',
 				'id'      => 'pms_billing_city',
 				'default' => pms_get_payment_meta( 'pms_billing_city' ) ? pms_get_payment_meta( 'pms_billing_city' ) : '',
 			],
 			'pms_billing_zip'        => [
-				'label'   => esc_attr__( 'Billing ZIP Code', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Billing ZIP Code', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'text',
 				'id'      => 'pms_billing_zip',
 				'default' => pms_get_payment_meta( 'pms_billing_zip' ) ? pms_get_payment_meta( 'pms_billing_zip' ) : '',
 			],
 			'pms_billing_state'      => [
-				'label'   => esc_attr__( 'Billing State', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Billing State', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'text',
 				'id'      => 'pms_billing_state',
 				'default' => pms_get_payment_meta( 'pms_billing_state' ) ? pms_get_payment_meta( 'pms_billing_state' ) : '',
 			],
 			'pms_billing_country'    => [
-				'label'   => esc_attr__( 'Billing Country', WPPMS_DOMAIN ),
+				'label'   => esc_attr__( 'Billing Country', WC_EL_INV_TEXTDOMAIN ),
 				'type'    => 'select',
 				'id'      => 'pms_billing_country',
 				'options' => \pms_get_countries(),
@@ -359,7 +359,7 @@ class OrdersProvider extends OrdersProviderAbstract {
 			/** @var $wcFields array * */
 			$wcFields = apply_filters( 'wc_el_inv-billing_fields', $wcFields );
 		} else {
-			$wcFields = include_once \WcElectronInvoice\Plugin::getPluginDirPath( '/inc/cozmoslabs-pms/billingFields.php' );
+  		$wcFields = include_once \WcElectronInvoice\Plugin::getPluginDirPath( '/addon/for/cozmos/inc/billingFields.php' );
 		}
 
 		return $this->mapWcFieldsToPMSFields( $wcFields );

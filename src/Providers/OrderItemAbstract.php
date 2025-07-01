@@ -14,8 +14,6 @@ abstract class OrderItemAbstract {
 
 	abstract function get_id();
 
-	abstract function get_product_id();
-
 	abstract function get_product();
 
 	abstract function get_name();
@@ -28,8 +26,19 @@ abstract class OrderItemAbstract {
 
 	abstract function get_data();
 
-	abstract function get_variation_id();
-
 	abstract function get_tax_class();
+
+
+	/**
+	 * The following methods are for WooCommerce only.
+	 */
+
+	function get_product_id(){
+		return 0;
+	}
+
+	function get_variation_id(){
+		return 0;
+	}
 
 }

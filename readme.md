@@ -3,7 +3,7 @@
 * **Tags:** electronic invoicing, pdf invoice, electronic invoice, xml invoice, european electronic invoicing, fatture, fattura elettronica, fatturazione elettronica
 * **Requires at least:** 4.6
 * **Tested up to:** 6.8.1
-* **Stable tag:** 6.1.9
+* **Stable tag:** 6.2.0
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -12,8 +12,8 @@ POP simplifies electronic e-invoicing: generate XML/PDF tax docs from WooCommerc
 
 ## Description
 POP is the ideal API plugin to manage electronic invoicing directly from your WooCommerce (HPOS-compatible) and WordPress e-commerce.
-With POP, you can automatically generate electronic invoices in XML format, ready to be sent to the tax authorities, your accountant, or integrated with external accounting and automation services.
-Designed to simplify the tax management process for your e-commerce, POP supports sales worldwide, ensuring full compliance with European regulations.
+With POP, you can automatically generate electronic invoices in XML format—ready to dispatch to the tax authorities, your accountant, or any external accounting and automation service.
+POP also offers automatic interchange system dispatch, sending your XML invoices directly to the interchange system of the relative country, without any third-party gateways; qualified electronic signature, applying a certified e-signature to every invoice before transmission; and certified digital preservation, archiving all sent invoices for 10 years in full legal compliance with instant retrieval for audits. Designed to simplify tax management for your online store, POP supports sales worldwide and ensures full compliance with European regulations.
 
 ### What can POP do for you?
 Features available in the free version of POP:
@@ -47,7 +47,7 @@ Features available in the free version of POP:
 * No installation limits or integration restrictions with other CMS and management systems
 
 ### POP API and Integrations
-With the new release, the integrations of POP previously available as add-ons are now directly included in the core of the plugin. Full integrations with the most widely used accounting software are available within the "Pro" plan (to be selected during account configuration). Thanks to these integrations, you can automate the entire electronic invoicing process, greatly simplifying the tax management of your e-commerce.
+All integrations that were previously offered as paid add-ons—including automatic interchange system dispatch, qualified electronic signature and certified digital preservation—are now built directly into the core of the plugin under the Pro plan. Full connectors to the most widely used accounting software are also bundled in Pro. Thanks to these built-in capabilities, you can automate your entire electronic invoicing workflow—from XML generation and signing through direct dispatch to the interchange system and long-term legal archiving—greatly simplifying tax management for your e-commerce.
 
 ### Invoice Options
 With POP, you can customize invoice management by handling:
@@ -73,10 +73,13 @@ Growth Plan – For growing e-commerce
 * Generation of Credit Notes: Easily create and manage credit notes in XML or PDF format.
 * XML saving on a remote FTP server: Automatically archive invoices on an external server for safer management.
 * Bulk download of XML documents (ZIP): Quickly download multiple documents in a single compressed file.
+* Automatic interchange system dispatch: Send your XML invoices directly to the interchange system without relying on third-party gateways.
 
 Pro Plan – For companies with high volumes
-* Management of reverse charge: Automate reverse charge operations in compliance with European regulations.
+* Management of reverse charge: Automate reverse-charge operations in compliance with European regulations.
 * Integrations with accounting software: Automatically send invoices directly from your e-commerce to your accounting software.
+* Qualified electronic signature: Apply a certified e-signature to every invoice before transmission, ensuring authenticity and integrity.
+* Certified digital preservation: Archive all sent invoices for 10 years in full legal compliance, with instant retrieval for audits.
 
 Enterprise Plan – For software houses and large companies
 * Custom solutions and dedicated support for companies with high volumes and specific compliance requirements.
@@ -130,6 +133,18 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.2.0 - 30/06/2025 =
+* Add: added SDI integration via POP for direct sending to SDI
+* Add: filter "pop_use_local_cache"
+* Add: integration SDI via POP
+* Add: style for integration SDI via POP
+* Add: class InvoiceApi
+* Add: scripts ajax call create and notify for SDI via POP
+* Add: user_level localized var for admin.js
+* Add: filter w3tc_can_print_comment, delete comments from XML
+* Add: added configuration update request when requesting license update to align any changed data based on the active level
+* Improve: I show invoice data inside the order and in the woocommerce order list even in the "suspended" status if there is a previously created invoice number
+
 = 6.1.9 - 04/06/2025 =
 * Fix: getMimeType function (application/xml and text/xml)
 * Add: filter "wc_el_inv-invoice-number" to invoiceNumber

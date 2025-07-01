@@ -15,6 +15,10 @@ defined( 'ABSPATH' ) || exit;
  */
 class DateTimeProvider extends \DateTime {
 
+	public function __construct( string $datetime = 'now', ?DateTimeZone $timezone = null ) {
+		parent::__construct( $datetime, $timezone );
+	}
+
 	/**
 	 * UTC Offset, if needed. Only used when a timezone is not set. When
 	 * timezones are used this will equal 0.

@@ -44,14 +44,14 @@ abstract class TaxProviderAbstract {
 	 * Enqueue tax provider
 	 * @return mixed
 	 */
-	public function enqueue(TaxesQuery $taxesQuery){
-		$taxesQuery->register_provider($this);
+	public function enqueue(){
+		TaxesQuery::instance()->register_provider($this);
 	}
 
 	/**
 	 * Get provider key
 	 * @return mixed
 	 */
-	abstract function get_provider_key();
+	abstract function name();
 
 }

@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -30,9 +29,9 @@ if (! defined('ABSPATH')) {
 }
 
 // include filters.php for WooCommerce
-include_once \WcElectronInvoice\Plugin::getPluginDirPath( '/inc/wc/filters.php' );
+include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/filters.php');
 
-$optionPage    = \WcElectronInvoice\Admin\Settings\OptionPage::init();
+$optionPage = \WcElectronInvoice\Admin\Settings\OptionPage::init();
 
 //
 //  array(
@@ -74,7 +73,24 @@ $filters = array(
                 'priority' => 100,
             ),
         ),
-        'filter' => array(),
+        'filter' => array(
+            /**
+             * Support w3tc
+             *
+             * - w3tc_can_print_comment - delete comments from XML
+             */
+            array(
+                'filter'   => 'w3tc_can_print_comment',
+                'callback' => function ($can_print) {
+                    if (defined('IS_POP_XML_RESPONSE') && IS_POP_XML_RESPONSE === true) {
+                        return false;
+                    }
+
+                    return $can_print;
+                },
+                'priority' => 10,
+            ),
+        ),
     ),
 );
 

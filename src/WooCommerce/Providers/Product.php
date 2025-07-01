@@ -20,7 +20,7 @@ class Product extends \WcElectronInvoice\Providers\ProductAbstract {
 	}
 
 	public function get_tax_class() {
-		// TODO andrea: does WooCommerce have some other tax class except for the empty one?
+		// TODO does WooCommerce have some other tax class except for the empty one?
 		return '';
 	}
 

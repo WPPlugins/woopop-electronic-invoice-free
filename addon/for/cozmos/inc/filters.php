@@ -25,6 +25,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
+
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
@@ -88,34 +90,30 @@ $filters = array(
                             }
 
                             $vatNumber = str_replace($country, '', $vatNumber);
-                            $response  = $pms_tax_extra_fields->validate_vat_number($country, $vatNumber);
 
-                            if ($vatNumber) {
-                                $noValidVies = $response['valid'] !== 'true';
-                                if ($noValidVies && ('company' === $customerInvoiceType || 'freelance' === $customerInvoiceType)
-                                ) {
-                                    $type = "{$type}_no_vies";
-                                }
-                            }
+	                        $vies = false;
+	                        if ( $vatNumber && in_array( $customerInvoiceType, [ 'company', 'freelance' ] ) ) {
+		                        $vies = InvoiceFields::viesCheck( $country, $vatNumber );
+	                        }
 
-                            if (isset($response['valid']) && $response['valid'] === 'true') {
-                                if ($prefix) {
-                                    $nature            = WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeNature("{$prefix}{$type}");
-                                    $refNormative      = WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeRefNormative("{$prefix}{$type}");
-                                    $refNormativeValue = esc_html($refNormative);
+	                        if ( $vies ) {
+		                        if ( $prefix ) {
+			                        $nature            = WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeNature( "{$prefix}{$type}" );
+			                        $refNormative      = WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeRefNormative( "{$prefix}{$type}" );
+			                        $refNormativeValue = esc_html( $refNormative );
 
-                                    $nature            = apply_filters('wc_el_inv-before_nature_rc_pms_save', $nature,
-                                        $paymentID, $_POST);
-                                    $refNormativeValue = apply_filters('wc_el_inv-before_ref_norm_rc_pms_save',
-                                        $refNormativeValue, $paymentID, $_POST);
+			                        $nature            = apply_filters( 'wc_el_inv-before_nature_rc_pms_save', $nature,
+				                        $paymentID, $_POST );
+			                        $refNormativeValue = apply_filters( 'wc_el_inv-before_ref_norm_rc_pms_save',
+				                        $refNormativeValue, $paymentID, $_POST );
 
-                                    pms_update_payment_meta($paymentID, 'nature_rc', $nature);
-                                    pms_update_payment_meta($paymentID, 'ref_norm_rc', $refNormativeValue);
-                                }
-                                pms_update_payment_meta($paymentID, 'order_vies_check', true);
-                            } else {
-                                pms_update_payment_meta($paymentID, 'order_vies_check', false);
-                            }
+			                        pms_update_payment_meta( $paymentID, 'nature_rc', $nature );
+			                        pms_update_payment_meta( $paymentID, 'ref_norm_rc', $refNormativeValue );
+		                        }
+		                        pms_update_payment_meta( $paymentID, 'order_vies_check', true );
+	                        } else {
+		                        pms_update_payment_meta( $paymentID, 'order_vies_check', false );
+	                        }
                         }
 
                         $order         = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($paymentID, 'cozmoslabspms');

@@ -18,10 +18,6 @@ class OrderItem extends OrderItemAbstract {
 		return $this->order_item->id;
 	}
 
-	function get_product_id() {
-		return $this->order_item->id;
-	}
-
 	function get_product() {
 		return new Product( $this->order_item );
 	}
@@ -63,10 +59,6 @@ class OrderItem extends OrderItemAbstract {
 			'meta_data' => [],
 			'provider' => 'cozmoslabspms',
 		];
-	}
-
-	function get_variation_id() {
-		return 0;
 	}
 
 	function get_tax_class() {

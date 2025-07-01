@@ -586,7 +586,7 @@ final class Api
      */
     public static function getPaymentMethods()
     {
-        return get_option('wfc_payment_methods');
+        return get_option('wfc_payment_methods') ?: array();
     }
 
     /**
@@ -597,7 +597,7 @@ final class Api
      */
     public static function getPaymentAccounts()
     {
-        return get_option('wfc_payment_accounts');
+        return get_option('wfc_payment_accounts') ?: array();
     }
 
     /**
@@ -607,6 +607,6 @@ final class Api
      */
     public static function getPaymentAccountActive()
     {
-        return get_option('wfc_payment_account_active');
+        return get_option('wfc_payment_account_active') ?: array();
     }
 }

@@ -166,14 +166,33 @@ function popApi($url, array $args = array(), array $params = array(), string $re
         die();
     }
 
+    // Initialize sdi via pop response
+    $responseSdiViaPop = null;
+
     // Render response
     if ($body) {
+
+        // DOING_CRON > Sdi via POP set xml_string to body for saving XML file
+        if ('xml' === $return && defined('DOING_CRON') && DOING_CRON) {
+            $action = \WcElectronInvoice\Functions\filterInput($_POST, 'action') ?? null;
+            $method = \WcElectronInvoice\Functions\filterInput($_POST, 'method') ?? null;
+
+            if ('createAndSendInvoice' === $action && 'cronjob' === $method) {
+                $response          = json_decode($body);
+                $responseSdiViaPop = $response;
+                // XML string for saving
+                $body = $responseSdiViaPop->xml_string;
+                \WcElectronInvoice\Functions\log("SdI via POP > Set xml string before saving file" . "\n");
+            }
+        }
+
         // Save xml file
         if (isset($params['data']['save']) && true === $params['data']['save'] && false === $params['data']['save_bulk']) {
             // Set header for open dialog and save xml file.
             @header("Content-Disposition: attachment;filename={$fileName}.xml");
         }
         if ('xml' === $return) {
+            define( 'IS_POP_XML_RESPONSE', true );
             @header('Content-Type: application/xml; charset=' . get_option('blog_charset'));
             $result = $body;
         } elseif ('string' === $return) {
@@ -234,36 +253,53 @@ function popApi($url, array $args = array(), array $params = array(), string $re
             is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
         ) {
             if ('xml' === $return && false === boolval($params['data']['view'])) {
-                if ($result = popSaveFileSafely($body, $fileName . '.xml', $xml_dir)) {
-                    // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
-                    if ('shop_order_refund' === $type) {
-                        $order->update_meta('pop_credit_note_file_xml', $xml_file_path);
-                    } else {
-                        $order->update_meta('pop_invoice_file_xml', $xml_file_path);
+                $check = isXml($body);
+                if($check->vslid) {
+                    if ($result = popSaveFileSafely($body, $fileName . '.xml', $xml_dir)) {
+                        // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
+                        if ('shop_order_refund' === $type) {
+                            $order->update_meta('pop_credit_note_file_xml', $xml_file_path);
+                        } else {
+                            $order->update_meta('pop_invoice_file_xml', $xml_file_path);
+                        }
+                        $order->save();
                     }
-                    $order->save();
                 }
             } elseif ('xml' === $return && true === boolval($params['data']['view'])) {
-                if ($result = popSaveFileSafely($body, $fileName . '_stylized.xml', $xml_dir)) {
-                    // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
-                    if ('shop_order_refund' === $type) {
-                        $order->update_meta('pop_credit_note_file_xml_stylized', $xml_file_path);
-                    } else {
-                        $order->update_meta('pop_invoice_file_xml_stylized', $xml_file_path);
+                $check = isXml($body);
+                if($check->vslid) {
+                    if ($result = popSaveFileSafely($body, $fileName . '_stylized.xml', $xml_dir)) {
+                        // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
+                        if ('shop_order_refund' === $type) {
+                            $order->update_meta('pop_credit_note_file_xml_stylized', $xml_file_path);
+                        } else {
+                            $order->update_meta('pop_invoice_file_xml_stylized', $xml_file_path);
+                        }
+                        $order->save();
                     }
-                    $order->save();
                 }
             } elseif ('pdf' === $return && 'on' !== $params['data']['pdf']['invoice_html']) {
-                if ($result = popSaveFileSafely($body, $fileName . '.pdf', $pdf_dir)) {
-                    // Store file and save pop_credit_note_file_pdf or pop_invoice_file_pdf meta
-                    if ('shop_order_refund' === $type) {
-                        $order->update_meta('pop_credit_note_file_pdf', $pdf_file_path);
-                    } else {
-                        $order->update_meta('pop_invoice_file_pdf', $pdf_file_path);
+                if (is_string($body) && substr($body, 0, 5) === '%PDF-') {
+                    if ($result = popSaveFileSafely($body, $fileName . '.pdf', $pdf_dir)) {
+                        // Store file and save pop_credit_note_file_pdf or pop_invoice_file_pdf meta
+                        if ('shop_order_refund' === $type) {
+                            $order->update_meta('pop_credit_note_file_pdf', $pdf_file_path);
+                        } else {
+                            $order->update_meta('pop_invoice_file_pdf', $pdf_file_path);
+                        }
+                        $order->save();
                     }
-                    $order->save();
                 }
             }
+        }
+    }
+
+    // DOING_CRON > Sdi via POP response after create xml
+    if ($responseSdiViaPop && 'xml' === $return && defined('DOING_CRON') && DOING_CRON) {
+        $action = \WcElectronInvoice\Functions\filterInput($_POST, 'action') ?? null;
+        $method = \WcElectronInvoice\Functions\filterInput($_POST, 'method') ?? null;
+        if ('createAndSendInvoice' === $action && 'cronjob' === $method) {
+            return json_encode($responseSdiViaPop);
         }
     }
 
@@ -366,16 +402,17 @@ function popDeleteSavedFiles()
  *
  * @return void
  */
-function ensureHtaccessProtection($dir_path) {
+function ensureHtaccessProtection($dir_path)
+{
     $htaccess_path = trailingslashit($dir_path) . '.htaccess';
 
     // Se la directory non esiste, la crea
-    if (!file_exists($dir_path)) {
+    if (! file_exists($dir_path)) {
         wp_mkdir_p($dir_path);
     }
 
     // Se il file .htaccess non esiste, lo crea
-    if (!file_exists($htaccess_path)) {
+    if (! file_exists($htaccess_path)) {
         $htaccess_content = <<<HTA
 <IfModule mod_authz_core.c>
     Require all denied

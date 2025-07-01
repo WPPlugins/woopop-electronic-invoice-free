@@ -5,7 +5,6 @@
  * @since      ${SINCE}
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -374,7 +373,7 @@ function updateProductsList($return = false, $page = null)
     try {
         $productsList = fattureInCloudGetListProducts($lastPage);
         // Add number page processed to counts
-        $counts = count($productsList->data) + (int)$currentLastPageOption;
+        $counts = is_array($productsList->data) ? count($productsList->data) + (int)$currentLastPageOption : 0;
 
         if ($counts > 0) {
             for ($i = $lastPage; $i <= $counts; $i++) {
@@ -385,11 +384,9 @@ function updateProductsList($return = false, $page = null)
                     break;
                 }
 
-                if (count($obj->data) > 0) {
-                    if (! empty($obj->data) && is_array($obj->data)) {
-                        $productsList->data = array_merge($productsList->data, $obj->data);
-                    }
-                    $processedPages = $i;
+                if (is_array($obj->data) && ! empty($obj->data) && count($obj->data) > 0) {
+                    $productsList->data = array_merge($productsList->data, $obj->data);
+                    $processedPages     = $i;
                     sleep(1);
                 } else {
                     $lastPage = $i;
@@ -398,8 +395,8 @@ function updateProductsList($return = false, $page = null)
             }
         }
 
-        $countTotals = count($productsList->data);
-        if (! empty($productsList->data) && $countTotals > 0) {
+        $countTotals = is_array($productsList->data) && ! empty($productsList->data) ? count($productsList->data) : 0;
+        if ($countTotals > 0) {
             foreach ($productsList->data as $product) {
                 if ($product instanceof \FattureInCloud\Model\Product) {
                     $products[$product->getId()]       = $product->getName();
@@ -427,10 +424,11 @@ function updateProductsList($return = false, $page = null)
                             if (! empty($product) && $product instanceof \FattureInCloud\Model\Product) {
                                 // Get WC product
                                 $wcProduct = wc_get_product($wcProdID);
-                                if($wcProduct) {
+                                if ($wcProduct) {
                                     // Set stock status
                                     $inStock  = $product->getInStock() ? 'instock' : 'outofstock';
-                                    $stockQty = apply_filters('wfc_ms-update_product_stock', $product->getStockCurrent(),
+                                    $stockQty = apply_filters('wfc_ms-update_product_stock',
+                                        $product->getStockCurrent(),
                                         $wcProduct->get_id());
                                     $wcProduct->set_stock_quantity($stockQty);
                                     $wcProduct->set_stock_status($inStock);

@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    WcElectronInvoice\Admin\Settings\Fields
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -243,9 +242,15 @@ class TableFields
                     ?>
                     <tr class="<?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
-                            <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
+                        <?php if(isset($value['title_html'])) : ?>
+                        <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo wp_kses_post( $value['title_html'] ); ?> <?php
                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                             echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                        <?php else : ?>
+                        <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
+                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                        <?php endif; ?>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">
                             <input

@@ -46,44 +46,6 @@ echo "wizard" . " = {$localized}\n";
 echo "/* ]]> */</script>\n";
 ?>
 
-<style>
-  #loading-overlay {
-    position:         fixed;
-    top:              0;
-    left:             0;
-    width:            100%;
-    height:           100%;
-    background-color: rgba(0, 0, 0, 0.6);
-    color:            white;
-    display:          flex;
-    justify-content:  center;
-    align-items:      center;
-    font-size:        1.5rem;
-    z-index:          9999;
-  }
-
-  #loading-overlay.hidden {
-    display: none !important;
-  }
-
-  #loading-overlay.loading::before {
-    content:         "";
-    display:         block;
-    width:           70px;
-    height:          70px;
-    position:        fixed;
-    left:            50%;
-    top:             42%;
-    margin:          0;
-    background:      transparent url("<?php echo  esc_url(WC_EL_INV_URL ."assets/images/loader.png"); ?>") no-repeat center;
-    background-size: contain;
-    transform:       translate(-50%, -50%);
-    border-radius:   100%;
-    z-index:         9999;
-    animation:       spin 1s linear infinite;
-  }
-</style>
-
 <?php if ('init' === $wizard && 'wizard' === $tab) : ?>
     <?php if ('prod' === WC_EL_INV_ENV && $requiredFields && $uidOption) : ?>
         <div id="config-end">

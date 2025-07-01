@@ -176,7 +176,7 @@ class Wizard
             'timeout' => 3,
             'body'    => json_encode([
                 'plugin_version' => WC_EL_INV_VERSION,
-                'license_key' => $licenseKey,
+                'license_key'    => $licenseKey,
             ]),
             'headers' => [
                 'Content-Type' => 'application/json',
@@ -187,6 +187,7 @@ class Wizard
         if (is_wp_error($userLevelResponse)) {
             $error_message = $userLevelResponse->get_error_message();
             error_log('/user-level API error: ' . $error_message);
+
             return $cachedLevel;
         }
 
@@ -203,6 +204,13 @@ class Wizard
         // handle wrong or empty data
         if (empty($data['user_level'])) {
             return $cachedLevel;
+        }
+
+        $getSdiPOPIntegrationData = InvoiceApi::getSdiPOPIntegrationData();
+        if ('free' === $data['user_level'] && $getSdiPOPIntegrationData->active_integration) {
+            delete_option("wc_el_inv-active_sdipop_integration");
+            delete_option("wc_el_inv-business_apply_signature");
+            delete_option("wc_el_inv-business_apply_legal_storage");
         }
 
         // update the options
@@ -298,6 +306,13 @@ class Wizard
                         // Update value
                         $setDataList["wc_el_inv-{$key}"] = get_option("wc_el_inv-{$key}", false);
                     }
+
+                    // Activate the integration inside the plugin the first time after the wizard only if it has been activated in the account
+                    if ('active' === get_option('wc_el_inv-active_sdipop_integration')) {
+                        if (get_option('wc_el_inv-addon-sdi-via-pop') === false) {
+                            add_option('wc_el_inv-addon-sdi-via-pop', 1);
+                        }
+                    }
                 }
 
                 if (empty($setDataList)) {
@@ -384,6 +399,13 @@ class Wizard
                             // Store integration provider option
                             update_option("wc_el_inv-{$key}", $configuration);
                             $update = true;
+                        }
+
+                        // Activate the integration inside the plugin the first time after the wizard only if it has been activated in the account
+                        if ('active' === get_option('wc_el_inv-active_sdipop_integration')) {
+                            if (get_option('wc_el_inv-addon-sdi-via-pop') === false) {
+                                add_option('wc_el_inv-addon-sdi-via-pop', 1);
+                            }
                         }
                     }
 

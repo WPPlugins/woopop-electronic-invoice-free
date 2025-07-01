@@ -47,7 +47,7 @@ class ProductsProvider extends ProductsProviderAbstract {
 	/**
 	 * @inheritDoc
 	 */
-	function get_provider_key() {
+	function name() {
 		return 'cozmoslabspms';
 	}
 

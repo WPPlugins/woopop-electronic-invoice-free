@@ -39,32 +39,6 @@ if (! defined('ABSPATH')) {
 final class Plugin
 {
     /**
-     * Load Localisation files.
-     *
-     * Note: the first-loaded translation file overrides any following ones if the same translation is present.
-     *
-     * Locales found in:
-     *      - WP_LANG_DIR/PLUGIN_LANGUAGE_DIR_PATH/TEXT_DOMAIN-LOCALE.mo
-     *      - WP_LANG_DIR/plugins/TEXT_DOMAIN-LOCALE.mo
-     */
-    public static function load_plugin_textdomain()
-    {
-        $locale = determine_locale();
-
-        /**
-         * Filter to adjust the WPPMS_DOMAIN locale to use for translations.
-         */
-        $locale = apply_filters('plugin_locale', $locale, WPPMS_DOMAIN);
-
-        unload_textdomain(WPPMS_DOMAIN, true);
-        load_textdomain(WPPMS_DOMAIN,
-            WP_LANG_DIR . '/woopop-electronic-invoice/addon/for/' . WPPMS_DOMAIN . '-' . $locale . '.mo');
-        // Load plugin text-domain.
-        load_plugin_textdomain(WPPMS_DOMAIN, false,
-            '/' . WC_EL_INV_PLUGIN_DIR . '/addon/for/' . WPPMS_PLUGIN_DIR . '/languages/');
-    }
-
-    /**
      * Capability
      *
      * @since 1.0.0

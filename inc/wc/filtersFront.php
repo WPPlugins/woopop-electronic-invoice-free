@@ -149,7 +149,8 @@ $filtersFront = array(
                                 'route'       => $request->get_route(),
                                 'v'           => time(),
                             ], site_url('/')));
-                            $response = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/pdf', 'front'));
+                            $response = wp_remote_get($url,
+                                \WcElectronInvoice\Functions\getSessionCookieArgs('application/pdf', 'front'));
 
                             if (is_wp_error($response)) {
                                 return new WP_Error('pdf_error', 'PDF recovery error', ['status' => 500]);
@@ -213,6 +214,25 @@ $filtersFront = array(
                 },
                 'priority' => 10,
             ),
+
+            /**
+             * SDI via POP
+             * Cron Jobs on order auto completed
+             */
+            array(
+                'filter'   => array(
+                    'woocommerce_payment_complete',
+                    'woocommerce_payment_complete_order_status_completed',
+                    'woocommerce_payment_complete_order_status_processing',
+                    'woocommerce_order_status_completed',
+                    'woocommerce_order_status_processing',
+                ),
+                'callback' => function ($orderID) {
+                    \WcElectronInvoice\InvoiceApi::autoCompleted($orderID);
+                },
+                'priority' => 10,
+            ),
+
         ),
         'filter' => array(
             /**

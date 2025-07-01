@@ -494,12 +494,14 @@ function setFormattedInvoiceNumber($order, $numerationType, $updateNumber = fals
         ! $order instanceof $wcOrderClass &&
         ! $order instanceof $wcOrderRefundClass
     ) {
+		// not extending provider orders nor a woocommerce order
         return false;
     }
 
     if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
         ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
     ) {
+	    // not extending provider orders, assume this is a woocommerce order
         $order = OrderQuery::instance()->getProviderOrder($order->get_id(), 'woocommerce');
     }
 

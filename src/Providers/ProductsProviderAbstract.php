@@ -24,7 +24,6 @@ abstract class ProductsProviderAbstract {
 
 	/**
 	 * Enqueue the provider
-	 * @param OrderQuery $orderQuery
 	 *
 	 * @return void
 	 */
@@ -34,7 +33,5 @@ abstract class ProductsProviderAbstract {
 	 * Get the provider name
 	 * @return mixed
 	 */
-	abstract function get_provider_key();
-
-	// TODO andrea implementare get_id() e get_meta()
+	abstract function name();
 }

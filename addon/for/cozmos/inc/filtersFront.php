@@ -25,6 +25,8 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
+use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
+
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
@@ -117,18 +119,14 @@ $filters = array(
                             break;
                     }
 
-                    $vatNumber = str_replace($country, '', $vatNumber);
-                    $response  = $pms_tax_extra_fields->validate_vat_number($country, $vatNumber);
+	                $vatNumber = str_replace($country, '', $vatNumber);
 
-                    if ($vatNumber) {
-                        $noValidVies = $response['valid'] !== 'true';
-                        if ($noValidVies && ('company' === $customerInvoiceType || 'freelance' === $customerInvoiceType)
-                        ) {
-                            $type = "{$type}_no_vies";
-                        }
-                    }
+	                $vies = false;
+	                if ( $vatNumber && in_array( $customerInvoiceType, [ 'company', 'freelance' ] ) ) {
+		                $vies = InvoiceFields::viesCheck( $country, $vatNumber );
+	                }
 
-                    if (isset($response['valid']) && $response['valid'] === 'true') {
+					if ($vies) {
                         if ($prefix) {
                             $nature            = WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeNature("{$prefix}{$type}");
                             $refNormative      = WcElectronInvoice\WooCommerce\Fields\TaxFields::getReverseChargeRefNormative("{$prefix}{$type}");
@@ -166,12 +164,6 @@ $filters = array(
         ),
         'filter' => array(
             array(
-                'filter'        => 'woopop_pms_get_subscription',
-                'callback'      => 'woopop_pms_get_subscription',
-                'priority'      => 10,
-                'accepted_args' => 1,
-            ),
-            array(
                 'filter'        => 'pms_get_tax_extra_fields',
                 'callback'      => array($orderProvider, 'tax_extra_fields'),
                 'priority'      => 99,
@@ -181,7 +173,7 @@ $filters = array(
                 'filter'        => 'wc_el_inv-scripts_list',
                 'callback'      => function ($scripts) {
                     $minFile = '';
-                    if (file_exists(\WooPoPCozmosLabsPMS\Plugin::getPluginDirUrl('assets/js/invoiceFields.min.js'))) {
+                    if (file_exists(\WooPoPCozmosLabsPMS\Plugin::getPluginDirPath('assets/js/invoiceFields.min.js'))) {
                         $minFile = 'min.';
                     }
                     $scripts = array_merge($scripts, array(
@@ -212,9 +204,9 @@ $filters = array(
                 'filter'        => 'wc_el_inv-scripts_localize_list',
                 'callback'      => function ($scripts) {
                     $scripts['wc_el_inv_invoice'] = array_merge($scripts['wc_el_inv_invoice'], array(
-                        'pms_invalid_tax_code'   => __('Please enter a valid Tax Code.', WPPMS_DOMAIN),
-                        'pms_invalid_vat_number' => __('Please enter a valid VAT number.', WPPMS_DOMAIN),
-                        'pms_invalid_sdi_pec'    => __('Enter a valid SDI code or PEC address.', WPPMS_DOMAIN),
+                        'pop_invalid_tax_code'   => __('Please enter a valid Tax Code.', WC_EL_INV_TEXTDOMAIN),
+                        'pop_invalid_vat_number' => __('Please enter a valid VAT number.', WC_EL_INV_TEXTDOMAIN),
+                        'pop_invalid_sdi_pec'    => __('Enter a valid SDI code or PEC address.', WC_EL_INV_TEXTDOMAIN),
                     ));
 
                     return $scripts;

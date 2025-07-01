@@ -33,7 +33,7 @@ class TaxesProvider extends TaxProviderAbstract {
 	/**
 	 * @inheritDoc
 	 */
-	function get_provider_key() {
+	function name() {
 		return 'woocommerce';
 	}
 }

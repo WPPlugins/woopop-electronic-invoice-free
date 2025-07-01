@@ -197,7 +197,9 @@ $filters = array(
                 'accepted_args' => 2,
             ),
 
-            // delete meta xml/pdf url and file on order update
+            /**
+             * Delete meta xml/pdf url and file on order update
+             */
             array(
                 'filter'        => 'woocommerce_update_order',
                 'callback'      => function ($orderID) {
@@ -212,51 +214,47 @@ $filters = array(
                     // Get order obj
                     $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, 'woocommerce');
 
-                    $xml_invoice_file              = $order->get_meta('pop_invoice_file_xml');
-                    $xml_credit_note_file          = $order->get_meta('pop_credit_note_file_xml');
-                    $xml_invoice_file_stylized     = $order->get_meta('pop_invoice_file_xml_stylized');
-                    $xml_credit_note_file_stylized = $order->get_meta('pop_credit_note_file_xml_stylized');
-                    $pdf_invoice_file              = $order->get_meta('pop_invoice_file_pdf');
-                    $pdf_credit_note_file          = $order->get_meta('pop_credit_note_file_pdf');
+	                $meta_keys = [
+		                'pop_invoice_file_xml',
+		                'pop_credit_note_file_xml',
+		                'pop_invoice_file_xml_stylized',
+		                'pop_credit_note_file_xml_stylized',
+		                'pop_invoice_file_pdf',
+		                'pop_credit_note_file_pdf',
+	                ];
 
-                    if ($xml_invoice_file || $xml_credit_note_file) {
-                        if (file_exists(ABSPATH . $xml_invoice_file) && is_file(ABSPATH . $xml_invoice_file)) {
-                            unlink(ABSPATH . $xml_invoice_file); // delete file
-                            $order->delete_meta('pop_invoice_file_xml'); // delete meta
-                        }
-                        if (file_exists(ABSPATH . $xml_credit_note_file) && is_file(ABSPATH . $xml_credit_note_file)) {
-                            unlink(ABSPATH . $xml_credit_note_file); // delete file
-                            $order->delete_meta('pop_credit_note_file_xml'); // delete meta
-                        }
-                        $order->save();
-                    }
+	                $deleted = false;
 
-                    if ($xml_invoice_file_stylized || $xml_credit_note_file_stylized) {
-                        if (file_exists(ABSPATH . $xml_invoice_file_stylized) && is_file(ABSPATH . $xml_invoice_file_stylized)) {
-                            unlink(ABSPATH . $xml_invoice_file_stylized); // delete file
-                            $order->delete_meta('pop_invoice_file_xml_stylized'); // delete meta
-                        }
-                        if (file_exists(ABSPATH . $xml_credit_note_file_stylized) && is_file(ABSPATH . $xml_credit_note_file_stylized)) {
-                            unlink(ABSPATH . $xml_credit_note_file_stylized); // delete file
-                            $order->delete_meta('pop_credit_note_file_xml_stylized'); // delete meta
-                        }
-                        $order->save();
-                    }
+	                foreach ( $meta_keys as $meta_key ) {
+		                $file_path = $order->get_meta( $meta_key );
 
-                    if ($pdf_invoice_file || $pdf_credit_note_file) {
-                        if ($pdf_invoice_file && file_exists(ABSPATH . $pdf_invoice_file) && is_file(ABSPATH . $pdf_invoice_file)) {
-                            unlink(ABSPATH . $pdf_invoice_file); // delete file
-                            $order->delete_meta('pop_invoice_file_pdf'); // delete meta
-                        }
-                        if ($pdf_credit_note_file && file_exists(ABSPATH . $pdf_credit_note_file) && is_file(ABSPATH . $pdf_credit_note_file)) {
-                            unlink(ABSPATH . $pdf_credit_note_file); // delete file
-                            $order->delete_meta('pop_credit_note_file_pdf'); // delete meta
-                        }
-                        $order->save();
-                    }
+		                if ( $file_path && file_exists( ABSPATH . $file_path ) && is_file( ABSPATH . $file_path ) ) {
+			                if ( unlink( ABSPATH . $file_path ) ) { // Delete file
+				                $order->delete_meta( $meta_key ); // Delete meta
+				                $deleted = true;
+			                }
+		                }
+	                }
+
+	                if ( $deleted ) {
+		                $order->save();
+	                }
                 },
                 'priority'      => 10,
                 'accepted_args' => 1,
+            ),
+
+            /**
+             * SDI via POP
+             * Cron Jobs on order status change
+             */
+            array(
+                'filter'        => 'woocommerce_order_status_changed',
+                'callback'      => function($orderID, $from, $to) {
+                    \WcElectronInvoice\InvoiceApi::changeStatus($orderID, $from, $to);
+                },
+                'priority'      => 10,
+                'accepted_args' => 3,
             ),
         ),
         'filter' => array(

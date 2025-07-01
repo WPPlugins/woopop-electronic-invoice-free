@@ -779,11 +779,12 @@ final class CreateXml
      */
     private function productDescription($item, $type = null)
     {
-        // Return item name
-        if (! isset($item['product_id']) || 0 === (int)$item['product_id']) {
-            return $item['name'];
-        }
+		// non-WooCommerce logic.
+	    if ( empty( $item['product_id'] ) ) {
+		    return \WcElectronInvoice\Functions\stripTags( $item['name'], true );
+	    }
 
+		// WooCommerce logic.
         $post = get_post(intval($item['product_id']));
 
         $productViewDesc = OptionPage::init()->getOptions('invoice_description_type');
@@ -916,7 +917,7 @@ final class CreateXml
         // Default product exist
         $productExist = true;
 
-        if (! isset($item['product_id']) && ! isset($item['variation_id']) ||
+	    if (! isset($item['product_id']) && ! isset($item['variation_id']) ||
             0 === (int)$item['product_id'] && 0 === (int)$item['variation_id']
         ) {
             $productExist = false;
@@ -924,18 +925,22 @@ final class CreateXml
             $taxRates = $taxProvider->get_base_tax_rates();
         }
 
-        $taxEnabled = $taxProvider->is_tax_enabled();
+	    $taxEnabled = $taxProvider->is_tax_enabled();
         if ('yes' !== $taxEnabled || 0.00 === floatval($item['total_tax'])) {
             return $this->numberFormat(0.00, 0);
         }
 
-        $id      = isset($item['variation_id']) && 0 !== intval($item['variation_id']) ? intval($item['variation_id']) : intval($item['product_id']);
-        $product = ProductsQuery::instance()->getProduct($id, $provider);
+	    $id = isset( $item['variation_id'] ) && 0 !== intval( $item['variation_id'] ) ? intval( $item['variation_id'] ) : intval( $item['product_id'] );
+
+	    $product = null;
+	    if ( $id ) {
+		    $product = ProductsQuery::instance()->getProduct( $id, $provider );
+	    }
 
         if (is_subclass_of($product, 'WcElectronInvoice\Providers\ProductAbstract') || is_subclass_of($product,
                 'WC_Abstract_Legacy_Product')) {
 
-            $productExist = true;
+	        $productExist = true;
             // Get rates by order tax class
             $orderTaxRates = isset($item['tax_class']) ? $taxProvider->get_rates($item['tax_class']) : null;
             // Get rates by product tax class
@@ -1240,6 +1245,8 @@ final class CreateXml
     /**
      * createXMLOnOrderCompleted
      *
+     * TODO. make this method provider-based, or move it into Woo filters. It's woo only atm.
+     * 
      * @param $orderID
      * @param $from
      * @param $to
@@ -1260,8 +1267,6 @@ final class CreateXml
             return;
         }
 
-        // Support provider
-        // @todo far diventare provider based
         $provider = 'woocommerce';
 
         $order = OrderQuery::instance()->getProviderOrder($orderID, $provider);
@@ -1995,7 +2000,6 @@ final class CreateXml
             );
         }
 
-        // API Request to api
         return $this->createFromCloud($ordersData);
     }
 
@@ -2302,9 +2306,12 @@ final class CreateXml
             foreach ($obj->items as $item) {
                 $id           = isset($item['variation_id']) && '0' !== $item['variation_id'] ? $item['variation_id'] : $item['product_id'];
                 $itemTotalTax = $item['total_tax'];
-                if ($vies && 'woocommerce' !== $obj->provider) {
+				/*
+                if ($vies && 'cozmoslabspms' === $obj->provider) {
+					// todo: why? this doesn't make any sense.
                     $itemTotalTax = 0;
                 }
+				*/
 
                 $gift = getPostMeta('_active_gift_product', null, $id, true, 'product', $obj->provider);
 
@@ -2731,6 +2738,7 @@ final class CreateXml
                     }
                 }
             }
+			
             // ********************************************************************************************** //
             // Refund order
             // ********************************************************************************************** //
@@ -3039,7 +3047,7 @@ final class CreateXml
                             $itemRate = $this->numberFormat($shippingRate, 2);
                         }
                     }
-
+					
                     // #2.2.1
                     $params['data']['order_items'][] = array(
                         'item_code'        => array(
@@ -3156,8 +3164,8 @@ final class CreateXml
         $params['data']['overrides'] = [
             'bollo_force_apply' => apply_filters('wc_el_inv-stamp_duty_force_apply', false),
         ];
-
-        if ('xml' === $returnFile) {
+		
+	    if ('xml' === $returnFile) {
             /**
              * Request for XML
              */
@@ -3184,6 +3192,23 @@ final class CreateXml
 
             // Is valid XML ?
             $isXml = isXml($result);
+
+            // No valid XML?
+            // Check SDI POP integration response (SDI via POP api return JSON not XML)
+            if (! $isXml->valid &&
+                // Ajax or Cron
+                (defined('DOING_AJAX') && DOING_AJAX || defined('DOING_CRON') && DOING_CRON)
+            ) {
+                $sdiPopRes = json_decode($result);
+                if (is_object($sdiPopRes)) {
+                    if (! $sdiPopRes->success) {
+                        return json_encode($sdiPopRes);
+                    }
+                    if (property_exists($sdiPopRes, 'data') && ! empty($sdiPopRes->data)) {
+                        return $result;
+                    }
+                }
+            }
 
             if (isset($params['data']['save_bulk']) && true === $params['data']['save_bulk']) {
                 // Not valid ?

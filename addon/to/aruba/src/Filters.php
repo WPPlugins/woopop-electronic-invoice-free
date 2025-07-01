@@ -196,7 +196,7 @@ class Filters
         $documentFileName = \WcElectronInvoice\Functions\getPostMeta("waf-upload_file_name", null, $id, true, 'order', $provider);
         $checkSent        = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
         $notifications    = \WcElectronInvoice\Functions\getPostMeta("waf-notifications", null, $id, true, 'order', $provider) ?: array();
-        $sendingProforma  = \WcElectronInvoice\Functions\getPostMeta("waf-sending_proforma", null, $id, true, 'order', $provider) ?: null;
+        $sendingProforma  = \WcElectronInvoice\Functions\getPostMeta("waf-sending_proforma", null, $id, true, 'order', $provider);
 
         if ('receipt' === $choiceType) {
             return $output;
