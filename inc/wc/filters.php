@@ -160,6 +160,27 @@ $wcFilters = array(
                 'priority'      => 10,
                 'accepted_args' => 3,
             ),
+
+            /**
+             * Webhook Cron Jobs Import
+             */
+            array(
+                'filter'        => array(
+                    'PoPToWebhookJobsScheduledImport',
+                ),
+                'callback'      => function ($orderID, $provider) {
+                    $_POST = [
+                        'id'       => $orderID,
+                        'provider' => $provider,
+                        'action'   => 'sendWebhook',
+                        'method'   => 'cronjob',
+                    ];
+                    \WcElectronInvoice\Functions\sendWebhook();
+                },
+                'priority'      => 10,
+                'accepted_args' => 2,
+            ),
+
         ),
         'filter' => array(
 

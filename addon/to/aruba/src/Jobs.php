@@ -99,25 +99,19 @@ class Jobs
     public static function jobTiming($type = null)
     {
         // Upload
-        $devTime  = strtotime('now', time()) +
-                    MINUTE_IN_SECONDS + (int)wp_unique_id();
-        $prodTime = strtotime('now',
-                time()) + HOUR_IN_SECONDS * self::$scheduledEventsTimeUploadOption + (int)wp_unique_id();
+        $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
+        $prodTime = time() + HOUR_IN_SECONDS * self::$scheduledEventsTimeUploadOption + mt_rand(1, 10);
 
         // Notifications
         if ('notify' === $type) {
-            $devTime  = strtotime('now', time()) +
-                        MINUTE_IN_SECONDS * 5 + (int)wp_unique_id();
-            $prodTime = strtotime('now', time()) +
-                        (HOUR_IN_SECONDS * self::$scheduledEventsTimeNotificationsOption) + (int)wp_unique_id();
+            $devTime  = time() + MINUTE_IN_SECONDS * 5 + mt_rand(1, 10);
+            $prodTime = time() + (HOUR_IN_SECONDS * self::$scheduledEventsTimeNotificationsOption) + mt_rand(1, 10);
         }
 
         // Email
         if ('email' === $type) {
-            $devTime  = strtotime('now', time()) +
-                        MINUTE_IN_SECONDS + (int)wp_unique_id();
-            $prodTime = strtotime('now', time()) +
-                        MINUTE_IN_SECONDS * 15 + (int)wp_unique_id();
+            $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
+            $prodTime = time() + MINUTE_IN_SECONDS * 15 + mt_rand(1, 10);
         }
 
         $prodTime = apply_filters('waf-job_timing', $prodTime, $type);

@@ -153,6 +153,7 @@ function smtpSave()
         $validCredentials = $mail->SmtpConnect();
     } catch (\Exception $e) {
         // just avoid the fatal.
+        log(print_r([$e->getMessage(), $e->getTraceAsString(), $e->getCode()], true));
     }
 
     update_option('wsdipec_smtp_connected', $validCredentials);

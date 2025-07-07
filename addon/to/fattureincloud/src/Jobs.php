@@ -90,8 +90,8 @@ class Jobs
      */
     public static function jobTiming()
     {
-        $devTime  = strtotime('now', time()) + MINUTE_IN_SECONDS + (int)wp_unique_id();
-        $prodTime = strtotime('now', time()) + HOUR_IN_SECONDS * self::$scheduledEventsTimeOption + (int)wp_unique_id();
+        $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
+        $prodTime = time() + HOUR_IN_SECONDS * (int)self::$scheduledEventsTimeOption + mt_rand(1, 10);
 
         $prodTime = apply_filters('wfc-job_timing', $prodTime);
 

@@ -42,6 +42,7 @@ use WcElectronInvoice\Utils\TimeZone;
 use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
 use function WcElectronInvoice\Functions\paymentMethodCode;
+use function WcElectronInvoice\Functions\webHookActions;
 
 /**
  * Class XmlOrderListTable
@@ -316,11 +317,14 @@ class XmlOrderListTable extends \WP_List_Table
             esc_html__('View PDF', WC_EL_INV_TEXTDOMAIN)
         );
 
-        $output .= '<hr>';
-
         if (! Integrations::haveIntegrationActive()) {
-            // Invoice API action
+            // Invoice API actions
             $output = InvoiceApi::actions($output, $id, $item);
+        }
+
+        if ('yes' === get_option('wc_el_inv-enable_pop_webhook')) {
+            // Webhook actions
+            $output = webHookActions($output, $id, $item);
         }
 
         /**

@@ -568,6 +568,12 @@ final class OptionPage extends OptionFields
             'wc_el_inv-automatic_sending_status',
             'wc_el_inv-enable_automatic_sending',
             'wc_el_inv-automatic_sending_time',
+            // Webhook
+            'wc_el_inv-enable_pop_webhook',
+            'wc_el_inv-pop_webhook_id',
+            'wc_el_inv-automatic_sending_webhook_status',
+            'wc_el_inv-enable_automatic_sending_webhook',
+            'wc_el_inv-automatic_sending_webhook_time',
         );
         $wcOptions         = array();
         foreach ($optionsKeyDefault as $key) {
@@ -1179,6 +1185,12 @@ final class OptionPage extends OptionFields
                 'wc_el_inv-automatic_sending_status',
                 'wc_el_inv-enable_automatic_sending',
                 'wc_el_inv-automatic_sending_time',
+                // Webhook
+                'wc_el_inv-enable_pop_webhook',
+                'wc_el_inv-pop_webhook_id',
+                'wc_el_inv-automatic_sending_webhook_status',
+                'wc_el_inv-enable_automatic_sending_webhook',
+                'wc_el_inv-automatic_sending_webhook_time',
             );
 
             /**
@@ -1194,7 +1206,9 @@ final class OptionPage extends OptionFields
                     $value = filterInput($sanitizedValue, $key, FILTER_UNSAFE_RAW);
                     if ('wc_el_inv-global_active_reverse_charge' === $key && 1 === (int)$value ||
                         'wc_el_inv-invoice_vies_check' === $key && 1 === (int)$value ||
-                        'wc_el_inv-enable_automatic_sending' === $key && 1 === (int)$value
+                        'wc_el_inv-enable_automatic_sending' === $key && 1 === (int)$value ||
+                        'wc_el_inv-enable_pop_webhook' === $key && 1 === (int)$value ||
+                        'wc_el_inv-enable_automatic_sending_webhook' === $key && 1 === (int)$value
                     ) {
                         update_option($key, 'yes');
                     } else {

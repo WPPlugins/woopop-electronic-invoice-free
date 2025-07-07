@@ -1504,6 +1504,10 @@ switch ($section) {
                     );
                 }
 
+                echo sprintf('<li><a href="#webhook">%s</a></li>',
+                    esc_html__('Webhook', WC_EL_INV_TEXTDOMAIN)
+                );
+
                 echo sprintf('<li><a href="#import-export">%s</a></li>',
                     esc_html__('Import/Export', WC_EL_INV_TEXTDOMAIN)
                 );
@@ -1815,6 +1819,118 @@ switch ($section) {
             'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
             'field_section'  => 'setting_section_advanced',
             'field_args'     => array('class' => 'automatic_sending'),
+        );
+        // Webhook
+        $this->fieldsArgs[] = array(
+            'field_id'       => 'pop_webhook_options_fields',
+            'field_title'    => '',
+            'field_callback' => function () {
+                $shopCountry  = get_option('wc_el_inv-general_store_country', null);
+                if ('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState() && 'IT' === $shopCountry) {
+                    $level                    = \WcElectronInvoice\Wizard::popGetUserLevel();
+                    echo '<div class="POPWebhook_output_fields">';
+                    $popWebhook = apply_filters('wc_el_inv-pop_webhook_inputs_args', array(
+                        array(
+                            'title' => esc_html__('Webhook', WC_EL_INV_TEXTDOMAIN),
+                            'type'  => 'title',
+                            'desc'  => '',
+                            'id'    => 'pop_webhook',
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-enable_pop_webhook',
+                            'type'              => 'checkbox',
+                            'title'             => esc_html__('Active:', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => esc_html__('Enable webhook', WC_EL_INV_TEXTDOMAIN),
+                            'class'             => 'enable-pop-webhook',
+                            'desc_tip'          => false,
+                            'default'           => '',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-pop_webhook_id',
+                            'type'              => 'text',
+                            'title'             => esc_html__('Webhook id', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => '<small>' . esc_html__('Copy the webhook id from your account > integrations > webhook and enter the id you want to activate here.',
+                                    WC_EL_INV_TEXTDOMAIN) . '</small>',
+                            'class'             => 'pop-webhook-id',
+                            'desc_tip'          => false,
+                            'default'           => '',
+                            'placeholder'       => 'popWh_9fuitylf',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-enable_automatic_sending_webhook',
+                            'type'              => 'checkbox',
+                            'title'             => esc_html__('Automatic sending:', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => esc_html__('Enable automatic sending', WC_EL_INV_TEXTDOMAIN),
+                            'class'             => 'enable-automatic-sending',
+                            'desc_tip'          => false,
+                            'default'           => '',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-automatic_sending_webhook_status',
+                            'type'              => 'select',
+                            'title'             => esc_html__('Auto-send status:', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => '<small>' . esc_html__('Select the order status (e.g. completed, processing, etc.) that should trigger automatic sending of the xml invoice or JSON data. When an order reaches the selected status, a cron job will be scheduled to automatically send to the webhook.',
+                                    WC_EL_INV_TEXTDOMAIN) . '</small>',
+                            'options'           => apply_filters('wc_el_inv-sdi_pop_cron_job_statuses', [
+                                'completed'  => __('Completed', WC_EL_INV_TEXTDOMAIN),
+                                'processing' => __('Processing', WC_EL_INV_TEXTDOMAIN),
+                            ]),
+                            'class'             => 'wc-enhanced-select automatic-sending-status-select',
+                            'desc_tip'          => false,
+                            'default'           => '',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'id'                => 'wc_el_inv-automatic_sending_webhook_time',
+                            'type'              => 'number',
+                            'title'             => esc_html__('Delay before sending (in hours)', WC_EL_INV_TEXTDOMAIN),
+                            'desc'              => '<small>' . esc_html__('Specifies how many hours should elapse after the selected order status is set before automatically sending data to the webhook. The value defines the delay time, in hours, before the cron job is triggered to send.',
+                                    WC_EL_INV_TEXTDOMAIN) . '</small>',
+                            'class'             => 'automatic-sending-time',
+                            'desc_tip'          => false,
+                            'default'           => '1',
+                            'custom_attributes' => array(
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'disabled' => 'disabled',
+                                \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ?
+                                    false : 'readonly' => 'readonly',
+                            ),
+                        ),
+                        array(
+                            'type' => 'sectionend',
+                            'id'   => 'pop_webhook',
+                        ),
+                    ));
+                    \WcElectronInvoice\Admin\Settings\TableFields::output((array)$popWebhook);
+                    echo '</div>';
+                }
+            },
+            'field_page'     => $this->sectionArgs['wc_el_inv_settings']['section_page'],
+            'field_section'  => 'setting_section_advanced',
+            'field_args'     => array('class' => 'pop_webhook'),
         );
         break;
     // Addon

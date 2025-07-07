@@ -64,15 +64,15 @@ class InvoiceApi
     {
         $scheduledOptions = self::scheduledOptions();
 
-        $devTime  = strtotime('now', time()) + MINUTE_IN_SECONDS * 5 + (int)wp_unique_id();
-        $prodTime = strtotime('now', time()) + HOUR_IN_SECONDS * $scheduledOptions->time + (int)wp_unique_id();
+        $devTime  = time() + MINUTE_IN_SECONDS * 5 + mt_rand(1, 10);
+        $prodTime = time() + HOUR_IN_SECONDS * (int)$scheduledOptions->time + mt_rand(1, 10);
         $prodTime = apply_filters('wc_el_inv-job_timing', $prodTime);
 
         if ('notify' === $type) {
             // Notifications default 2 hour
             $notifyTiming = apply_filters("wc_el_inv-job_notify_timing_default", 2);
-            $devTime      = strtotime('now', time()) + MINUTE_IN_SECONDS * 5 + (int)wp_unique_id();
-            $prodTime     = strtotime('now', time()) + (HOUR_IN_SECONDS * $notifyTiming) + (int)wp_unique_id();
+            $devTime      = time() + MINUTE_IN_SECONDS * 5 + mt_rand(1, 10);
+            $prodTime     = time() + (HOUR_IN_SECONDS * $notifyTiming) + mt_rand(1, 10);
 
             $prodTime = apply_filters('wc_el_inv-job_notify_timing', $prodTime);
         }
@@ -302,7 +302,10 @@ class InvoiceApi
     public static function actions($output, $id, $item, $provider = 'woocommerce'): string
     {
         $getSdiPOPIntegrationData = self::getSdiPOPIntegrationData();
-        $level                    = \WcElectronInvoice\Wizard::popGetUserLevel();
+        if (! $getSdiPOPIntegrationData->active_plugin_integration) {
+            return $output;
+        }
+        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
 
         if ($item && ! $provider) {
             $provider = isset($item['order_provider']) ? $item['order_provider'] : null;
@@ -322,12 +325,12 @@ class InvoiceApi
         $preserve      = __('Preserve', WC_EL_INV_TEXTDOMAIN);
 
         $output .= '<div class="sdi_pop_actions">';
+        $output .= sprintf('<hr><h4>%s:</h4>', __('SdI native actions', WC_EL_INV_TEXTDOMAIN));
         if ($uuid) {
             // Created
             $output .= "<a disabled='disabled' data-provider='{$provider}' data-id='{$id}' data-uuid='{$uuid}' class='disabled created button button-secondary' id='api_created_{$id}'>{$sent}</a>";
             // Notifications
-            if ((! $getSdiPOPIntegrationData->active_plugin_integration ||
-                 ! $getSdiPOPIntegrationData->active_integration) ||
+            if (! $getSdiPOPIntegrationData->active_integration ||
                 ! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')
             ) {
                 $output .= "<a disabled='disabled' data-provider='{$provider}' data-id='{$id}' data-uuid='{$uuid}' class='disabled notifications button button-primary' id='api_notifications_{$id}'>{$notifications}</a>";
@@ -340,8 +343,7 @@ class InvoiceApi
                     $typeClass = preg_match("/<[^<]+>/",
                         $notification['type']) === 1 ? 'PRESERVE' : $notification['type'];
                     if ('PRESERVE' === $typeClass && 400 === (int)$notification['code']) {
-                        if ((! $getSdiPOPIntegrationData->active_plugin_integration ||
-                             ! $getSdiPOPIntegrationData->active_integration) ||
+                        if (! $getSdiPOPIntegrationData->active_integration ||
                             ! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')
                         ) {
                             $output .= "<a disabled='disabled' data-provider='{$provider}' data-id='{$id}' data-uuid='{$uuid}' class='disabled preserve button button-primary' id='api_preserve_{$id}'>{$preserve}</a>";
@@ -354,8 +356,7 @@ class InvoiceApi
             }
         } else {
             // Create
-            if ((! $getSdiPOPIntegrationData->active_plugin_integration ||
-                 ! $getSdiPOPIntegrationData->active_integration) ||
+            if (! $getSdiPOPIntegrationData->active_integration ||
                 ! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')
             ) {
                 $output .= "<a disabled='disabled' data-provider='{$provider}' data-id='{$id}' data-uuid='{$uuid}' class='disabled create button button-primary' id='api_create_{$id}'>{$send}</a>";

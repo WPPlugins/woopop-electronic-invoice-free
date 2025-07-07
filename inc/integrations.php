@@ -95,12 +95,13 @@ if (! defined('ABSPATH')) {
                             <div title="<?php echo ! $statusCozMosPms || $pmproActive ?
                                 esc_html__('not available', WC_EL_INV_TEXTDOMAIN) :
                                 esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusCozMosPms || $pmproActive ? 'disabled' : '';
                                  echo $czmActive && class_exists('WooPoPCozmosLabsPMS\Plugin') ? 'plugin-active' : ''; ?>"
                                  data-option-name="wc_el_inv-addon-cozmos"
                                  data-option-value="<?php echo $czmActive ? 0 : 1 ?>">
+                                <span class="integration_button"
+                                      data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                      data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-cozmos"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/entrypoint-logo/pop-paid-member-subscriptions.jpg"; ?>">
                                 <h5><?php echo _x('Paid Member Subscriptions', 'integration_info',
@@ -120,12 +121,13 @@ if (! defined('ABSPATH')) {
                             <div title="<?php echo ! $statusPMPro || $czmActive ?
                                 esc_html__('not available', WC_EL_INV_TEXTDOMAIN) :
                                 esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusPMPro || $czmActive ? 'disabled' : '';
                                  echo $pmproActive && class_exists('POPxPMPro\Plugin') ? 'plugin-active' : ''; ?>"
                                  data-option-name="wc_el_inv-addon-pmpro"
                                  data-option-value="<?php echo $pmproActive ? 0 : 1 ?>">
+                                <span class="integration_button"
+                                      data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                      data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-pmpro"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/entrypoint-logo/pop-paid-memberships-pro.jpg"; ?>">
                                 <h5><?php echo _x('Paid Memberships Pro', 'integration_info',
@@ -151,11 +153,12 @@ if (! defined('ABSPATH')) {
                     <div class="col-3">
                         <div title="<?php echo ! $statusSdiViaPop->active_integration ? esc_html__('not available',
                             WC_EL_INV_TEXTDOMAIN) : esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                             data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                             data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                              class="tooltip-trigger card save-option-button <?php echo ! $statusSdiViaPop->active_integration || ($ficActive || $sdiPecActive || $arubaActive) ? 'disabled' : ''; ?> <?php if ($statusSdiViaPop->active_integration && $sdiPOPActive): ?>plugin-active<?php endif; ?>"
                              data-option-name="wc_el_inv-addon-sdi-via-pop"
                              data-option-value="<?php echo $statusSdiViaPop->active_integration && $sdiPOPActive ? 0 : 1 ?>">
+                            <span class="integration_button"
+                                  data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                  data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                             <img alt="sdi-via-pop"
                                  src="<?php echo WC_EL_INV_API_DOMAIN . "/endpoint-logo/integrazione-sdi-via-pop.jpg"; ?>">
                             <h5><?php echo _x('SdI (ufficiale)', 'integration_info', WC_EL_INV_TEXTDOMAIN); ?></h5>
@@ -183,11 +186,12 @@ if (! defined('ABSPATH')) {
                         <div class="col-3">
                             <div title="<?php echo ! $statusAruba && 'prod' === WC_EL_INV_ENV || $ficActive || $sdiPecActive || $sdiPOPActive ? esc_html__('not available',
                                 WC_EL_INV_TEXTDOMAIN) : esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusAruba && 'prod' === WC_EL_INV_ENV || $ficActive || $sdiPecActive || $sdiPOPActive ? 'disabled' : ''; ?> <?php if ($arubaActive && class_exists('WooPoPToFattureAruba\Plugin')): ?>plugin-active<?php endif; ?>"
                                  data-option-name="wc_el_inv-addon-aruba"
                                  data-option-value="<?php echo $arubaActive ? 0 : 1 ?>">
+                                <span class="integration_button"
+                                      data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                      data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-aruba"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/endpoint-logo/pop-aruba-business.jpg"; ?>">
                                 <h5><?php echo _x('Aruba Business', 'integration_info', WC_EL_INV_TEXTDOMAIN); ?></h5>
@@ -206,11 +210,12 @@ if (! defined('ABSPATH')) {
                         <div class="col-3">
                             <div title="<?php echo ! $statusFic && 'prod' === WC_EL_INV_ENV || $sdiPecActive || $arubaActive || $sdiPOPActive ? esc_html__('not available',
                                 WC_EL_INV_TEXTDOMAIN) : esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusFic && 'prod' === WC_EL_INV_ENV || $sdiPecActive || $arubaActive || $sdiPOPActive ? 'disabled' : ''; ?> <?php if ($ficActive && class_exists('WooPoPToFattureInCloud\Plugin')): ?>plugin-active<?php endif; ?>"
                                  data-option-name="wc_el_inv-addon-fattureincloud"
                                  data-option-value="<?php echo $ficActive ? 0 : 1 ?>">
+                            <span class="integration_button"
+                                  data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                  data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-fatture-in-cloud"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/endpoint-logo/pop-fatture-in-cloud.jpg"; ?>">
                                 <h5><?php echo _x('Fatture in Cloud', 'integration_info', WC_EL_INV_TEXTDOMAIN); ?></h5>
@@ -231,11 +236,12 @@ if (! defined('ABSPATH')) {
                         <div class="col-3">
                             <div title="<?php echo ! $statusFicRc && 'prod' === WC_EL_INV_ENV || ! $ficActive || $sdiPecActive || $arubaActive ? esc_html__('not available',
                                 WC_EL_INV_TEXTDOMAIN) : esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusFicRc && 'prod' === WC_EL_INV_ENV || ! $ficActive || $sdiPecActive || $arubaActive ? 'disabled' : ''; ?> <?php if ($ficActive && $ficReceiptActive && class_exists('WooPoPToFattureInCloud\Plugin') && defined('WP_FATT_CLOUD_RECEIPTS_NAME')): ?>plugin-active<?php endif; ?>"
                                  data-option-name="wc_el_inv-addon-fattureincloud-receipts"
                                  data-option-value="<?php echo $ficReceiptActive ? 0 : 1 ?>">
+                                <span class="integration_button"
+                                      data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                      data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-fatture-in-cloud-corrispettivi"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/endpoint-logo/integrazione-fic-corrispettivi.jpg"; ?>">
                                 <h5><?php echo _x('Fatture in Cloud (corrispettivi)', 'integration_info',
@@ -256,11 +262,12 @@ if (! defined('ABSPATH')) {
                         <div class="col-3">
                             <div title="<?php echo ! $statusFicMs && 'prod' === WC_EL_INV_ENV || ! $ficActive || $sdiPecActive || $arubaActive ? esc_html__('not available',
                                 WC_EL_INV_TEXTDOMAIN) : esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusFicMs && 'prod' === WC_EL_INV_ENV || ! $ficActive || $sdiPecActive || $arubaActive ? 'disabled' : ''; ?> <?php if ($ficActive && $ficStockActive && class_exists('WooPoPToFattureInCloud\Plugin') && defined('WP_FATT_CLOUD_STOCK_NAME')): ?>plugin-active<?php endif; ?>"
                                  data-option-name="wc_el_inv-addon-fattureincloud-stock"
                                  data-option-value="<?php echo $ficStockActive ? 0 : 1 ?>">
+                                <span class="integration_button"
+                                      data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                      data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-fatture-in-cloud-magazzino"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/endpoint-logo/integrazione-fic-magazzino.jpg"; ?>">
                                 <h5><?php echo _x('Fatture in Cloud (gestione magazzino)', 'integration_info',
@@ -281,11 +288,12 @@ if (! defined('ABSPATH')) {
                         <div class="col-3">
                             <div title="<?php echo ! $statusSdiPec && 'prod' === WC_EL_INV_ENV || $ficActive || $arubaActive || $sdiPOPActive ? esc_html__('not available',
                                 WC_EL_INV_TEXTDOMAIN) : esc_html__('available', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
-                                 data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"
                                  class="card save-option-button <?php echo ! $statusSdiPec && 'prod' === WC_EL_INV_ENV || $ficActive || $arubaActive || $sdiPOPActive ? 'disabled' : ''; ?> <?php if ($sdiPecActive && class_exists('WooPoPToSdIPec\Plugin')): ?>plugin-active<?php endif; ?>"
                                  data-option-name="wc_el_inv-addon-sdi-pec"
                                  data-option-value="<?php echo $sdiPecActive ? 0 : 1 ?>">
+                                <span class="integration_button"
+                                      data-enable="<?php esc_html_e('Activate', WC_EL_INV_TEXTDOMAIN); ?>"
+                                      data-disable="<?php esc_html_e('Deactivate', WC_EL_INV_TEXTDOMAIN); ?>"></span>
                                 <img alt="pop-sdi-pec"
                                      src="<?php echo WC_EL_INV_API_DOMAIN . "/endpoint-logo/pop-sdi-pec.jpg"; ?>">
                                 <h5><?php echo _x('SdI via PEC', 'integration_info', WC_EL_INV_TEXTDOMAIN); ?></h5>
@@ -360,10 +368,11 @@ echo "/* ]]> */</script>\n";
         if ('dev' === window.integration.mode) {
             console.log('window.integration', window.integration);
         }
-        $(".save-option-button:not(.disabled)").on("click", function () {
-            const optionName = $(this).data("option-name");
-            const optionValue = $(this).data("option-value");
-            $(this).addClass("loading");
+        $(".save-option-button:not(.disabled) .integration_button").on("click", function () {
+            const card = $(this).closest('.save-option-button');
+            const optionName = card.data("option-name");
+            const optionValue = card.data("option-value");
+            card.addClass("loading");
 
             $.ajax({
                 url: window.integration.ajax_url,
@@ -385,12 +394,7 @@ echo "/* ]]> */</script>\n";
                         }
                         if ("active" === response.status) {
                             $module.find('.active').remove();
-                            $module.addClass('plugin-active').prepend(
-                                $("<span>", {
-                                    "data-text": window.integration.active,
-                                    "class": "active",
-                                })
-                            ).data('option-value', 0);
+                            $module.addClass('plugin-active').data('option-value', 0);
 
                             if (['wc_el_inv-addon-fattureincloud'].includes(response.plugin)) {
                                 $("[data-option-name='wc_el_inv-addon-fattureincloud-stock']").removeClass('disabled');
@@ -440,7 +444,7 @@ echo "/* ]]> */</script>\n";
                     alert(window.integration.error);
                 },
                 complete: function () {
-                    $(".save-option-button").removeClass("loading");
+                    card.removeClass("loading");
                 },
             });
         });

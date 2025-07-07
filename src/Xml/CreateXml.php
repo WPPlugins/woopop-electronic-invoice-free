@@ -3194,17 +3194,17 @@ final class CreateXml
             $isXml = isXml($result);
 
             // No valid XML?
-            // Check SDI POP integration response (SDI via POP api return JSON not XML)
+            // Check SDI POP or Webhook integration response (api return JSON not XML)
             if (! $isXml->valid &&
                 // Ajax or Cron
                 (defined('DOING_AJAX') && DOING_AJAX || defined('DOING_CRON') && DOING_CRON)
             ) {
-                $sdiPopRes = json_decode($result);
-                if (is_object($sdiPopRes)) {
-                    if (! $sdiPopRes->success) {
-                        return json_encode($sdiPopRes);
+                $integrationRes = json_decode($result);
+                if (is_object($integrationRes)) {
+                    if (! $integrationRes->success) {
+                        return json_encode($integrationRes);
                     }
-                    if (property_exists($sdiPopRes, 'data') && ! empty($sdiPopRes->data)) {
+                    if (property_exists($integrationRes, 'data') && ! empty($integrationRes->data)) {
                         return $result;
                     }
                 }

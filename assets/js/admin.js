@@ -881,7 +881,6 @@
             var navLinks = document.querySelectorAll('.nav_section_advanced#wc_output_fields_nav ul li a');
 
             if (navLinks) {
-
                 if ('free' === wc_el_inv_admin.user_level || 'growth' === wc_el_inv_admin.user_level) {
                     activeSection('automatic-sending');
                 } else {
@@ -891,6 +890,8 @@
                         activeSection('import-export')
                     } else if (window.location.hash === '#automatic-sending') {
                         activeSection('automatic-sending')
+                    } else if (window.location.hash === '#webhook') {
+                        activeSection('webhook')
                     }
                 }
 
@@ -921,6 +922,8 @@
                 var Export = document.querySelector('.wc_el_inv-form .form-table tr.export_collections');
                 var ReverseCharge = document.querySelector('.wc_el_inv-form .form-table tr.reverse_charge');
                 var AutomaticSending = document.querySelector('.wc_el_inv-form .form-table tr.automatic_sending');
+                var PopWebhook = document.querySelector('.wc_el_inv-form .form-table tr.pop_webhook');
+
                 if ('reverse-charge' === section) {
                     if (Export) {
                         Export.style.display = 'none';
@@ -933,6 +936,9 @@
                     }
                     if (AutomaticSending) {
                         AutomaticSending.style.display = 'none';
+                    }
+                    if (PopWebhook) {
+                        PopWebhook.style.display = 'none';
                     }
                 }
 
@@ -949,6 +955,9 @@
                     if (AutomaticSending) {
                         AutomaticSending.style.display = 'none';
                     }
+                    if (PopWebhook) {
+                        PopWebhook.style.display = 'none';
+                    }
                 }
 
                 if ('automatic-sending' === section) {
@@ -963,6 +972,27 @@
                     }
                     if (AutomaticSending) {
                         AutomaticSending.style.display = 'table-row';
+                    }
+                    if (PopWebhook) {
+                        PopWebhook.style.display = 'none';
+                    }
+                }
+
+                if ('webhook' === section) {
+                    if (Export) {
+                        Export.style.display = 'none';
+                    }
+                    if (Import) {
+                        Import.style.display = 'none';
+                    }
+                    if (ReverseCharge) {
+                        ReverseCharge.style.display = 'none';
+                    }
+                    if (AutomaticSending) {
+                        AutomaticSending.style.display = 'none';
+                    }
+                    if (PopWebhook) {
+                        PopWebhook.style.display = 'table-row';
                     }
                 }
             }
@@ -1071,6 +1101,79 @@
             }
         }
 
+        /**
+         * showToastAndReload
+         *
+         * @param message
+         * @param raw
+         * @param notice
+         * @param timeout
+         */
+        function showToastAndReload(message, raw, notice, timeout)
+        {
+            if (!timeout) {
+                timeout = 4000;
+            }
+
+            if ('dev' === wc_el_inv_admin.mode) {
+                console.log('message', message);
+                console.log('raw', raw);
+            }
+
+            const toast = document.createElement('div');
+            toast.className = 'toast ' + notice;
+
+            let messageText = '';
+            if ('error' === notice) {
+                messageText += `<span class="close" title="close">X</span>`;
+            }
+
+            messageText += message
+
+            let details = '';
+            if (raw?.response?.data?.violations) {
+                raw.response.data.violations.forEach(violation => {
+                    details += `<hr><b>`;
+                    details += `- ${wc_el_inv_admin.sdi_notice_path}: ${violation.propertyPath}\n`;
+                    details += `</b>`;
+                    details += `- ${wc_el_inv_admin.sdi_notice_content}: ${violation.propertyContent}\n`;
+                    details += `- ${wc_el_inv_admin.sdi_notice_message}: ${violation.message}\n`;
+                });
+            } else if (raw?.detail?.detail) {
+                details += `- ${raw.detail.detail}\n`;
+            } else if (raw?.error) {
+                details += `- ${raw.error}\n`;
+            }
+
+            if (details) {
+                messageText += `<small>`;
+                messageText += "\n" + wc_el_inv_admin.sdi_notice_details + ":\n"
+                messageText += details;
+                messageText += `</small>`;
+            }
+
+            toast.innerHTML = messageText.replace(/\n/g, '<br>');
+
+            window.requestAnimationFrame(() => {
+                document.body.appendChild(toast);
+                toast.style.opacity = '1';
+
+                if ('error' === notice) {
+                    toast.querySelector('.close').addEventListener('click', function () {
+                        toast.remove();
+                        location.reload();
+                    })
+                } else {
+                    setTimeout(() => {
+                        toast.remove();
+                        if ('success' === notice || 'notify' === notice) {
+                            location.reload();
+                        }
+                    }, timeout);
+                }
+            });
+        }
+
         document.addEventListener('scroll', function () {
             const header = document.querySelector('.wc_el_inv__header');
             if (header) {
@@ -1171,6 +1274,7 @@
             });
         });
 
+        // Disable clicks
         document.body.classList.add('disable-clicks');
         document.addEventListener('DOMContentLoaded', function () {
             markInvoice();
@@ -1184,70 +1288,6 @@
          * 2. Notifications invoice
          */
         document.addEventListener('DOMContentLoaded', function () {
-            function showToastAndReload(message, raw, notice, timeout)
-            {
-                if (!timeout) {
-                    timeout = 4000;
-                }
-
-                if ('dev' === wc_el_inv_admin.mode) {
-                    console.log('message', message);
-                    console.log('raw', raw);
-                }
-
-                const toast = document.createElement('div');
-                toast.className = 'toast ' + notice;
-
-                let messageText = '';
-                if ('error' === notice) {
-                    messageText += `<span class="close" title="close">X</span>`;
-                }
-
-                messageText += message
-
-                let details = '';
-                if (raw?.response?.data?.violations) {
-                    raw.response.data.violations.forEach(violation => {
-                        details += `<hr><b>`;
-                        details += `- ${wc_el_inv_admin.sdi_notice_path}: ${violation.propertyPath}\n`;
-                        details += `</b>`;
-                        details += `- ${wc_el_inv_admin.sdi_notice_content}: ${violation.propertyContent}\n`;
-                        details += `- ${wc_el_inv_admin.sdi_notice_message}: ${violation.message}\n`;
-                    });
-                } else if (raw?.detail?.detail) {
-                    details += `- ${raw.detail.detail}\n`;
-                } else if (raw?.error) {
-                    details += `- ${raw.error}\n`;
-                }
-
-                if (details) {
-                    messageText += `<small>`;
-                    messageText += "\n" + wc_el_inv_admin.sdi_notice_details + ":\n"
-                    messageText += details;
-                    messageText += `</small>`;
-                }
-
-                toast.innerHTML = messageText.replace(/\n/g, '<br>');
-
-                window.requestAnimationFrame(() => {
-                    document.body.appendChild(toast);
-                    toast.style.opacity = '1';
-
-                    if ('error' === notice) {
-                        toast.querySelector('.close').addEventListener('click', function () {
-                            toast.remove()
-                        })
-                    } else {
-                        setTimeout(() => {
-                            toast.remove();
-                            if ('success' === notice || 'notify' === notice) {
-                                location.reload();
-                            }
-                        }, timeout);
-                    }
-                });
-            }
-
             /**
              * SDI via POP Actions - create
              */
@@ -1409,6 +1449,59 @@
                     });
                 });
             });
+        });
+
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.pop_to_webhook_actions a.api-action.send-webhook').forEach(function (btn) {
+                btn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+
+                    const apiAction = btn.closest('.pop_to_webhook_actions').querySelector('a.api-action');
+                    if (!apiAction) {
+                        return;
+                    }
+
+                    const provider = apiAction.dataset.provider;
+                    const id = apiAction.dataset.id;
+
+                    let loader = document.getElementById('loading-overlay');
+                    if (!loader) {
+                        loader = document.createElement('span');
+                        loader.id = 'loading-overlay';
+                        document.body.appendChild(loader);
+                    }
+                    loader.classList.remove('hidden');
+                    loader.classList.add('loading');
+
+                    fetch(ajaxurl, {
+                        method: 'POST',
+                        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+                        body: new URLSearchParams({
+                            action: 'sendWebhook',
+                            method: 'ajax',
+                            provider: provider,
+                            id: id,
+                        })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if ('dev' === wc_el_inv_admin.mode) {
+                                console.log('Response:', data);
+                            }
+                            showToastAndReload(data.data.message, data.data.raw, data.success ? 'success' : 'error', 6000);
+                        })
+                        .catch(error => {
+                            console.error('AJAX error:', error);
+                            showToastAndReload(error.message, null, 'error');
+                        }).finally(() => {
+                        loader.classList.remove('loading');
+                        loader.classList.add('hidden');
+                    });
+                });
+            });
+
         });
 
     }(window._, window.jQuery, window.wc_el_inv_admin)

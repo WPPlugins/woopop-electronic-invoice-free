@@ -315,6 +315,15 @@ $filtersAdmin = array(
                 'callback' => '\\WcElectronInvoice\\InvoiceApi::preserveInvoice',
                 'priority' => 10,
             ),
+
+            /**
+             * SDI POP createAndSendInvoice
+             */
+            array(
+                'filter'   => 'wp_ajax_sendWebhook',
+                'callback' => 'WcElectronInvoice\\Functions\\sendWebhook',
+                'priority' => 10,
+            ),
         ),
         'filter' => array(
             array(

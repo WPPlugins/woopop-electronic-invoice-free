@@ -192,7 +192,7 @@ function popApi($url, array $args = array(), array $params = array(), string $re
             @header("Content-Disposition: attachment;filename={$fileName}.xml");
         }
         if ('xml' === $return) {
-            define( 'IS_POP_XML_RESPONSE', true );
+            define('IS_POP_XML_RESPONSE', true);
             @header('Content-Type: application/xml; charset=' . get_option('blog_charset'));
             $result = $body;
         } elseif ('string' === $return) {
@@ -254,7 +254,7 @@ function popApi($url, array $args = array(), array $params = array(), string $re
         ) {
             if ('xml' === $return && false === boolval($params['data']['view'])) {
                 $check = isXml($body);
-                if($check->valid) {
+                if ($check->valid) {
                     if ($result = popSaveFileSafely($body, $fileName . '.xml', $xml_dir)) {
                         // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
                         if ('shop_order_refund' === $type) {
@@ -267,7 +267,7 @@ function popApi($url, array $args = array(), array $params = array(), string $re
                 }
             } elseif ('xml' === $return && true === boolval($params['data']['view'])) {
                 $check = isXml($body);
-                if($check->valid) {
+                if ($check->valid) {
                     if ($result = popSaveFileSafely($body, $fileName . '_stylized.xml', $xml_dir)) {
                         // Store file and save pop_credit_note_file_xml or pop_invoice_file_xmlmeta
                         if ('shop_order_refund' === $type) {

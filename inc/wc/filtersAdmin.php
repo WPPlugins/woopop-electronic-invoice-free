@@ -256,6 +256,19 @@ $filters = array(
                 'priority'      => 10,
                 'accepted_args' => 3,
             ),
+
+            /**
+             * POP to Webhook
+             * Cron Jobs on order status change
+             */
+            array(
+                'filter'        => 'woocommerce_order_status_changed',
+                'callback'      => function($orderID, $from, $to) {
+                    \WcElectronInvoice\Functions\webHookScheduledCron($orderID, $from, $to);
+                },
+                'priority'      => 10,
+                'accepted_args' => 3,
+            ),
         ),
         'filter' => array(
             /**

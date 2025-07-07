@@ -233,6 +233,24 @@ $filtersFront = array(
                 'priority' => 10,
             ),
 
+            /**
+             * POP to Webhook
+             * Cron Jobs on order auto completed
+             */
+            array(
+                'filter'   => array(
+                    'woocommerce_payment_complete',
+                    'woocommerce_payment_complete_order_status_completed',
+                    'woocommerce_payment_complete_order_status_processing',
+                    'woocommerce_order_status_completed',
+                    'woocommerce_order_status_processing',
+                ),
+                'callback' => function ($orderID) {
+                    \WcElectronInvoice\Functions\webHookScheduledCron($orderID);
+                },
+                'priority' => 10,
+            ),
+
         ),
         'filter' => array(
             /**

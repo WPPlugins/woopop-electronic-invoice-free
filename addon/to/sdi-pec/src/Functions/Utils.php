@@ -524,18 +524,28 @@ function addonOptions()
 function log($message)
 {
     if (defined('WP_FATT_SDI_LOG') && WP_FATT_SDI_LOG) {
-        $logDir = WP_CONTENT_DIR . '/pop-to-sdipec-log/';
-        if (! file_exists($logDir)) {
-            wp_mkdir_p($logDir);
+        $logDir = trailingslashit(WP_CONTENT_DIR) . 'pop-to-sdipec-log/';
+        if (!is_dir($logDir)) {
+            $created = wp_mkdir_p($logDir);
+            if (!$created) {
+                $created = mkdir($logDir, 0755, true);
+                if (!$created) {
+                    error_log("Impossibile creare la cartella log: $logDir");
+                    return; // Esci se non puoi creare la cartella
+                }
+            }
         }
+
         $logFile = $logDir . 'debug.log';
 
-        $message = WP_FATT_SDI_NAME . "\n{$message}\n# ------------------------------------------- #\n";
-        error_log('[' . date_i18n('d/m/Y H:i') . '] - ' . $message . PHP_EOL, 3, $logFile);
-    }
+        $fullMessage = WP_FATT_SDI_NAME . "\n" . trim($message) . "\n# ------------------------------------------- #\n";
+        $logEntry = '[' . date_i18n('d/m/Y H:i') . '] - ' . $fullMessage . PHP_EOL;
 
-    // slack log
-    \WooPoPToSdIPec\Functions\slack("DEBUG:\n {$message}");
+        error_log($logEntry, 3, $logFile);
+
+        // Slack log con messaggio pulito (senza separatori)
+        \WooPoPToSdIPec\Functions\slack("DEBUG: " . trim($message));
+    }
 }
 
 /**

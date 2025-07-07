@@ -34,6 +34,7 @@ require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Conditi
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Invoice.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Query.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/CloudApi.php');
+require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Webhooks.php');
 
 // Autoloader
 if (phpversion() >= 7.4) {

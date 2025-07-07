@@ -319,24 +319,24 @@ function getCurrentLanguage()
  */
 function getBusinessBillingCountry()
 {
-	if( isWooCommerceActive() ) {
-		$shop_location = wc_get_base_location();
-		$shop_country = $shop_location['country'];
+    if (isWooCommerceActive()) {
+        $shop_location = wc_get_base_location();
+        $shop_country  = $shop_location['country'];
 
-		if( !empty( $shop_country ) ) {
-			return $shop_country;
-		}
-	}
+        if (! empty($shop_country)) {
+            return $shop_country;
+        }
+    }
 
-	if( isPaidMembershipsProActive() ) {
-		$business_address   = get_option( 'pmpro_business_address', [] );
-		$merchantVatCountry = $business_address['billing_country'] ?? '';
-		if ( !empty( $merchantVatCountry ) ) {
-			return $merchantVatCountry;
-		}
-	}
+    if (isPaidMembershipsProActive()) {
+        $business_address   = get_option('pmpro_business_address', []);
+        $merchantVatCountry = $business_address['billing_country'] ?? '';
+        if (! empty($merchantVatCountry)) {
+            return $merchantVatCountry;
+        }
+    }
 
-	return '';
+    return '';
 }
 
 /**
@@ -1068,9 +1068,9 @@ function getN5RefNormative()
  */
 function isXml($string): object
 {
-    $prev   = libxml_use_internal_errors(true);
+    $prev = libxml_use_internal_errors(true);
 
-    if(! is_string($string)) {
+    if (! is_string($string)) {
         return (object)array(
             'valid'      => false,
             'xml'        => false,
@@ -1516,9 +1516,9 @@ function containsNumber($string, $number)
  */
 function returnLocalFile($data, $returnFile)
 {
-	if ( ! apply_filters( 'pop_use_local_cache', true ) ) {
-		return;
-	}
+    if (! apply_filters('pop_use_local_cache', true)) {
+        return;
+    }
 
     $objID     = isset($data['id']) ? intval($data['id']) : 0;
     $provider  = isset($data['order_provider']) ? sanitize_text_field($data['order_provider']) : '';
@@ -1542,10 +1542,10 @@ function returnLocalFile($data, $returnFile)
 
     // If the XML or PDF file already exists, use its content or URL
     if ('xml' === $returnFile &&
-        (file_exists(ABSPATH . $xml_invoice_file) ||
-         file_exists(ABSPATH . $xml_credit_note_file) ||
-         file_exists(ABSPATH . $xml_invoice_file_stylized) ||
-         file_exists(ABSPATH . $xml_credit_note_file_stylized)
+        ($xml_invoice_file && file_exists(ABSPATH . $xml_invoice_file) ||
+         $xml_credit_note_file && file_exists(ABSPATH . $xml_credit_note_file) ||
+         $xml_invoice_file_stylized && file_exists(ABSPATH . $xml_invoice_file_stylized) ||
+         $xml_credit_note_file_stylized && file_exists(ABSPATH . $xml_credit_note_file_stylized)
         )
     ) {
         $xml_path = null;
@@ -1616,7 +1616,10 @@ function returnLocalFile($data, $returnFile)
                 return file_get_contents(ABSPATH . $xml_path);
             }
         }
-    } elseif ('pdf' === $returnFile && (file_exists(ABSPATH . $pdf_invoice_file) || file_exists(ABSPATH . $pdf_credit_note_file))) {
+    } elseif ('pdf' === $returnFile &&
+              ($pdf_invoice_file && file_exists(ABSPATH . $pdf_invoice_file) ||
+               $pdf_credit_note_file && file_exists(ABSPATH . $pdf_credit_note_file))
+    ) {
         if ('shop_order_refund' === $type) {
             $pdf_path = $pdf_credit_note_file;
         } else {

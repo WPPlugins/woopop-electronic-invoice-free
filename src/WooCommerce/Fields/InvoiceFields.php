@@ -40,6 +40,7 @@ use WcElectronInvoice\Utils\Countries;
 use WcElectronInvoice\Utils\TimeZone;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
 use function WcElectronInvoice\Functions\sanitize;
+use function WcElectronInvoice\Functions\webHookActions;
 
 /**
  * Class InvoiceFields
@@ -1009,8 +1010,14 @@ final class InvoiceFields
 
         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
         echo self::actions($order->get_id(), $order, $docType);
+
         if (! Integrations::haveIntegrationActive()) {
-            echo '<hr>' . InvoiceApi::actions('', $order->get_id(), null);
+            // Invoice API actions
+            echo InvoiceApi::actions('', $order->get_id(), null);
+        }
+        if ('yes' === get_option('wc_el_inv-enable_pop_webhook')) {
+            // Webhook actions
+            echo webHookActions('', $order->get_id(), null);
         }
         echo '</div></div>';
     }

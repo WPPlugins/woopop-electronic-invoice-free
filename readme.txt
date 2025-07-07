@@ -1,9 +1,9 @@
 === POP – European electronic invoicing for e-commerce (ex-WooPop) ===
 Contributors: popdev, Picaland, mirkolofio
-Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica
+Tags: e-invoicing, fattura elettronica, fatture, fattura xml, fatturazione elettronica, electronic invoice, invoicing, woocommerce, paid memberhips pro, paid member subscriptions, ubl, pdf invoice
 Requires at least: 4.6
 Tested up to: 6.8.1
-Stable tag: 6.2.1
+Stable tag: 6.2.2
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -74,12 +74,15 @@ Growth Plan – For growing e-commerce
 * XML saving on a remote FTP server: Automatically archive invoices on an external server for safer management.
 * Bulk download of XML documents (ZIP): Quickly download multiple documents in a single compressed file.
 * Automatic interchange system dispatch: Send your XML invoices directly to the interchange system without relying on third-party gateways.
+* Qualified electronic signature: Apply a certified e-signature to every invoice before transmission, ensuring authenticity and integrity.
+* Certified digital preservation: Archive all sent invoices for 10 years in full legal compliance, with instant retrieval for audits.
+* Webhook integration (POP → Webhook) – automatically send invoice data (JSON/XML) to external services like Zapier, Make, N8n, ecc.
 
 Pro Plan – For companies with high volumes
 * Management of reverse charge: Automate reverse-charge operations in compliance with European regulations.
-* Integrations with accounting software: Automatically send invoices directly from your e-commerce to your accounting software.
-* Qualified electronic signature: Apply a certified e-signature to every invoice before transmission, ensuring authenticity and integrity.
-* Certified digital preservation: Archive all sent invoices for 10 years in full legal compliance, with instant retrieval for audits.
+* Integration with Fatture in Cloud: automatically send invoices directly from your e-commerce to the Fatture in Cloud service.
+* Integration with Aruba Business: automate the sending of invoices via your Aruba Business account.
+* interchange system sending via PEC: send invoices to the Interchange System from your PEC box
 
 Enterprise Plan – For software houses and large companies
 * Custom solutions and dedicated support for companies with high volumes and specific compliance requirements.
@@ -134,6 +137,17 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.2.2 - 07/07/2025 =
+* Add: Webhook integration (POP → Webhook) – automatically send invoice data to external services via JSON or XML.
+* Add: Added UI on popapi.io > My Account > Integrations > POP to Webhook > Connect to create and manage custom webhooks (name, URL, format).
+* Add: Plugin settings section under Advanced > Webhook to activate webhooks and configure webhook ID.
+* Add: Option to enable CRON-based automation for webhook data delivery.
+* Add: Flattened JSON structure for better compatibility with Zapier, Make.com, Google Sheets and other no-code tools.
+* Add: Arrays (e.g., order_items) are now dynamically indexed (order_items_0, order_items_1, etc.) for easier parsing.
+* Add: Proper Content-Type header based on selected format (JSON or XML).
+* Add: Fallback error message if webhook is not properly configured or data is missing.
+* Improved: Better separation of logic for encoding and sending webhook data for maintainability and clarity.
+
 = 6.2.1 - 07/07/2025 =
 * Fix: Undefined property
 
@@ -148,7 +162,6 @@ WordPress: >= 4.6
 * Add: filter w3tc_can_print_comment, delete comments from XML
 * Add: added configuration update request when requesting license update to align any changed data based on the active level
 * Improve: I show invoice data inside the order and in the woocommerce order list even in the "suspended" status if there is a previously created invoice number
-
 
 = 6.1.9 - 04/06/2025 =
 * Fix: getMimeType function (application/xml and text/xml)

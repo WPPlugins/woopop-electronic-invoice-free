@@ -996,6 +996,10 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   margin-bottom: 2px;
   padding:       0 5px 1px;
   line-height:   2;
+  word-wrap:     break-word;
+  text-align:    left;
+  white-space:   normal;
+  overflow-wrap: break-word;
 }
 
 .toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent i.mark-yes {
@@ -1090,7 +1094,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   align-items:     center;
   align-content:   center;
   justify-content: center;
-  padding:         4px 10px;
+  padding:         0 10px;
   margin-right:    2px;
 }
 
@@ -1505,6 +1509,14 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 }
 
 .wc_el_inv-form .form-table tr.automatic_sending > th[scope=row] + td {
+  width: 100% !important;
+}
+
+.wc_el_inv-form .form-table tr.pop_webhook > th[scope=row] {
+  display: none;
+}
+
+.wc_el_inv-form .form-table tr.pop_webhook > th[scope=row] + td {
   width: 100% !important;
 }
 
@@ -1962,7 +1974,6 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   background-color: #fff;
   position:         relative;
   display:          block;
-  cursor:           pointer;
 }
 
 .integration .d-flex .col-3 .card:hover {
@@ -2013,7 +2024,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   opacity: 1;
 }
 
-.integration .d-flex .col-3 > .card::before {
+.integration .d-flex .col-3 > .card .integration_button {
   transition:     all 350ms ease-in-out;
   content:        attr(data-enable);
   position:       absolute;
@@ -2028,15 +2039,23 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   max-width:      fit-content;
   color:          #fff;
   font-size:      12px;
-  text-align:     center;
   font-weight:    700;
   text-transform: uppercase;
   border-radius:  5px;
+  cursor:         pointer;
 }
 
-.integration .d-flex .col-3 .card.plugin-active::before {
+.integration .d-flex .col-3 > .card .integration_button::before {
+  content: attr(data-enable);
+}
+
+.integration .d-flex .col-3 .card.plugin-active .integration_button {
   background: #ff5f5e;
   content:    attr(data-disable);
+}
+
+.integration .d-flex .col-3 .card.plugin-active .integration_button:before {
+  content: attr(data-disable);
 }
 
 .integration .d-flex .col-3 .card.plugin-active {
@@ -2323,13 +2342,74 @@ form#business_registry p {
   animation:       spin 1s linear infinite;
 }
 
-/* sdi_pop */
+/* pop to webhook */
+.pop_to_webhook_actions h4 {
+  margin: 0 !important;
+  width:  100%;
+}
+
+.pop_to_webhook_actions hr {
+  width: 100% !important;
+}
+
+.pop_to_webhook_actions .api-action {
+  padding: 0 10px !important;
+}
+
+.pop_to_webhook_actions .send-webhook.disabled {
+  background-color: #87ca5f !important;
+  border-color:     #87ca5f !important;
+  box-shadow:       0 2px 1px #428f19 !important;
+  color:            #fff !important;
+  text-transform:   uppercase;
+}
+
+.pop_to_webhook_actions .api-action.send-webhook {
+  background-color: #87ca5f !important;
+  border-color:     #87ca5f !important;
+  box-shadow:       0 2px 1px #428f19 !important;
+  color:            #fff !important;
+  text-transform:   uppercase;
+}
+
+.pop_to_webhook_actions .send-webhook.disabled {
+  background-color: #87ca5f !important;
+  border-color:     #87ca5f !important;
+  box-shadow:       0 2px 1px #428f19 !important;
+  color:            #fff !important;
+  text-transform:   uppercase;
+  opacity:          0.6;
+}
+
+/* pop to sdi */
+.sdi_pop_actions h4 {
+  margin: 0 !important;
+  width:  100%;
+}
+
+.sdi_pop_actions hr {
+  width: 100% !important;
+}
+
+.sdi_pop_actions .api-action {
+  padding: 0 10px !important;
+}
+
 .sdi_pop_actions .api-action.create {
   background-color: #87ca5f !important;
   border-color:     #87ca5f !important;
   box-shadow:       0 2px 1px #428f19 !important;
   color:            #fff !important;
   text-transform:   uppercase;
+}
+
+.sdi_pop_actions .create.disabled {
+  background-color: #87ca5f !important;
+  border-color:     #87ca5f !important;
+  box-shadow:       0 2px 1px #428f19 !important;
+  color:            #fff !important;
+  text-transform:   uppercase;
+  opacity:          0.6;
 }
 
 .sdi_pop_actions .button.created {
@@ -2372,16 +2452,16 @@ form#business_registry p {
 }
 
 .sdi_pop_actions .api-action.preserve {
-  background-color: #0095ff;
-  border-color:     #0095ff;
+  background-color: #0095ff !important;
+  border-color:     #0095ff !important;
   box-shadow:       0 2px 1px #005d88 !important;
   color:            #fff !important;
   text-transform:   uppercase;
 }
 
 .sdi_pop_actions .preserve.disabled {
-  background-color: #0095ff;
-  border-color:     #0095ff;
+  background-color: #0095ff !important;
+  border-color:     #0095ff !important;
   box-shadow:       0 2px 1px #005d88 !important;
   color:            #fff !important;
   text-transform:   uppercase;
@@ -2447,5 +2527,5 @@ label[for="wc_el_inv-business_apply_legal_storage"] .dashicons {
 /* disable clicks > mark_trigger */
 body.disable-clicks .mark_trigger {
   pointer-events: none;
-  opacity: 0.5;
+  opacity:        0.5;
 }
