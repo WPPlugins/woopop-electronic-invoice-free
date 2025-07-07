@@ -1,3 +1,6 @@
+= 6.2.1 - 07/07/2025 =
+Fix: Undefined property
+
 = 6.2.0 - 30/06/2025 =
 Added: added SDI integration via POP for direct sending to SDI
 Added: filter "pop_use_local_cache"

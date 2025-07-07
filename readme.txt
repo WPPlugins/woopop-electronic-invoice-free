@@ -3,7 +3,7 @@ Contributors: popdev, Picaland, mirkolofio
 Tags: electronic invoice, pdf invoice, xml invoice, fatture, fattura elettronica
 Requires at least: 4.6
 Tested up to: 6.8.1
-Stable tag: 6.2.0
+Stable tag: 6.2.1
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -134,6 +134,9 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.2.1 - 07/07/2025 =
+* Fix: Undefined property
+
 = 6.2.0 - 30/06/2025 =
 * Add: added SDI integration via POP for direct sending to SDI
 * Add: filter "pop_use_local_cache"
