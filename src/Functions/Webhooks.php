@@ -83,15 +83,33 @@ function usePoPWebhook()
  *
  * @return string
  */
-function webHookActions($output, $id, $item, string $provider = 'woocommerce'): string
+function webHookActions($output, $id, $item = null, string $provider = 'woocommerce'): string
 {
+    // Get provider from item data
     if ($item && ! $provider) {
         $provider = isset($item['order_provider']) ? $item['order_provider'] : null;
         $provider = ! $provider && isset($item['provider']) ? $item['provider'] : $provider;
     }
 
-    $webhookResponse = \WcElectronInvoice\Functions\getPostMeta("pop_webhook-response", null, $id, true, 'order',
-        $provider) ?: null;
+    // Default meta key and order "shop_order"
+    $webhookMetaKey = "pop_webhook-response";
+    $order          = OrderQuery::instance()->getProviderOrder($id, $provider);
+
+    // Check for credit note
+    if ('woocommerce' === $provider) {
+        if ('shop_order_refund' === $order->get_type()) {
+            // Set refund meta key
+            $webhookMetaKey = "pop_webhook-response_refund-{$order->get_id()}";
+
+            //Get parent order for save meta data
+            $parentID = $order->get_parent_id();
+            $order    = OrderQuery::instance()->getProviderOrder($parentID, $provider);
+        }
+    }
+
+    // Get meta "$webhookMetaKey"
+    $webhookResponse = $order->get_meta($webhookMetaKey) ?: null;
+
     if ($webhookResponse) {
         $webhookResponse = json_decode($webhookResponse);
     }
@@ -103,7 +121,11 @@ function webHookActions($output, $id, $item, string $provider = 'woocommerce'): 
     $buttonTextSent = esc_html__('Sent', WC_EL_INV_TEXTDOMAIN);
 
     if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ||
-        (200 === $webhookResponse->status_code && $webhookResponse->success && ! empty($webhookResponse->webhook_response))
+        (is_object($webhookResponse) &&
+         200 === $webhookResponse->status_code &&
+         $webhookResponse->success &&
+         ! empty($webhookResponse->webhook_response)
+        )
     ) {
         $output .= "<a disabled='disabled' data-provider='{$provider}' data-id='{$id}' class='disabled send-webhook button button-primary' id='send_webhook_{$id}'>{$buttonTextSent}</a>";
     } else {
@@ -155,7 +177,14 @@ function sendWebhook()
 
     $order = OrderQuery::instance()->getProviderOrder((int)$id, $provider);
 
-    $webhookResponse = $order->get_meta('pop_webhook-response');
+    // Default meta key and order "shop_order"
+    $webhookMetaKey = "pop_webhook-response";
+    if ('shop_order_refund' === $order->get_type()) {
+        // Set refund meta key
+        $webhookMetaKey = "pop_webhook-response_refund-{$order->get_id()}";
+    }
+
+    $webhookResponse = $order->get_meta($webhookMetaKey);
     if ($webhookResponse) {
         $webhookResponse = json_decode($webhookResponse);
     }
@@ -167,8 +196,10 @@ function sendWebhook()
 
         if ('cronjob' !== $method) {
             wp_send_json_error([
-                'message' => esc_html__('Invalid action: Webhook has already been sent, please delete "pop_webhook-response" data to resend',
+                'message' => sprintf(esc_html__('Invalid action: Webhook has already been sent, please delete "%s" data to resend',
                     WC_EL_INV_TEXTDOMAIN),
+                    $webhookMetaKey
+                ),
             ]);
         }
 
@@ -187,11 +218,14 @@ function sendWebhook()
     $data     = getXmlFromOrder($order);
     $response = json_decode($data);
 
+    if ('shop_order_refund' === $order->get_type()) {
+        $order = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
+    }
+
     if (json_last_error() !== JSON_ERROR_NONE || ! is_object($response)) {
         \WcElectronInvoice\Functions\log("Webhook Response > Invalid Json:\n" . print_r($data,
                 true) . "\n");
-
-        $order->update_meta('pop_webhook-response', wp_json_encode([
+        $order->update_meta($webhookMetaKey, wp_json_encode([
             'license_key'      => $licenseKey,
             'webhook_id'       => $usePoPWebhookId,
             'error_code'       => $response->error_code ?? null,
@@ -213,7 +247,7 @@ function sendWebhook()
         return;
     }
 
-    $order->update_meta('pop_webhook-response', wp_json_encode([
+    $order->update_meta($webhookMetaKey, wp_json_encode([
         'license_key'      => $licenseKey,
         'webhook_id'       => $usePoPWebhookId,
         'error_code'       => $response->error_code ?? null,

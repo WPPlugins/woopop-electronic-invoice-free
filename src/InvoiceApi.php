@@ -299,7 +299,7 @@ class InvoiceApi
      *
      * @return string
      */
-    public static function actions($output, $id, $item, $provider = 'woocommerce'): string
+    public static function actions($output, $id, $item = null, $provider = 'woocommerce'): string
     {
         $getSdiPOPIntegrationData = self::getSdiPOPIntegrationData();
         if (! $getSdiPOPIntegrationData->active_plugin_integration) {
@@ -307,6 +307,7 @@ class InvoiceApi
         }
         $level = \WcElectronInvoice\Wizard::popGetUserLevel();
 
+        // Get provider from item data
         if ($item && ! $provider) {
             $provider = isset($item['order_provider']) ? $item['order_provider'] : null;
             $provider = ! $provider && isset($item['provider']) ? $item['provider'] : $provider;

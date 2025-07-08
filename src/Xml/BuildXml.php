@@ -1562,6 +1562,10 @@ class BuildXml extends BuildQuery
      */
     public function singleOrderXmlData($query, $orderProvider)
     {
+        if ('shop_order_refund' === $query->get_type()) {
+            return $this->singleOrderRefund($query, $orderProvider);
+        }
+
         return $this->singleOrder($query, $orderProvider);
     }
 

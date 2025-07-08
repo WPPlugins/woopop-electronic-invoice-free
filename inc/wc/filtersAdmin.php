@@ -5,7 +5,6 @@
  * @since      1.0.0
  * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 alfiopiccione <alfio.piccione@gmail.com>
@@ -24,6 +23,10 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
+
+use WcElectronInvoice\Integrations;
+use WcElectronInvoice\InvoiceApi;
+use function WcElectronInvoice\Functions\webHookActions;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -67,7 +70,7 @@ $filters = array(
                 'filter'        => 'woocommerce_order_status_changed',
                 'callback'      => function ($orderID, $from, $to) {
                     if ('processing' === $to) {
-                        $order = wc_get_order($orderID);
+                        $order          = wc_get_order($orderID);
                         $processingDate = $order->get_meta('_date_processing_set');
                         if (is_null($processingDate) || $processingDate === '') {
                             $order->update_meta_data('_date_processing_set', current_time('mysql'));
@@ -212,33 +215,34 @@ $filters = array(
                     }
 
                     // Get order obj
-                    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, 'woocommerce');
+                    $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID,
+                        'woocommerce');
 
-	                $meta_keys = [
-		                'pop_invoice_file_xml',
-		                'pop_credit_note_file_xml',
-		                'pop_invoice_file_xml_stylized',
-		                'pop_credit_note_file_xml_stylized',
-		                'pop_invoice_file_pdf',
-		                'pop_credit_note_file_pdf',
-	                ];
+                    $meta_keys = [
+                        'pop_invoice_file_xml',
+                        'pop_credit_note_file_xml',
+                        'pop_invoice_file_xml_stylized',
+                        'pop_credit_note_file_xml_stylized',
+                        'pop_invoice_file_pdf',
+                        'pop_credit_note_file_pdf',
+                    ];
 
-	                $deleted = false;
+                    $deleted = false;
 
-	                foreach ( $meta_keys as $meta_key ) {
-		                $file_path = $order->get_meta( $meta_key );
+                    foreach ($meta_keys as $meta_key) {
+                        $file_path = $order->get_meta($meta_key);
 
-		                if ( $file_path && file_exists( ABSPATH . $file_path ) && is_file( ABSPATH . $file_path ) ) {
-			                if ( unlink( ABSPATH . $file_path ) ) { // Delete file
-				                $order->delete_meta( $meta_key ); // Delete meta
-				                $deleted = true;
-			                }
-		                }
-	                }
+                        if ($file_path && file_exists(ABSPATH . $file_path) && is_file(ABSPATH . $file_path)) {
+                            if (unlink(ABSPATH . $file_path)) { // Delete file
+                                $order->delete_meta($meta_key); // Delete meta
+                                $deleted = true;
+                            }
+                        }
+                    }
 
-	                if ( $deleted ) {
-		                $order->save();
-	                }
+                    if ($deleted) {
+                        $order->save();
+                    }
                 },
                 'priority'      => 10,
                 'accepted_args' => 1,
@@ -250,7 +254,7 @@ $filters = array(
              */
             array(
                 'filter'        => 'woocommerce_order_status_changed',
-                'callback'      => function($orderID, $from, $to) {
+                'callback'      => function ($orderID, $from, $to) {
                     \WcElectronInvoice\InvoiceApi::changeStatus($orderID, $from, $to);
                 },
                 'priority'      => 10,
@@ -263,11 +267,33 @@ $filters = array(
              */
             array(
                 'filter'        => 'woocommerce_order_status_changed',
-                'callback'      => function($orderID, $from, $to) {
+                'callback'      => function ($orderID, $from, $to) {
                     \WcElectronInvoice\Functions\webHookScheduledCron($orderID, $from, $to);
                 },
                 'priority'      => 10,
                 'accepted_args' => 3,
+            ),
+
+            /**
+             * Refund action for SdI via POP and Webhook
+             */
+            array(
+                'filter'   => 'wc_el_inv-after_refund_order_item_td',
+                'callback' => function ($refundID) {
+                    $output = '</<tr><tr class="refund wc_el_inv__refund-invoice pop_sdi_and_webhook_actions"><td></td><td colspan="7">';
+                    if (! Integrations::haveIntegrationActive()) {
+                        // Invoice API actions
+                        $output .= InvoiceApi::actions('', $refundID);
+                    }
+                    if ('yes' === get_option('wc_el_inv-enable_pop_webhook')) {
+                        // Webhook actions
+                        $output .= webHookActions('', $refundID);
+                    }
+                    $output .= '</td>';
+
+                    echo $output;
+                },
+                'priority' => 30,
             ),
         ),
         'filter' => array(

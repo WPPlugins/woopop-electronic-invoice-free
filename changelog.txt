@@ -1,3 +1,8 @@
+= 6.2.3 - 08/07/2025 =
+Fixed: src/WooCommerce/Providers/OrderRefund get_order_number_invoice meta key
+Fixed: credit note action for SdI via POP and Webhook
+Fixed: style actions button
+
 = 6.2.2 - 07/07/2025 =
 Added: Webhook integration (POP → Webhook) – automatically send invoice data to external services via JSON or XML.
 Added: Added UI on popapi.io > My Account > Integrations > POP to Webhook > Connect to create and manage custom webhooks (name, URL, format).

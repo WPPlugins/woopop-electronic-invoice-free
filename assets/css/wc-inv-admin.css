@@ -2342,6 +2342,21 @@ form#business_registry p {
   animation:       spin 1s linear infinite;
 }
 
+.wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund td {
+  padding: 0 1em !important;
+}
+
+.wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .sdi_pop_actions,
+.wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .pop_to_webhook_actions {
+  display:        flex;
+  align-items:    center;
+  align-content:  center;
+  flex-direction: row;
+  flex-wrap:      wrap;
+  width:          100%;
+  margin-top:     10px;
+}
+
 /* pop to webhook */
 .pop_to_webhook_actions h4 {
   margin: 0 !important;

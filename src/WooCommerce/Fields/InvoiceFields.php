@@ -839,8 +839,8 @@ final class InvoiceFields
         $choiceType = $order->get_meta('_billing_choice_type');
 
         if ($orderType !== 'shop_order' && $orderType !== 'shop_order_refund') {
-            return sprintf('<span style="color:green;" class="dashicons dashicons-media-text" title="%s"></span>',
-                esc_html_x('*', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
+            $type = sprintf('<span style="color:green;" class="dashicons dashicons-media-text" title="%s"></span>',
+                esc_html_x('Invoice', 'invoice_choice', WC_EL_INV_TEXTDOMAIN)
             );
         }
 
@@ -1013,11 +1013,11 @@ final class InvoiceFields
 
         if (! Integrations::haveIntegrationActive()) {
             // Invoice API actions
-            echo InvoiceApi::actions('', $order->get_id(), null);
+            echo InvoiceApi::actions('', $order->get_id());
         }
         if ('yes' === get_option('wc_el_inv-enable_pop_webhook')) {
             // Webhook actions
-            echo webHookActions('', $order->get_id(), null);
+            echo webHookActions('', $order->get_id());
         }
         echo '</div></div>';
     }

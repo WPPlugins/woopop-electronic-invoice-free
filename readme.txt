@@ -3,7 +3,7 @@ Contributors: popdev, Picaland, mirkolofio
 Tags: e-invoicing, fattura elettronica, fatture, fattura xml, fatturazione elettronica, electronic invoice, invoicing, woocommerce, paid memberhips pro, paid member subscriptions, ubl, pdf invoice
 Requires at least: 4.6
 Tested up to: 6.8.1
-Stable tag: 6.2.2
+Stable tag: 6.2.3
 Requires PHP: 5.6
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -137,6 +137,11 @@ PHP: >= 5.6
 WordPress: >= 4.6
 
 == Changelog ==
+= 6.2.3 - 08/07/2025 =
+* Fix: src/WooCommerce/Providers/OrderRefund get_order_number_invoice meta key
+* Fix: credit note action for SdI via POP and Webhook
+* Fix: style actions button
+
 = 6.2.2 - 07/07/2025 =
 * Add: Webhook integration (POP → Webhook) – automatically send invoice data to external services via JSON or XML.
 * Add: Added UI on popapi.io > My Account > Integrations > POP to Webhook > Connect to create and manage custom webhooks (name, URL, format).

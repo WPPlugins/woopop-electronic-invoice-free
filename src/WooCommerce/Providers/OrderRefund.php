@@ -175,7 +175,7 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 	}
 
 	function get_order_number_invoice() {
-		return wc_get_order( $this->get_id() )->get_meta( 'order_number_invoice', true );
+		return wc_get_order( $this->get_id() )->get_meta( "refund_number_invoice-{$this->get_id()}", true );
 	}
 
 	function get_refund_payment_method() {
