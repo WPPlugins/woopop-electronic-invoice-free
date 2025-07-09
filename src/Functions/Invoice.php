@@ -634,33 +634,34 @@ function resetNumerationsOnYearChange()
         $currentYear = get_option('wc_el_inv-current_year');
         if (! $currentYear) {
             update_option('wc_el_inv-current_year', $now->format('Y'));
-        } else {
-            if ((int)$currentYear < (int)$now->format('Y')) {
-                $receiptNumberOption           = (int)OptionPage::init()->getOptions("number_next_receipt");
-                $creditNoteNumberOption        = (int)OptionPage::init()->getOptions("number_next_credit_note");
-                $creditNoteReceiptNumberOption = (int)OptionPage::init()->getOptions("number_next_credit_note_receipt");
-                // Reset invoice
-                OptionPage::init()->setOption('number_next_invoice', 1);
-                // Reset receipt
-                if (0 < $receiptNumberOption) {
-                    OptionPage::init()->setOption('number_next_receipt', 1);
-                }
-                // Reset credit note invoice
-                if (0 < $creditNoteNumberOption) {
-                    OptionPage::init()->setOption('number_next_credit_note', 1);
-                    update_option('number_next_credit_note', 1);
-                }
-                // Reset credit note receipt
-                if (0 < $creditNoteReceiptNumberOption) {
-                    OptionPage::init()->setOption('number_next_credit_note_receipt', 1);
-                    update_option('number_next_credit_note_receipt', 1);
-                }
-                // Set new current year
-                update_option('wc_el_inv-current_year', $now->format('Y'));
+            return;
+        }
+
+        if ((int)$currentYear < (int)$now->format('Y')) {
+            $receiptNumberOption           = (int)OptionPage::init()->getOptions("number_next_receipt");
+            $creditNoteNumberOption        = (int)OptionPage::init()->getOptions("number_next_credit_note");
+            $creditNoteReceiptNumberOption = (int)OptionPage::init()->getOptions("number_next_credit_note_receipt");
+            // Reset invoice
+            OptionPage::init()->setOption('number_next_invoice', 1);
+            // Reset receipt
+            if (0 < $receiptNumberOption) {
+                OptionPage::init()->setOption('number_next_receipt', 1);
             }
+            // Reset credit note invoice
+            if (0 < $creditNoteNumberOption) {
+                OptionPage::init()->setOption('number_next_credit_note', 1);
+                update_option('number_next_credit_note', 1);
+            }
+            // Reset credit note receipt
+            if (0 < $creditNoteReceiptNumberOption) {
+                OptionPage::init()->setOption('number_next_credit_note_receipt', 1);
+                update_option('number_next_credit_note_receipt', 1);
+            }
+            // Set new current year
+            update_option('wc_el_inv-current_year', $now->format('Y'));
         }
     } catch (\Exception $e) {
-
+        log('Error to resetNumerationsOnYearChange: ' . $e->getMessage());
     }
 }
 

@@ -1,8 +1,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: POP Electronic Invoice\n"
-"POT-Creation-Date: 2025-07-08 12:04+0200\n"
-"PO-Revision-Date: 2025-07-08 12:10+0200\n"
+"POT-Creation-Date: 2025-07-08 16:20+0200\n"
+"PO-Revision-Date: 2025-07-08 16:21+0200\n"
 "Last-Translator: Alfio <alfio.piccione@gmail.com>\n"
 "Language-Team: \n"
 "Language: it_IT\n"
@@ -23,7 +23,7 @@ msgstr ""
 "X-Poedit-SearchPathExcluded-4: addon\n"
 "X-Poedit-SearchPathExcluded-5: vendor\n"
 
-#: inc/filtersAdmin.php:252
+#: inc/filtersAdmin.php:254
 msgid "License info updated."
 msgstr ""
 
@@ -1417,6 +1417,7 @@ msgstr "Ricevuta / Scontrino"
 #: inc/wc/billingFields.php:196 src/Admin/XmlOrderListTable.php:202
 #: src/Admin/XmlOrderListTable.php:805 src/Admin/XmlOrderListTable.php:815
 #: src/WooCommerce/Fields/InvoiceFields.php:516
+#: src/WooCommerce/Fields/InvoiceFields.php:843
 #: src/WooCommerce/Fields/InvoiceFields.php:863
 #: src/WooCommerce/Fields/InvoiceFields.php:873
 #: src/WooCommerce/Fields/InvoiceFields.php:1321
@@ -1436,7 +1437,7 @@ msgid "Please select Customer type"
 msgstr "Si prega di selezionare il tipo di cliente"
 
 #: inc/wc/billingFields.php:241 inc/wc/billingFields.php:243
-#: src/Admin/XmlOrderListTable.php:1979 src/Xml/BuildXml.php:182
+#: src/Admin/XmlOrderListTable.php:1980 src/Xml/BuildXml.php:182
 msgid "VAT number"
 msgstr "P.IVA"
 
@@ -1445,7 +1446,7 @@ msgid "Please enter your VAT number (numbers only)"
 msgstr "Inserisci la tua p.iva (solo numeri)"
 
 #: inc/wc/billingFields.php:255 inc/wc/billingFields.php:257
-#: src/Admin/XmlOrderListTable.php:1983
+#: src/Admin/XmlOrderListTable.php:1984
 msgid "Tax Code"
 msgstr "Codice Fiscale"
 
@@ -2281,7 +2282,7 @@ msgstr "Vedi PDF"
 msgid "Edit customer"
 msgstr "Modifica cliente"
 
-#: src/Admin/XmlOrderListTable.php:393 src/Admin/XmlOrderListTable.php:1856
+#: src/Admin/XmlOrderListTable.php:393 src/Admin/XmlOrderListTable.php:1857
 #: src/WooCommerce/Providers/Order.php:133
 #: src/WooCommerce/Providers/OrderRefund.php:122 src/Xml/BuildXml.php:179
 msgid "Order"
@@ -2362,46 +2363,46 @@ msgstr "Non inviato"
 msgid "No orders found: "
 msgstr "Nessun ordine trovato: "
 
-#: src/Admin/XmlOrderListTable.php:1857
+#: src/Admin/XmlOrderListTable.php:1858
 msgid "Order Total"
 msgstr "Totale"
 
-#: src/Admin/XmlOrderListTable.php:1858
+#: src/Admin/XmlOrderListTable.php:1859
 #: src/WooCommerce/Fields/InvoiceFields.php:949
 #: src/WooCommerce/Fields/InvoiceFields.php:1122
 msgid "Number"
 msgstr "Numero"
 
-#: src/Admin/XmlOrderListTable.php:1859
+#: src/Admin/XmlOrderListTable.php:1860
 msgid "Provider"
 msgstr ""
 
-#: src/Admin/XmlOrderListTable.php:1860
+#: src/Admin/XmlOrderListTable.php:1861
 msgid "Doc. required"
 msgstr "Doc. richiesto"
 
-#: src/Admin/XmlOrderListTable.php:1861
+#: src/Admin/XmlOrderListTable.php:1862
 msgid "Customer Type"
 msgstr "Tipo cliente"
 
-#: src/Admin/XmlOrderListTable.php:1862
+#: src/Admin/XmlOrderListTable.php:1863
 msgid "Order data"
 msgstr "Dati dell'ordine"
 
-#: src/Admin/XmlOrderListTable.php:1863 src/Functions/Webhooks.php:121
+#: src/Admin/XmlOrderListTable.php:1864 src/Functions/Webhooks.php:121
 #: src/InvoiceApi.php:324
 msgid "Sent"
 msgstr "Inviato"
 
-#: src/Admin/XmlOrderListTable.php:1864
+#: src/Admin/XmlOrderListTable.php:1865
 msgid "Actions"
 msgstr "Azioni"
 
-#: src/Admin/XmlOrderListTable.php:1987
+#: src/Admin/XmlOrderListTable.php:1988
 msgid "SdI or PEC"
 msgstr "Cod. Destinatario o PEC"
 
-#: src/Admin/XmlOrderListTable.php:1991
+#: src/Admin/XmlOrderListTable.php:1992
 msgid "Payment method"
 msgstr "Metodo di pagamento"
 
@@ -2514,6 +2515,22 @@ msgstr "Bonifico"
 #: src/Functions/Utils.php:835
 msgid "Credit card"
 msgstr "Carta di credito"
+
+#: src/Functions/Utils.php:1742
+msgid "You are using NGINX:"
+msgstr "Stai utilizzando NGINX:"
+
+#: src/Functions/Utils.php:1743
+msgid ""
+"You can apply custom rewrite or protection rules directly in the server "
+"configuration file."
+msgstr ""
+"È possibile applicare regole di riscrittura o protezione personalizzate "
+"direttamente nel file di configurazione del server."
+
+#: src/Functions/Utils.php:1746
+msgid "Read the guide"
+msgstr "Leggi la guida"
 
 #: src/Functions/Webhooks.php:118
 msgid "Webhook actions"
@@ -3078,11 +3095,6 @@ msgstr "Tipo di documento da creare"
 
 #: src/WooCommerce/Fields/InvoiceFields.php:718
 msgid "Order Mark DateTime error: "
-msgstr ""
-
-#: src/WooCommerce/Fields/InvoiceFields.php:843
-msgctxt "invoice_choice"
-msgid "*"
 msgstr ""
 
 #: src/WooCommerce/Fields/InvoiceFields.php:928

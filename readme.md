@@ -3,7 +3,7 @@
 * **Tags:** e-invoicing, fattura elettronica, fatture, fattura xml, fatturazione elettronica, electronic invoice, invoicing, woocommerce, paid memberhips pro, paid member subscriptions, ubl, pdf invoice
 * **Requires at least:** 4.6
 * **Tested up to:** 6.8.1
-* **Stable tag:** 6.2.3
+* **Stable tag:** 6.2.4
 * **Requires PHP:** 5.6
 * **License:** GPLv2 or later
 * **License URI:** http://www.gnu.org/licenses/gpl-2.0.html
@@ -136,6 +136,11 @@ This section describes how to install and run the plugin.
 * **WordPress** >= 4.6
 
 ## Changelog
+= 6.2.4 - 09/07/2025 =
+* Fix: filterRefundedOrders for multi refund
+* Fix: get_invoice_sent, get_invoice_sent_timestamp, set_invoice_sent and set_invoice_sent_timestamp order id (refund order id used)
+* Fix: error "Provider name is required"
+
 = 6.2.3 - 08/07/2025 =
 * Fix: src/WooCommerce/Providers/OrderRefund get_order_number_invoice meta key
 * Fix: credit note action for SdI via POP and Webhook

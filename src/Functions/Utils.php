@@ -1704,3 +1704,46 @@ function isInternalRequest()
 {
     return is_user_logged_in() || defined('DOING_CRON') || defined('DOING_AJAX') || defined('REST_REQUEST');
 }
+
+/**
+ * popNoticeIfNginx
+ *
+ * @return void
+ */
+function popNoticeIfNginx()
+{
+    $is_wpe = function_exists('is_wpe') && is_wpe();
+
+    if (isset($GLOBALS['is_nginx'])) {
+        $is_nginx = (bool)$GLOBALS['is_nginx'];
+    } else {
+        $is_nginx = false;
+        if (isset($_SERVER['SERVER_SOFTWARE'])) {
+            $is_nginx = stripos($_SERVER['SERVER_SOFTWARE'], 'nginx') !== false;
+        }
+    }
+
+    if ($is_wpe) {
+        $is_nginx = true;
+    }
+
+    $is_nginx = apply_filters('pop_is_nginx_server', $is_nginx);
+
+    if ($is_nginx) {
+        $page = \WcElectronInvoice\Functions\filterInput($_GET, 'page');
+        $tab  = \WcElectronInvoice\Functions\filterInput($_GET, 'tab', FILTER_UNSAFE_RAW);
+
+        if ('wc_el_inv-options-page' === $page && 'invoice' === $tab) {
+            echo '<div class="pop-notice notice-info">';
+            echo sprintf(
+                '<p><span class="dashicons dashicons-info"></span> <strong>%s</strong> %s <a href="%s" target="_blank">%s</a></p>',
+                esc_html__('You are using NGINX:', WC_EL_INV_TEXTDOMAIN),
+                esc_html__('You can apply custom rewrite or protection rules directly in the server configuration file.',
+                    WC_EL_INV_TEXTDOMAIN),
+                esc_url('https://help.popapi.io/protezione-file-xml-pdf-pop-wordpress-nginx-apache/'),
+                esc_html__('Read the guide', WC_EL_INV_TEXTDOMAIN)
+            );
+            echo '</div>';
+        }
+    }
+}

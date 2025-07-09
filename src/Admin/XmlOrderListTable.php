@@ -1749,10 +1749,11 @@ class XmlOrderListTable extends \WP_List_Table
                     if ($numberRefund > 1) {
                         // Last refund
                         $sent = $order->get_invoice_sent($order->get_id());
-
                         // If last refund not sent and isset other refunds continue else unset order
-                        if ('no_sent' === $sent && isset($refunds[$index - $incrementRefund]) && is_subclass_of($refunds[$index - $incrementRefund],
-                                '\WcElectronInvoice\Providers\OrderRefund')) {
+                        if (('no_sent' === $sent || '' === $sent) &&
+                            isset($refunds[$index - $incrementRefund]) &&
+                            (is_subclass_of($refunds[$index - $incrementRefund], '\WcElectronInvoice\Providers\OrderRefund') ||
+                             is_subclass_of($refunds[$index - $incrementRefund], '\WC_Order_Refund'))) {
                             continue;
                         } else {
                             unset($orders[$index]);

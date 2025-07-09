@@ -145,11 +145,11 @@ class Jobs
             return false;
         }
 
-	    // This hook is called by WooCommerce only when the order status changes
-	    // Todo: this should be extended to be compatible with the other providers as well.
-	    //       A new parameter to know of which provider the order is, should be added to the function
-	    $provider = 'woocommerce';
-        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
+        // This hook is called by WooCommerce only when the order status changes
+        // Todo: this should be extended to be compatible with the other providers as well.
+        //       A new parameter to know of which provider the order is, should be added to the function
+        $provider = 'woocommerce';
+        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
         // Check WC_Order instance
         $wcOrderClass = \WooPoPToFattureInCloud\Functions\wcOrderClassName($order, '\WC_Order');
@@ -164,8 +164,8 @@ class Jobs
             return false;
         }
 
-	    // Check if document exist
-	    $documentID = $order->get_meta( 'wfc-issued_document_id' );
+        // Check if document exist
+        $documentID = $order->get_meta('wfc-issued_document_id');
         if ($documentID) {
             // Log
             \WooPoPToFattureInCloud\Functions\log("Document ID exist: {$documentID}" . "\n");
@@ -173,9 +173,9 @@ class Jobs
             return false;
         }
 
-	    // Check if the invoice was already sent
-	    $checkSent = $order->get_meta("_invoice_sent", true);
-	    if ('sent' === $checkSent) {
+        // Check if the invoice was already sent
+        $checkSent = $order->get_meta("_invoice_sent", true);
+        if ('sent' === $checkSent) {
             // Log
             \WooPoPToFattureInCloud\Functions\log("Document is sent: {$checkSent}" . "\n");
 
@@ -227,8 +227,8 @@ class Jobs
             return false;
         }
 
-        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider = null; //'woocommerce';
+        // @todo allowed multi provider
+        $provider = 'woocommerce';
         $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
 
         // Check if order exist.
@@ -309,8 +309,8 @@ class Jobs
                     true) . "\n");
         }
 
-        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider = null; //'woocommerce';
+        // @todo allowed multi provider
+        $provider = 'woocommerce';
         $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($ID, $provider);
 
         // Return if document exist
@@ -559,10 +559,7 @@ class Jobs
 
                 try {
                     if (! empty($orders)) {
-                        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-                        //       Mirco: non so chi abbia lasciato questa nota, ma assolutamente no. Provider NULL non lo passi.
-                        //       Scopri chi è il provider e passi l'informazione corretta subito. NOn lo puoi certo dedurre da un ID.
-                        //       Quindi, piuttosto, qua sopra: foreach registered providers => get orders last 7 days => loop orders
+                        // @todo allowed multi provider
                         $provider = 'woocommerce';
                         foreach ($orders as $orderID) {
                             // it's useless but I'll check

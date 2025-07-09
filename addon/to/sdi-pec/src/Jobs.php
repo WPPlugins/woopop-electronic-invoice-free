@@ -159,8 +159,6 @@ class Jobs
         }
 
 	    // This hook is called by WooCommerce only when the order status changes
-	    // Todo: this should be extended to be compatible with the other providers as well.
-	    //       A new parameter to know of which provider the order is, should be added to the function
 	    $provider = 'woocommerce';
         $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
@@ -228,8 +226,7 @@ class Jobs
             return false;
         }
 
-        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider = null; //'woocommerce';
+        $provider = 'woocommerce';
         $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
 
         $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
@@ -333,10 +330,7 @@ class Jobs
 
                 try {
                     if (! empty($orders)) {
-	                    // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-	                    //       Mirco: non so chi abbia lasciato questa nota, ma assolutamente no. Provider NULL non lo passi.
-	                    //       Scopri chi è il provider e passi l'informazione corretta subito. NOn lo puoi certo dedurre da un ID.
-	                    //       Quindi, piuttosto, qua sopra: foreach registered providers => get orders last 7 days => loop orders
+	                    // @todo allowed multi provider
 	                    $provider  = 'woocommerce';
 
                         foreach ($orders as $orderID) {
@@ -369,8 +363,8 @@ class Jobs
      */
     public static function uploadInvoice($ID)
     {
-        // @todo allowed multi provider - testare che con provider null funzioni il metodo per recuperarlo dentro getOrder
-        $provider = null; //'woocommerce';
+        // @todo allowed multi provider
+        $provider = 'woocommerce';
         $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($ID, $provider);
 
         $orderType  = $order->get_type();

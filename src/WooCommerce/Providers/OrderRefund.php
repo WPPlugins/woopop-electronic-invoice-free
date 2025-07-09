@@ -147,25 +147,25 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 	}
 
 	function get_invoice_sent( $order_id = '' ) {
-		$order_id = empty( $order_id ) ? $this->get_parent_id() : $order_id;
+		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
 		return \WcElectronInvoice\Functions\getPostMeta( '_invoice_sent', null, $order_id );
 	}
 
 	function get_invoice_sent_timestamp( $order_id = '' ) {
-		$order_id = empty( $order_id ) ? $this->get_parent_id() : $order_id;
+		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
 		return \WcElectronInvoice\Functions\getPostMeta( '_invoice_sent_timestamp', null, $order_id );
 	}
 
 	function set_invoice_sent( $sent, $order_id = '' ) {
-		$order_id = empty( $order_id ) ? $this->get_parent_id() : $order_id;
+		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
 		return wc_get_order( $order_id )->update_meta_data( '_invoice_sent', $sent );
 	}
 
 	function set_invoice_sent_timestamp( $timestamp, $order_id = '' ) {
-		$order_id = empty( $order_id ) ? $this->get_parent_id() : $order_id;
+		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
 		wc_get_order( $order_id )->update_meta_data( '_invoice_sent_timestamp', $timestamp );
 	}

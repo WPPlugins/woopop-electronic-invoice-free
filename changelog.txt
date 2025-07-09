@@ -1,3 +1,8 @@
+= 6.2.4 - 09/07/2025 =
+Fixed: filterRefundedOrders for multi refund
+Fixed: get_invoice_sent, get_invoice_sent_timestamp, set_invoice_sent and set_invoice_sent_timestamp order id (refund order id used)
+Fixed: error "Provider name is required"
+
 = 6.2.3 - 08/07/2025 =
 Fixed: src/WooCommerce/Providers/OrderRefund get_order_number_invoice meta key
 Fixed: credit note action for SdI via POP and Webhook

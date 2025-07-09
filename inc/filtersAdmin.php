@@ -60,6 +60,8 @@ $filtersAdmin = array(
                         \WcElectronInvoice\Functions\showAdminNotice($messaggio, 'success', '', null);
                         delete_transient('wc_el_inv-options-saved-message');
                     }
+
+                    \WcElectronInvoice\Functions\popNoticeIfNginx();
                 },
                 'priority' => 10,
             ),
