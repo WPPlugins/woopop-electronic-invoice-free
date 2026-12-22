@@ -3,7 +3,7 @@
  * Api.php
  *
  * @since      1.0.0
- * @package    WooPoPToFattureAruba
+ * @package    POPToFattureAruba
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -40,7 +40,6 @@ if (! defined('ABSPATH')) {
  * Other method Demo: https://demows.fatturazioneelettronica.aruba.it
  * Other method Live: https://ws.fatturazioneelettronica.aruba.it
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 final class Api

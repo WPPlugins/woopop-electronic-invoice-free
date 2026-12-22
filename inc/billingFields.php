@@ -1,4 +1,8 @@
 <?php
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit; // Exit if accessed directly.
+}
 if ( \WcElectronInvoice\Functions\isWooCommerceActive() ) {
 	include_once \WcElectronInvoice\Plugin::getPluginDirPath( '/inc/wc/billingFields.php' );
 } elseif ( \WcElectronInvoice\Functions\isCozmoslabsPaidMemberSubscriptionsActive() ) {

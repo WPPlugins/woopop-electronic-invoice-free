@@ -30,6 +30,10 @@ use WcElectronInvoice\Cache\CacheTransient;
 use WcElectronInvoice\Functions as F;
 use WcElectronInvoice\Providers\OrderQuery;
 
+if (! defined('ABSPATH')) {
+    exit; // Exit if accessed directly.
+}
+
 /**
  * Class Helpers
  *
@@ -51,15 +55,16 @@ class Helpers
     public static function setQueryData($args, $wpQuery, $buildClass)
     {
         /**
-         * front action
-         */
-        $action = \WcElectronInvoice\Functions\filterInput($_GET, 'action', FILTER_UNSAFE_RAW);
-        if (isset($action) && 'invoice_pdf' === $action || 'receipt_pdf' === $action) {
-            $args['admin_endpoint'] = true;
-        }
-
-        /**
          * wp-admin endpoint
+         *
+         * $args['admin_endpoint'] is true only for a request that ExportRequest verified: the nonce of the
+         * link together with the plugin capability (admin downloads), or the nonce minted for the order
+         * (the customer's PDF link, the one that is authorized again downstream by
+         * Functions\currentUserCanAccessOrderPdf() - see CreatePdf::buildPdf()). Nothing else is let in here
+         * by a request parameter: in particular `action=invoice_pdf` does not authorize anything by itself.
+         *
+         * The per-site secret key is part of the link and is compared with the site's own key in constant
+         * time (see below), so a link built without it, or with another site's, is refused.
          */
         if (isset($args['admin_endpoint']) && true === $args['admin_endpoint']) {
             $args['key']    = $args['getKey'];
@@ -67,7 +72,9 @@ class Helpers
         }
 
         if ('prod' === WC_EL_INV_ENV) {
-            if ('' === $args['key'] || $args['key'] !== $args['getKey'] && 'pdf' !== $args['format']) {
+            $siteKey = (string)\WcElectronInvoice\Admin\Settings\OptionPage::getK();
+            $sentKey = is_string($args['key']) ? $args['key'] : '';
+            if ('' === $sentKey || '' === $siteKey || ! hash_equals($siteKey, $sentKey)) {
                 return null;
             }
             if ('' === $args['format'] || $args['format'] !== $args['getFormat']) {
@@ -153,7 +160,7 @@ class Helpers
          * wp-admin endpoint
          */
         if (isset($args['admin_endpoint']) && true === $args['admin_endpoint']) {
-            $idTag = F\filterInput($_GET, 'shop_order', FILTER_UNSAFE_RAW);
+            $idTag = \WcElectronInvoice\Xml\ExportRequest::get('shop_order');
             $tag   = "{$tag}/{$idTag}";
         }
 
@@ -177,9 +184,9 @@ class Helpers
 
         // Anomaly - 404 set fallback params
         if (isset($wpQuery->query['error']) && 404 === (int)$wpQuery->query['error']) {
-            $uri         = $_SERVER['REQUEST_URI'];
-            $uriParse    = parse_url($uri);
-            $path        = $uriParse['path'];
+            $uri         = isset($_SERVER['REQUEST_URI']) ? esc_url_raw(wp_unslash($_SERVER['REQUEST_URI'])) : '';
+            $uriParse    = wp_parse_url($uri);
+            $path        = $uriParse['path'] ?? '';
             $pathArray   = explode('/', $path);
             $pathArray   = array_filter($pathArray);
             $shopOrderID = end($pathArray);

@@ -3,7 +3,6 @@
  * filters.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -31,7 +30,7 @@ if (! defined('ABSPATH')) {
 // include filters.php for WooCommerce
 include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/filters.php');
 
-$optionPage = \WcElectronInvoice\Admin\Settings\OptionPage::init();
+$wc_el_inv_optionPage = \WcElectronInvoice\Admin\Settings\OptionPage::init();
 
 //
 //  array(
@@ -41,7 +40,7 @@ $optionPage = \WcElectronInvoice\Admin\Settings\OptionPage::init();
 //      'accepted_args' => ''
 //  )
 //
-$filters = array(
+$wc_el_inv_filters = array(
     'inc' => array(
         'action' => array(
             /**
@@ -51,7 +50,7 @@ $filters = array(
              */
             array(
                 'filter'   => 'admin_bar_menu',
-                'callback' => array($optionPage, 'adminToolbar'),
+                'callback' => array($wc_el_inv_optionPage, 'adminToolbar'),
                 'priority' => 100,
             ),
 
@@ -72,6 +71,25 @@ $filters = array(
                 'callback' => 'WcElectronInvoice\\Xml\\CreateXml::deleteTempZipFiles',
                 'priority' => 100,
             ),
+
+            /**
+             * Protected diagnostic log viewer.
+             */
+            array(
+                'filter'   => 'admin_post_wc_el_inv_view_log',
+                'callback' => 'WcElectronInvoice\\Functions\\viewDiagnosticLog',
+                'priority' => 10,
+            ),
+            array(
+                'filter'   => 'wp_abilities_api_categories_init',
+                'callback' => 'WcElectronInvoice\\Abilities\\InvoiceAbilities::registerCategory',
+                'priority' => 20,
+            ),
+            array(
+                'filter'   => 'wp_abilities_api_init',
+                'callback' => 'WcElectronInvoice\\Abilities\\InvoiceAbilities::register',
+                'priority' => 20,
+            ),
         ),
         'filter' => array(
             /**
@@ -82,7 +100,7 @@ $filters = array(
             array(
                 'filter'   => 'w3tc_can_print_comment',
                 'callback' => function ($can_print) {
-                    if (defined('IS_POP_XML_RESPONSE') && IS_POP_XML_RESPONSE === true) {
+                    if (defined('WC_EL_INV_IS_XML_RESPONSE') && WC_EL_INV_IS_XML_RESPONSE === true) {
                         return false;
                     }
 
@@ -90,8 +108,9 @@ $filters = array(
                 },
                 'priority' => 10,
             ),
+
         ),
     ),
 );
 
-return apply_filters('wc_el_inv-filters', $filters);
+return apply_filters('wc_el_inv-filters', $wc_el_inv_filters);

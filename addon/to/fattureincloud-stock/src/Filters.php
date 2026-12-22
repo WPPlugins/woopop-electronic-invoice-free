@@ -3,7 +3,6 @@
  * Filters.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -33,7 +32,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Filters
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class Filters

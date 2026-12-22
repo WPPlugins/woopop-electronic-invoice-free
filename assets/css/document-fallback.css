@@ -1,0 +1,118 @@
+/*
+ * Stand-alone fallback pages served by the document endpoints (overquota / business
+ * errors) when a browser tab is opened on a XML/PDF link. Loaded through
+ * wp_print_styles() in src/Functions/CloudApi.php.
+ */
+
+/* Overquota page */
+body {
+    background: #f6f7f7;
+    margin: 0;
+    padding: 24px;
+}
+.overquota_html_wrap {
+    max-width: 760px;
+    margin: 40px auto;
+    padding: 30px 30px 55px;
+    font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+    line-height: 1.5;
+    color: #1d2327;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+.overquota_html_logo {
+    display:block;
+    width:120px;
+    max-width:100%;
+    margin:0 0 22px 0;
+}
+.overquota_html_wrap h1 {
+    margin:0 0 12px 0;
+    font-size:28px;
+}
+.overquota_html_wrap p {
+    margin:0 0 16px 0;
+    font-size:16px;
+}
+.overquota_html_wrap p.breadcrumb {
+    font-size:14px;
+}
+.overquota_html_button {
+    background:    #ff5f5e;
+    color:         #fff;
+    border-radius: 10px 0 10px 10px;
+    box-shadow:    4px 4px 0 0 #a8dadc;
+    border:        0;
+    font-size:     18px;
+    padding:       12px 26px 12px 26px;
+    line-height:   18px;
+    transition:    all 0.2s ease;
+    text-decoration: none !important;
+    margin-top: 10px;
+    display: inline-block;
+}
+.overquota_html_button:hover,
+.overquota_html_button:focus,
+.overquota_html_button:active {
+    background: #a8dadc !important;
+    box-shadow: none !important;
+}
+.overquota_html_button.secondary {
+    background: #fff;
+    color: #1d2327;
+    border: 1px solid #dcdcde;
+    box-shadow: none;
+    margin-left: 10px;
+}
+.overquota_html_close_help {
+    display:none;
+    margin-top:12px;
+    font-size:13px;
+    color:#50575e;
+}
+
+/* Document error page */
+.document_error_html_wrap {
+    max-width: 760px;
+    margin: 40px auto;
+    padding: 30px 30px 40px;
+    font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, sans-serif;
+    line-height: 1.5;
+    color: #1d2327;
+    border: 1px solid #ccc;
+    border-radius: 5px;
+}
+.document_error_html_logo {
+    display:block;
+    width:120px;
+    max-width:100%;
+    margin:0 0 22px 0;
+}
+.document_error_html_wrap h1 {
+    margin:0 0 12px 0;
+    font-size:28px;
+}
+.document_error_html_wrap p {
+    margin:0 0 16px 0;
+    font-size:16px;
+}
+.document_error_html_wrap .meta {
+    font-size:13px;
+    color:#50575e;
+}
+.document_error_html_button {
+    background: #fff;
+    color: #1d2327;
+    border: 1px solid #dcdcde;
+    border-radius: 10px 0 10px 10px;
+    font-size: 16px;
+    padding: 12px 26px;
+    line-height: 18px;
+    cursor: pointer;
+}
+.document_error_html_close_help {
+    display:none;
+    margin-top:12px;
+    font-size:13px;
+    color:#50575e;
+}

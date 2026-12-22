@@ -39,7 +39,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Tabs
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class Tabs

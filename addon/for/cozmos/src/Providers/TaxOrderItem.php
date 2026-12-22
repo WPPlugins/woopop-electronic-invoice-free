@@ -71,7 +71,7 @@ class TaxOrderItem extends TaxOrderItemAbstract {
 	}
 
 	public function get_label() {
-		return esc_html__( 'Imposte', WC_EL_INV_TEXTDOMAIN );
+		return esc_html__( 'Taxes', WC_EL_INV_TEXTDOMAIN );
 	}
 
 	/**

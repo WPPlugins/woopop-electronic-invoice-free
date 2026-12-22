@@ -3,7 +3,6 @@
  * Webhooks.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -115,21 +114,18 @@ function webHookActions($output, $id, $item = null, string $provider = 'woocomme
     }
 
     $output         .= '<div class="pop_to_webhook_actions">';
-    $output         .= sprintf('<hr><h4>%s:</h4>', __('Webhook actions', WC_EL_INV_TEXTDOMAIN));
-    $level          = \WcElectronInvoice\Wizard::popGetUserLevel();
+    $output         .= sprintf('<hr><h4>%s:</h4>', __('Webhook', WC_EL_INV_TEXTDOMAIN));
     $buttonText     = esc_html__('Send to Webhook', WC_EL_INV_TEXTDOMAIN);
     $buttonTextSent = esc_html__('Sent', WC_EL_INV_TEXTDOMAIN);
 
-    if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') ||
-        (is_object($webhookResponse) &&
-         200 === $webhookResponse->status_code &&
-         $webhookResponse->success &&
-         ! empty($webhookResponse->webhook_response)
-        )
+    if (is_object($webhookResponse) &&
+        200 === $webhookResponse->status_code &&
+        $webhookResponse->success &&
+        ! empty($webhookResponse->webhook_response)
     ) {
         $output .= "<a disabled='disabled' data-provider='{$provider}' data-id='{$id}' class='disabled send-webhook button button-primary' id='send_webhook_{$id}'>{$buttonTextSent}</a>";
     } else {
-        $output .= "<a href='javascript:;' data-provider='{$provider}' data-id='{$id}' class='api-action send-webhook button button-primary' id='send_webhook_{$id}'>{$buttonText}</a>";
+        $output .= "<a href='#' data-provider='{$provider}' data-id='{$id}' class='api-action send-webhook button button-primary' id='send_webhook_{$id}'>{$buttonText}</a>";
     }
     $output .= '</div>';
 
@@ -142,18 +138,42 @@ function webHookActions($output, $id, $item = null, string $provider = 'woocomme
  * @return mixed|void
  * @throws \Exception
  */
-function sendWebhook()
+function sendWebhook($internalRequest = null)
 {
     $usePoPWebhookId = usePoPWebhook();
     $licenseKey      = OptionPage::init()->getOptions('license_key') ?? null;
-    $level           = \WcElectronInvoice\Wizard::popGetUserLevel();
-    $provider        = sanitize_text_field(\WcElectronInvoice\Functions\filterInput($_POST, 'provider') ?? '');
-    $id              = sanitize_text_field(\WcElectronInvoice\Functions\filterInput($_POST, 'id') ?? '');
-    $action          = \WcElectronInvoice\Functions\filterInput($_POST, 'action') ?? null;
-    $method          = \WcElectronInvoice\Functions\filterInput($_POST, 'method') ?? null;
 
-    if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth') || ! $usePoPWebhookId) {
-        if ('cronjob' !== $method) {
+    // An internal call (WP-Cron) hands over its own parameters as an array; a browser request needs the nonce and the
+        // capability. WordPress itself calls AJAX hooks with an empty string as first argument, which is not an array.
+    if (! is_array($internalRequest)) {
+        if (! check_ajax_referer('wc_el_inv_ajax-ajax_nonce', 'nonce', false)) {
+            wp_send_json_error(['message' => esc_html__('Unauthorized.', WC_EL_INV_TEXTDOMAIN)]);
+            return;
+        }
+        if (! current_user_can(apply_filters('wc_el_inv-options-capability', \WcElectronInvoice\Plugin::$capability))) {
+            wp_send_json_error(['message' => esc_html__('Forbidden.', WC_EL_INV_TEXTDOMAIN)]);
+            return;
+        }
+    }
+
+    // An internal call hands its own parameters over; a browser request has just been verified above, and its fields are
+    // unslashed and sanitized where they are read.
+    $provider = is_array($internalRequest)
+        ? \WcElectronInvoice\Functions\requestField($internalRequest, 'provider')
+        : ( isset( $_POST['provider'] ) && is_scalar( $_POST['provider'] ) ? sanitize_text_field( wp_unslash( $_POST['provider'] ) ) : '' );
+    $id = is_array($internalRequest)
+        ? \WcElectronInvoice\Functions\requestField($internalRequest, 'id')
+        : ( isset( $_POST['id'] ) && is_scalar( $_POST['id'] ) ? sanitize_text_field( wp_unslash( $_POST['id'] ) ) : '' );
+    $action = is_array($internalRequest)
+        ? \WcElectronInvoice\Functions\requestField($internalRequest, 'action', 'text', null)
+        : ( isset( $_POST['action'] ) && is_scalar( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : null );
+    $method = is_array($internalRequest)
+        ? \WcElectronInvoice\Functions\requestField($internalRequest, 'method', 'text', null)
+        : ( isset( $_POST['method'] ) && is_scalar( $_POST['method'] ) ? sanitize_text_field( wp_unslash( $_POST['method'] ) ) : null );
+    $shouldRespond   = \WcElectronInvoice\Functions\shouldRespondWithImmediateError($method, ['cronjob']);
+
+    if (! $usePoPWebhookId) {
+        if ($shouldRespond) {
             wp_send_json_error([
                 'message' => esc_html__('Action not allowed.',
                     WC_EL_INV_TEXTDOMAIN),
@@ -165,7 +185,7 @@ function sendWebhook()
 
     // I check the action parameter if it does not match I get an error
     if ('sendWebhook' !== $action) {
-        if ('cronjob' !== $method) {
+        if ($shouldRespond) {
             wp_send_json_error([
                 'message' => esc_html__('Action not valid.',
                     WC_EL_INV_TEXTDOMAIN),
@@ -194,8 +214,9 @@ function sendWebhook()
          ! empty($webhookResponse->webhook_response))
     ) {
 
-        if ('cronjob' !== $method) {
+        if ($shouldRespond) {
             wp_send_json_error([
+                // translators: %s: webhook meta key to delete before resending.
                 'message' => sprintf(esc_html__('Invalid action: Webhook has already been sent, please delete "%s" data to resend',
                     WC_EL_INV_TEXTDOMAIN),
                     $webhookMetaKey
@@ -223,6 +244,7 @@ function sendWebhook()
     }
 
     if (json_last_error() !== JSON_ERROR_NONE || ! is_object($response)) {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- legitimate operational logging, not leftover debug code
         \WcElectronInvoice\Functions\log("Webhook Response > Invalid Json:\n" . print_r($data,
                 true) . "\n");
         $order->update_meta($webhookMetaKey, wp_json_encode([
@@ -236,7 +258,7 @@ function sendWebhook()
             'created_at'       => current_time('mysql'),
         ]));
 
-        if ('cronjob' !== $method) {
+        if ($shouldRespond) {
             wp_send_json_error([
                 'message' => esc_html__('Webhook Response > Invalid Json.',
                     WC_EL_INV_TEXTDOMAIN),
@@ -260,10 +282,11 @@ function sendWebhook()
     ]));
 
     if (! $response->success) {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- legitimate operational logging, not leftover debug code
         \WcElectronInvoice\Functions\log("Webhook Response > " . $response->message . "\n" . print_r($response,
                 true) . "\n");
 
-        if ('cronjob' !== $method) {
+        if ($shouldRespond) {
             wp_send_json_error([
                 'message' => $response->message,
                 'check'   => 'success',
@@ -275,7 +298,7 @@ function sendWebhook()
         return;
     }
 
-    if ('cronjob' !== $method) {
+    if ($shouldRespond) {
         wp_send_json_success([
             'message'  => $response->message,
             'provider' => $provider,
@@ -286,6 +309,7 @@ function sendWebhook()
         return;
     }
 
+    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- legitimate operational logging, not leftover debug code
     \WcElectronInvoice\Functions\log($response->message . "\n" . print_r([
             'provider' => $provider,
             'order_id' => $id,
@@ -336,22 +360,17 @@ function webHookScheduled(string $hook, array $data, int $time): bool
  */
 function webHookScheduledCron(
     int $orderID,
-    string $from = null,
-    string $to = null,
+    ?string $from = null,
+    ?string $to = null,
     string $provider = 'woocommerce'
 ): bool {
     $webHookData = webHookData();
 
-    $devTime  = time() + MINUTE_IN_SECONDS * 5 + mt_rand(1, 10);
-    $prodTime = time() + HOUR_IN_SECONDS * (int)$webHookData->automatic_sending_webhook_time + mt_rand(1, 10);
+    $devTime  = time() + MINUTE_IN_SECONDS * 5 + wp_rand(1, 10);
+    $prodTime = time() + HOUR_IN_SECONDS * (int)$webHookData->automatic_sending_webhook_time + wp_rand(1, 10);
     $prodTime = apply_filters('wc_el_inv-webhook_job_timing', $prodTime);
 
     $cronTime = 'dev' === WC_EL_INV_ENV ? $devTime : $prodTime;
-
-    $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-    if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
-        return false;
-    }
 
     if ('yes' !== $webHookData->enable_automatic_sending_webhook) {
         return false;
@@ -386,7 +405,7 @@ function webHookScheduledCron(
         // FROM completed or FROM equal TO or TO not completed return false
         if ($valueOrderStatus === $from || $from === $to || $valueOrderStatus !== $to) {
             $nextScheduled = wp_next_scheduled(
-                'PoPToSDIJobsScheduledImport',
+                'PoPToWebhookJobsScheduledImport',
                 [$order->get_id(), $provider]
             );
             // Clear scheduled

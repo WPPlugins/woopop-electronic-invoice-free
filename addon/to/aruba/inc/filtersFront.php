@@ -2,8 +2,6 @@
 /**
  * filtersFront.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -53,6 +51,7 @@ return apply_filters('waf-filters_admin', array(
                 ),
                 'callback'      => 'WooPoPToFattureAruba\\Jobs::autoCompleted',
                 'priority'      => 10,
+                'accepted_args' => 1,
             ),
         ),
         'filter' => array(),

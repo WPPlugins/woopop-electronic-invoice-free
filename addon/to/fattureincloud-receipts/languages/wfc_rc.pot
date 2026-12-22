@@ -22,11 +22,36 @@ msgstr ""
 "X-Poedit-SearchPathExcluded-0: node_modules\n"
 "X-Poedit-SearchPathExcluded-1: assets\n"
 
-#: index.php:149
+#: index.php:487
 msgid "Receipt Document created successfully!"
 msgstr ""
 
-#: index.php:206
+#: index.php:553
 #, php-format
 msgid "Receipt Document ID %s successfully deleted"
+msgstr ""
+
+#: index.php:299
+#, php-format
+msgid "Corrispettivo not registered for order: #%s"
+msgstr ""
+
+#: index.php:300
+msgid "Oops, something is wrong!"
+msgstr ""
+
+#: index.php:301
+msgid "Order: "
+msgstr ""
+
+#: index.php:302
+msgid "The receipt was created on Fatture in Cloud, but its corrispettivo was not registered. It will be tried again automatically by the twice daily job; check it on Fatture in Cloud."
+msgstr ""
+
+#: index.php:304
+msgid "Errors:"
+msgstr ""
+
+#: index.php:491
+msgid "The corrispettivo was not registered: it will be tried again automatically."
 msgstr ""

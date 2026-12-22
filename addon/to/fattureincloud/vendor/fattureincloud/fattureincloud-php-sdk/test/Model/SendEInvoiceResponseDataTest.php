@@ -1,8 +1,9 @@
 <?php
+
 /**
  * SendEInvoiceResponseDataTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -87,9 +88,7 @@ class SendEInvoiceResponseDataTest extends TestCase
      */
     public function testSendEInvoiceResponseData()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\SendEInvoiceResponseData::class, $this->object);
     }
 
     /**
@@ -97,7 +96,7 @@ class SendEInvoiceResponseDataTest extends TestCase
      */
     public function testPropertyName()
     {
-        TestCase::assertEquals($this->object['name'], $this->array['name']);
+        $this->assertEquals($this->array['name'], $this->object->getName());
     }
 
     /**
@@ -105,6 +104,6 @@ class SendEInvoiceResponseDataTest extends TestCase
      */
     public function testPropertyDate()
     {
-        TestCase::assertEquals($this->object['date'], $this->array['date']);
+        $this->assertEquals($this->array['date'], $this->object->getDate());
     }
 }

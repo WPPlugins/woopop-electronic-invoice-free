@@ -1,3 +1,699 @@
+= 7.4.0 - 21/12/2026 =
+Fixed: the normative reference for N5 is prefilled with art. 74-ter only for travel agencies (RF11). Other shops start with an empty field; saved texts are kept.
+Fixed: Italian shops now choose, in POP > Documents, the nature and normative reference of the lines without VAT of Italian customers, so exempt sales are no longer sent as N2.2. Confirm your choice after updating: until then, invoices of Italian customers with product lines without VAT are not sent to SdI. Orders that contain gift vouchers are not recognized and have to be handled by hand: the sale of a multi-purpose voucher is not a VAT operation and must not be invoiced.
+Fixed: in the block checkout, a customer who creates an account while ordering now finds the fiscal data (customer type, tax code, VAT number) in the new profile.
+Changed: sending a document to France through POP now shows the result in the order: the document identifier and status are saved instead of a generic "invalid xml" error. E-reporting is not covered yet.
+
+= 7.3.5 - 15/12/2026 =
+Fixed: the block checkout no longer stops with "Fill in all required billing fields" when the customer type or document type is preselected on screen and the customer did not touch it: the value you see is now the value that is sent.
+Fixed: Paid Memberships Pro orders that already have an invoice number no longer take today as their invoice date when they are saved again (for example by a note added by the payment gateway).
+Fixed: the requests the site makes to itself to create XML and PDF files now send your login cookies only to your own site, even when a request is redirected to another address.
+Changed: the database queries for invoice numbering and Paid Memberships Pro orders pass their values in a safer way. Results are unchanged.
+
+= 7.3.4 - 14/12/2026 =
+Fixed: automatic sending works again: since 7.3.3 a document built in the background could be altered, and Fatture in Cloud receipts and invoices failed with "__toString() on null".
+Fixed: the confirmation of "Download XML" no longer says that generating the documents may use credits: generating them is free.
+Fixed: Paid Member Subscriptions invoices and receipts generated after the payment day are now dated on the day the payment was completed, not on the day they are generated.
+Fixed: Paid Member Subscriptions payments report their real completion date instead of today, so invoice and receipt numbers restart on the new year when "Reset the numbers" is ticked.
+Fixed: with "Reset the numbers" never ticked, credit notes with their own numbering no longer restart from 1 on the new year. Counters are reset only with the box ticked.
+
+= 7.3.3 - 09/12/2026 =
+Fixed: in Sandbox the Notifications button no longer asks for the production channel to be registered and no longer shows "Unexpected response from server": it checks the Sandbox account, and when the service refuses the request its own message is shown.
+Fixed: saving an order in the admin no longer ends on a browser XML error page ("lsaquo") when the XML file has to be created during the save.
+Changed: downloading a file from the admin (Save XML, ZUGFeRD) no longer opens a new tab: a loading indicator is shown and, if the download fails, the reason appears in a dialog on the same screen.
+Fixed: a WooCommerce refund with no products, shipping or fees no longer produces an invalid credit note: POP now explains that the note has to be issued outside the plugin. Credit notes already sent are unchanged.
+Fixed: with "Generate proforma in HTML" on, the proforma page is now filtered before it is shown: only the layout, text and images of the document are kept, nothing that could run in the browser. It looks the same as before.
+Fixed: shops in an EU country without a state or province (for example France or Germany) no longer write a PHP warning in the log each time a document is created.
+Changed: "Download XML" in the Invoices list now asks for a confirmation first, showing how many documents and which filters are included, because documents without a saved XML file are generated and may use credits.
+Fixed: at the end of the setup wizard, POP now saves the account details and the connection only when they belong to the account whose email you verified with the code; otherwise nothing is saved and you are asked, in your language, to verify your email again, with a button to reload the page and an automatic reload after 10 seconds.
+
+= 7.3.2 - 02/12/2026 =
+Changed: the plugin is now called "POP – E-invoicing Suite for WooCommerce: SdI, PEPPOL, KSeF" in the Plugins list and on WordPress.org, to show that one plugin covers every supported e-invoicing network. The plugin slug, your settings and your data are unchanged.
+Changed: tested with WordPress 7.2 and PHP 8.6.
+Fixed: with Invoices in Cloud and "Add virtual stamp duty" on, the 2 euro virtual stamp duty is no longer added to every order above 77.47 euro: it is added only when the document needs it, the same as the electronic invoice sent to SdI.
+Fixed: with Invoices in Cloud, the twice daily job no longer stops at the first order that Invoices in Cloud refuses: the other orders get their document in the same run, and the connection is renewed a few minutes before it expires.
+Fixed: Invoices in Cloud receipts: the corrispettivo now carries the same totals as its receipt (no longer zero), with lines that add up to them, it is always linked to its own order, and one that fails after its receipt is tried again automatically twice a day without creating duplicates, with an email that names the corrispettivo instead of the invoice.
+Changed: invoices and credit notes dated from 1 January 2027 now cite the new Italian VAT consolidated act (D.Lgs. 10/2026) in the normative references POP writes for you, for example "Esente art. 37 D.Lgs. 10/2026" instead of "Esente art. 10 DPR 633/72". Documents dated up to 31 December 2026 keep the previous references, and the settings now point out the references you typed yourself that still cite DPR 633/72, so you can update them.
+Fixed: the ZIP of the XML files and the documents the plugin reads by itself (e-mail attachment, membership plugins, background tasks) now use the XML file already saved for each document instead of creating it again, so a document already sent keeps the file that was sent.
+Fixed: with automatic XML saving, simultaneous downloads or bulk actions, two orders could get the same XML file name, and downloading the XML of one invoice could give the file of another. Each document now gets its own file name and its own saved file.
+Fixed: the "POP Checkout Fields" block shows the tax fields again in the editor of the checkout page on WordPress 7.1 and later, and now uses the current WordPress block and React interfaces, so the block checkout keeps working with the next versions.
+Fixed: in the block checkout the tax fields now always follow the shop rules from the first page load, for example the customer type and the tax code stay hidden for a customer outside the EU when the shop does not ask for them there.
+Fixed: with debug mode on, WordPress no longer warns that the plugin translations are loaded too early, and the tabs of the settings page now always follow the language of the logged in user, also when it differs from the site language.
+Fixed: the Zoho connection check no longer puts your POP license key in the web address of the request, so the key no longer shows up in server and proxy access logs; it is now sent only inside the request.
+Fixed: the library the plugin uses to talk to Invoices in Cloud and Aruba is updated to a version with no known security issues.
+Changed: the setup wizard now explains that, without a POP account, the POP service already builds your documents from the order data, and that the account is only needed to send them through a delivery channel.
+
+= 7.3.1 - 13/11/2026 =
+Fixed: the XML orders list no longer crashes with Invoices in Cloud active when a membership refund (credit note) is listed.
+Fixed: with "Generate proforma in HTML" on, the invoice link of the customer now shows the proforma page in the browser instead of downloading a file that cannot be opened.
+Changed: the settings tabs, the setup wizard and the invoice list filters now open only from the plugin's own menus and links (an address typed by hand opens General and shows the unfiltered list), and every form and link the plugin handles is checked once more for security.
+Fixed: the settings you save or import are now cleaned in depth: text nested inside a setting is cleaned too, not only the first level.
+Fixed: the link that opens the PDF of an invoice is now valid only for one document of one source (shop orders or memberships), so a link for a shop order can no longer open a membership order that has the same number. The link must also name its source, and a link sent before this update asks to be requested again.
+Fixed: the setup wizard and "Refresh license info" now save only the settings they are meant to set, and only when the values are valid; anything else sent back by the POP account is ignored. The General settings tab and the settings import write only the plugin's own known options.
+Fixed: the document number in the WooCommerce orders page shows the Invoices in Cloud icon and sync button again instead of raw HTML, for invoices and credit notes.
+
+= 7.3.0 - 29/10/2026 =
+Added: invoices and credit notes for an intra-EU supply of goods (exemption code VATEX-EU-IC) now carry the country the goods are delivered to: the shipping country of the order, or the billing country when the checkout asks for a single address.
+Changed: the tax exemption code fields in the settings and on the order now explain that they expect an official VATEX code (for example VATEX-EU-IC or VATEX-EU-AE), only for zero-rate sales.
+Fixed: a tax exemption code saved for a customer whose order has VAT on every line is no longer sent with the document, so the document is not refused.
+Fixed: the customer's post code is now sent as it is on the order in a PEPPOL document also on the PEPPOL sandbox, where a customer abroad used to get the placeholder 00000 that only SdI needs.
+
+= 7.2.3 - 21/10/2026 =
+Fixed: security: the block checkout now stores only the plugin's own invoice fields on the order and on the customer profile, and the tax details on the order confirmation page are shown only to the customer who can see that order.
+
+= 7.2.2 - 21/10/2026 =
+Fixed: an invoice not yet sent now follows a refund of its items: the product and fee lines go down by what was refunded, so the lines and the total match. An invoice already sent or marked as sent no longer changes when the order is refunded, wherever it is generated again (for example the PDF in My account).
+Fixed: a document not sent yet is built again from the current order data every time you save the order, and a document already sent keeps its files. After Undo the document is built again with the current settings, so a corrected invoice or credit note can be sent again.
+Fixed: the invoice, receipt and credit note links that customers see in My account no longer include the site secret key in the address.
+Fixed: when the invoice or receipt PDF cannot be generated, the download now shows an error instead of a file that cannot be opened.
+Fixed: in the block checkout, the order summary and the order screen no longer show a tax code, VAT number or SdI code that was removed from the order (for example after choosing a receipt).
+Fixed: in Peppol and KSeF shops, the Paid Memberships Pro and Paid Member Subscriptions checkouts now report a tax code that is too short outside Italy while the customer types, as the other checkouts do.
+Fixed: a customer's saved VAT number and SdI code now come only from company and freelance customers who see those fields, in the classic, block and Paid Memberships Pro checkouts, so a private customer or a receipt no longer fills them in or empties them for the next checkout.
+Fixed: in Paid Memberships Pro checkouts, a tax code that the customer clears is now saved as empty, so the old code no longer comes back in the next checkout or ends up on the invoice of a freelance customer.
+Fixed: in Paid Memberships Pro, a receipt no longer saves placeholder VAT, recipient code and tax code values on the order, the invoice data or the customer profile.
+Fixed: in Paid Memberships Pro, the tax code of a freelance customer no longer comes from an old customer profile on invoices and renewals, and Peppol and KSeF shops no longer keep a tax code for freelance and company customers.
+Fixed: the credit usage text in the SdI settings no longer mentions a credit for generating the XML or a minimum of 2 credits per invoice, since only the sending costs a credit.
+Fixed: each credit note of an order now keeps its own SdI data and files: a second credit note no longer replaces the first, a credit note already sent cannot be sent twice, and Undo clears only that credit note.
+Fixed: the credit usage texts in the PEPPOL settings no longer mention a credit for generating the document or a minimum of 2 credits, and the ZUGFeRD note now says 1 credit per bundle instead of 2.
+Fixed: the credit usage text in the KSeF settings no longer mentions a credit for generating the document or a minimum of 2 credits.
+
+= 7.2.1 - 13/10/2026 =
+Added: in the checkout settings, Peppol and KSeF shops can now choose how the tax code of a private customer works (not shown, optional, required everywhere, in the EU or in Italy only), without writing code.
+Fixed: in Peppol and KSeF shops, the tax code in the classic and block checkouts now follows the country the customer picks (required mark, optional text or hidden) without reloading the page, and a required code left empty is reported once.
+Fixed: a shop that makes the tax code mandatory no longer blocks customers outside the EU when the checkout does not show them the field (classic, block, Paid Memberships Pro and Paid Member Subscriptions checkouts).
+Fixed: in Peppol and KSeF shops, a tax code of a customer outside Italy needs at least 6 letters or digits when it is filled in, required or optional (a shorter optional code used to be accepted).
+Fixed: in the Paid Memberships Pro and Paid Member Subscriptions checkouts, a filled tax code that is too short, or an Italian one in the wrong format, is now refused, with every payment gateway.
+Fixed: a customer's saved tax code is no longer cleared by an order that does not use it (a company, a receipt, a country where the field is not shown), and the checkout fills in a company's tax code with its VAT number.
+Improved: in the block checkout, the invoice fields now look like the native WooCommerce fields (no asterisk, a small red message under the field instead of a large notice), in every shop with the block checkout, SdI shops included.
+Fixed: in the block checkout, the VIES check of the VAT number and the Italian tax code check (when enabled) now work from the first moment, not only after the customer changes the customer type.
+Fixed: the Paid Member Subscriptions checkout now recognizes the customer type and the document choice it receives, so the fiscal fields required for a company or freelance customer are checked too, and changing the document choice no longer stops the billing fields from updating.
+Fixed: the Import options box on the settings page is now always empty and no longer re-applies an old import every time you save.
+
+= 7.2.0 - 09/10/2026 =
+Fixed: orders paid at checkout with Stripe or PayPal are now picked up for automatic invoicing in Fatture in Cloud, instead of depending on which request completed the payment.
+Improved: the Fatture in Cloud log now says why an order was skipped by the automatic import and why a scheduled import failed, so a missing invoice is easier to trace.
+Improved: when an invoice is rejected as invalid, you now see which field to fix, with the value sent, the reason and a suggestion, instead of a generic message.
+Improved: the Paid Memberships Pro checkout no longer mentions the plugin name in the text that explains why the invoice fields are collected.
+Fixed: the XML documents list no longer stops with an error when you filter by only a start date or only an end date on sites that use Cozmos or Paid Memberships Pro; an empty date is now ignored instead of filtering on 1 January 1970.
+Fixed: the invoice PDF is now attached to the completed-order email also when the order is completed automatically (payment gateway, scheduled task) and not by an administrator; when the PDF cannot be created the email is sent without it, instead of carrying an error page as attachment.
+Fixed: in the XML documents list, the date filter now also applies to Paid Memberships Pro and Paid Member Subscriptions orders when you filter completed orders; before, they showed up even with dates outside the range.
+Fixed: the nature code of an operation without VAT is now sent to the SdI without the number that the selector adds to it (for example N3.1 instead of N3.1_1), also for shops outside Italy and for orders already created, so these documents are no longer rejected.
+Fixed: the per-product reverse charge setting and the free gift product setting work again at checkout and in the invoice: products excluded or included one by one are now taken into account when the VAT is calculated.
+Fixed: data read from checkout forms, admin pages and download links is now cleaned before it is used. Custom code hooked on the default customer type and the reverse-charge save filters now receives only the invoice checkout fields (cleaned) instead of the whole submitted form.
+Fixed: the very first time the settings are saved, the values are now cleaned and stored exactly like on every later save; before, they were stored as typed.
+Fixed: saving a WooCommerce order or a Cozmos payment in the admin no longer deletes the already-generated invoice/credit-note files unless the data they are built from actually changed.
+Fixed: the links that download or view an invoice XML or PDF, or export the orders CSV, from the admin now carry a security check that expires with the page. A link saved in the browser or copied from an older page asks you to reload the page instead of downloading.
+Fixed: invoice fields sent with a WooCommerce, Paid Memberships Pro or Paid Member Subscriptions form are now stored only when the form comes from your own pages, so a checkout page kept in a long-lived cache has to be refreshed to keep saving them.
+Fixed: the CSV export of orders that have no phone number, company or address no longer writes warnings to the debug log; the missing details are simply left blank.
+Fixed: marking orders as completed in bulk now skips the invoice PDF email attachment from either bulk menu of the orders list, as intended; before, only the top menu did.
+Fixed: your license key and integration settings are no longer written to the server's PHP error log when you connect your account or refresh the license info.
+Fixed: saving a document no longer interferes with other plugins that watch file deletion, such as CDN or media offload plugins, and files can be deleted normally afterwards.
+Fixed: the POP entry in the admin bar is now shown only to users who can manage the plugin, instead of to every logged-in user.
+Fixed: the notice shown when no supported provider is active now names the plugin correctly and tells you to activate WooCommerce or a supported membership plugin.
+Fixed: the settings page now carries the name of the plugin in the browser tab, instead of a fixed "Electronic Invoice - Settings" text.
+Fixed: the next invoice number shown in the settings is now always up to date after an invoice is generated, also on sites that use an object cache such as Redis; before, an old number could be shown and saved back.
+Fixed: the XML documents list no longer stops with an error when you search for the number of a credit note, or when the address contains a date filter that is not a valid date; the credit note is found, and an invalid date is ignored.
+Added: in shops outside Italy, private customers can now enter their tax code at checkout (optional) and it is printed on the PDF; the XML documents stay the same. Shop owners can make the field required or hide it with a filter.
+
+= 7.1.1 - 29/09/2026 =
+Fixed: the "Contact us" link on the settings page is now shown as the intended green button in the corner of the screen; a missing closing bracket in the admin stylesheet had silently dropped that style (and the "share anonymous usage data" notice spacing next to it) since it was introduced.
+Removed: the third-party chat widget on the settings page is gone; "Contact us" is now a simple, styled link to the support ticket page on every package, with nothing loaded from outside WordPress.org.
+
+= 7.1.0 - 29/09/2026 =
+Fixed: the POP orders list no longer stops with a fatal error when a refund contains an item whose product has been deleted; the list loads and the item simply has no SKU.
+Fixed: a credit note that refunds a line whose product was deleted from the shop now keeps that line in the generated document; before, the line was left out and the document total did not match its lines.
+Fixed: "Download CSV orders" no longer stops with a fatal error when the list includes a credit note with a line whose product was deleted from the shop.
+Fixed: the PEPPOL panel of a WooCommerce credit note now shows the create and status buttons when the customer of the original order is a business with a VAT number; before, it always showed the "business customers only" notice.
+Fixed: the KSeF panel of a WooCommerce credit note now correctly shows the "business customers only" notice when the customer of the original order is private; before, the notice never appeared for a credit note and a KSeF document could be attempted for a private customer.
+Fixed: in the order edit page, the SdI, PEPPOL, KSeF and Zoho buttons inside each refund row are now spaced and centered like the ones in the order panel; before, they were stuck together.
+Fixed: the "Download XML" button is enabled again once the download finishes or fails; before, it stayed disabled until the page was reloaded.
+Fixed: "Download CSV orders" now downloads the file without opening a new tab, and problems such as "file already up to date" or a folder that is not writable appear as a message on the same page instead of a blank error page.
+Fixed: on WooCommerce, "Mark as sent" on a credit note in the admin now saves the sent status and date, and "Undo" brings it back to not sent; before, the credit note stayed as not sent.
+Fixed: "Undo" on a credit note in the order screen now clears its Peppol reference, so the credit note can be sent again; before, only the undo from the documents list worked.
+Fixed: "Undo" now clears the KSeF reference of an invoice or credit note, so the document can be sent again; before, it stayed marked as sent.
+Fixed: the validation errors returned by SdI for a credit note are now shown on the credit note; before, they were saved under the invoice and never appeared.
+Fixed: the "Invoice" and "Receipt" buttons in the My Account orders list no longer show a "rest_forbidden" error to the customer who owns the order; the PDF opens again.
+Added: customers can now open the credit note PDF of a refunded order from the My Account orders list, with one "Credit note" button per refund next to the invoice button.
+Fixed: on the Paid Memberships Pro checkout, the VAT number messages (for example "Missing data for VAT verification") no longer show apostrophes as "&#039;" in languages such as Italian.
+Fixed: on Paid Memberships Pro, a customer who buys as a private person is no longer zero-rated by the reverse charge because of a VAT number left over from an earlier company purchase on the same account.
+Fixed: on Paid Memberships Pro, an order placed as a private customer no longer picks up the VAT number, company name, SdI code and tax code saved from an earlier purchase of the same account as a company.
+Fixed: with "Enable saving to directory" on, the invoice XML is now saved when an order is completed even if the internal request that fetches it fails or returns a page instead of the XML; before, no file was saved in that case.
+Fixed: saving generated XML files to a directory ("Enable saving to directory") now works on every plan; it was still skipped on the Free plan.
+Fixed: turning off "Enable saving to directory" (XML) in the invoice settings now actually saves; before, unchecking it and saving left it enabled.
+Fixed: orders from customers outside the EU now use the exemption code and normative reference you set for non-EU customers, instead of a default code. This includes non-EU companies with a VAT number, and non-EU private customers on Paid Memberships Pro and Cozmos.
+Fixed: Paid Memberships Pro orders with a zero subtotal (for example free or fully discounted memberships) no longer cause a fatal error when their tax details are read.
+Fixed: on Paid Memberships Pro, changing an order to "refunded" in the admin no longer causes a fatal error, and the credit note is generated correctly.
+Fixed: on Paid Memberships Pro, refunding an order no longer builds the credit note XML (and no longer contacts POP) unless saving XML files to a directory is enabled; the credit note number and date are still assigned.
+Fixed: on Paid Memberships Pro, the invoice and the credit note of an order no longer replace each other in the generated files ("Cached generated files" panel of the order), and the invoice files are no longer deleted when you save the order without changing its fiscal data or move it to "refunded".
+Fixed: the integration settings links now open the English API integrations page instead of the broken Italian account URL.
+Fixed: saving or importing the POP settings can now only change POP's own options. Other WordPress options contained in an imported file or in a tampered form are ignored, and imported values are cleaned like the ones typed in the form.
+Fixed: the "Dismiss" and "Don't show again" links of the POP notices (free-plan credits, connect your account, review request) now work only when clicked from the WordPress admin, and the `param_args=true` payload preview is now available to administrators only and no longer shows the license key.
+Fixed: the block-based WooCommerce checkout no longer writes a "called incorrectly" notice per invoice field to the debug log on every checkout and Store API request when WP_DEBUG is on.
+Fixed: on the block-based WooCommerce checkout, a tax code typed by the customer is no longer blanked after a VAT check, which blocked the order with "Fill in all required billing fields" and could save it without the tax code.
+Fixed: on the block-based WooCommerce checkout, an invalid or missing tax code of an Italian private customer is now rejected even when the "Invoice/Receipt" choice field is off, like on the classic checkout; before, the order was created with the wrong code.
+Fixed: the tax code is no longer required for customers outside Italy, even with "Yes, make the fields required"; only the VAT number follows that setting. The setting is now called "VAT number for EU customers" and explains what it does.
+Fixed: the Paid Memberships Pro checkout now checks the invoice fields (customer type, company name, VAT number, tax code, PEC/SDI code) on the server too, following the same country rules as WooCommerce; before, a purchase without JavaScript or sent directly went through with no invoice data, and now the missing fields are listed in the form.
+Improved: the folders where generated documents are saved (XML, PDF, UBL, KSeF, ZUGFeRD) are now created only when a document of that type is generated, instead of all of them for every document.
+Improved: generated XML and PDF documents, and the diagnostic logs of the integrations, are now stored and read through the WordPress uploads folder wherever it is located, instead of assuming it sits inside wp-content. Documents already generated keep working.
+Fixed: the deactivation feedback pop-up, the list of required Italian fields in the settings, the SdI error details and the Cozmos tax label were always shown in Italian, whatever the site language. They now follow your language, with the Italian, Spanish, French and Dutch (Belgium) translations kept.
+Improved: POP's admin styles and scripts now load only on POP's own screens (the POP settings, WooCommerce orders and products, user profiles, the plugins list and the supported membership plugins) instead of on every admin page, so other screens such as the dashboard are no longer touched.
+Changed: sharing anonymous usage data with POP (site address and plugin, WordPress, WooCommerce and PHP versions) is now optional and off by default. You can turn it on at the end of the account setup wizard or in the General tab, and off again at any time; nothing is sent until you do.
+Changed: POP no longer checks for or deactivates other plugins on its own; the leftover handling of old standalone add-ons is removed.
+Added: a "Contact us" link to the support ticket page on the POP settings screen.
+Added: the plugin is now available in Belgian French and Belgian Dutch, using the local invoicing terms ("note de crédit", "creditnota", "btw-nummer") for Belgian shops.
+Fixed: PDF documents for Belgian customers are now generated in Dutch or French, following your store's language, instead of always in English.
+Fixed: Slack notifications sent by the SdI/PEC, Aruba and Fatture in Cloud integrations now use a verified secure connection and a short timeout, so a slow or unreachable Slack can no longer hold up your invoicing.
+Fixed: WooCommerce shops in Belgium now send their Peppol invoices through the Belgian network instead of the international one, so the delivery status can be checked again.
+Fixed: the confirmation shown after saving the settings, the warning about a next invoice number that is too low and the "License info updated" message were hidden on the POP settings page and are visible again.
+Fixed: the text of the account setup wizard no longer shows apostrophes as "&#039;" in languages such as Italian (for example in the final consent step).
+Fixed: when the account setup wizard was left before its last step, reconnecting no longer skips the step with the required terms; they are asked until they have been accepted once, and not again after that.
+Fixed: the newsletter and disclaimer consents ticked at the end of the account setup wizard are now saved with the account, also when the delivery channels step is skipped.
+Fixed: the free-plan credit banner, the connect-your-account nudge and the API-limit notice were hidden on the POP settings page and are visible again.
+
+= 7.0.3 - 17/09/2026 =
+Fixed: the "Update license info" action in the General settings tab now requires a valid request from the page itself, instead of accepting any request that named it.
+Changed: renamed 6 developer-facing hooks to carry the plugin's own prefix, avoiding collisions with hooks from other plugins or themes: `billing_invoice_fields_priority` -> `wc_el_inv-billing_invoice_fields_priority`, `billing_invoice_field_args` -> `wc_el_inv-billing_invoice_field_args`, `popapi_cli_init` -> `wc_el_inv-popapi_cli_init`, `pop_use_local_cache` -> `wc_el_inv-use_local_cache`, `pop_is_nginx_server` -> `wc_el_inv-is_nginx_server`, `pop_is_store_api_request` -> `wc_el_inv-is_store_api_request`. If a custom integration on your site hooks into any of these by their old name, update it to the new one.
+Fixed: on a channel-vertical package (e.g. the Belgium/PEPPOL edition), the account setup wizard's own country field could still be changed and would register your POP account under that different country, bypassing the shop's fixed country; it is now locked there too, both in the wizard and when the account is actually created.
+Fixed: the account setup wizard no longer tells a PEPPOL-eligible shop (e.g. Belgium) that "no official electronic invoicing channel is required for your country" while filling in company details; it now correctly shows the PEPPOL guidance right away, instead of only after the first save.
+Fixed: KSeF (Poland) shops no longer show or require the Tax Code and SdI/PEC fields at checkout, in the order edit screen and in the invoice list; those fields are specific to Italian e-invoicing and were already correctly hidden for PEPPOL, but not for KSeF.
+Fixed: the account settings notice, the "generate without an account" tip and the disconnect confirmation no longer name specific delivery channels (SDI, PEPPOL, KSeF...) that may not even be available on your setup; they now describe your active channel generically, so the message is always accurate.
+Fixed: shops registered in a country other than Italy or Spain can now generate documents again; a required field that only applies to Italy/Spain was blocking generation for every other country.
+Fixed: generated XML, PDF and ZIP documents are no longer stored in a location that could be reached directly without logging in; they now live in a protected folder like the rest of your invoicing data.
+Added: German shops can now choose between PEPPOL and ZUGFeRD/Factur-X from the plugin settings, without needing to connect a POP account first.
+Changed: the plugin now lists WordPress 6.0 as its minimum version, matching what it has actually required for years (block checkout and other features); sites able to run the plugin are unaffected.
+Fixed: shops configured with a country other than Italy no longer incorrectly apply reverse-charge zero VAT to domestic sales; reverse charge now correctly applies only when the customer is in a different country than the shop, matching the behaviour Italian shops already had.
+Fixed: San Marino shops set up through the account setup wizard are now correctly recognized as San Marino throughout the plugin; previously they could see the wrong invoicing fields, such as PEPPOL or KSeF ones instead of the correct SdI ones.
+Fixed: the year used in the invoice number (year suffix, and the yearly numbering reset) now follows your store's timezone; shops far from UTC could previously get the wrong year in invoices created in the first hours of January.
+Fixed: the date filter on the XML/CSV order list, and the timing of store notices, now use your store's timezone; admins far from UTC could previously see the filter land on the wrong day.
+Fixed: on Paid Memberships Pro sites, the order list's status filter now safely passes its value to the database instead of building the database query from it directly.
+Fixed: on Paid Memberships Pro and Paid Member Subscriptions (CozmosLabs) sites, order and refund dates used on invoices now follow your store's timezone instead of always being UTC; stores far from UTC could previously see the wrong day, or the wrong year on documents generated right after midnight.
+Fixed: the permission check on the SDI, PEPPOL, KSeF, Zoho and webhook native-sending actions no longer has a background-job exception that could be triggered from a regular request; only genuine scheduled jobs can skip it now, closing a gap that could let a logged-in user act on invoices for other orders.
+Fixed: the bulk "mark as sent"/"not sent" action on the invoice list now requires a valid request from the page itself, instead of accepting any request that named it.
+Fixed: the "Mark as Sent"/"Undo" invoice actions in the order screen and invoice list now correctly require the plugin's admin permission; previously any logged-in user could trigger them.
+Fixed: cleaning up temporary XML/ZIP generation files now correctly requires the plugin's admin permission, instead of being triggerable by any site visitor.
+Fixed: the bulk XML/CSV invoice download and its background processing step now correctly require the plugin's admin permission; previously any logged-in user could trigger them and receive data belonging to orders that weren't theirs.
+Fixed: some bulk-download and integration-toggle status messages are now shown in your site's language instead of always in Italian or English.
+Fixed: disconnecting your POP account now requires a valid request from the settings page itself and the plugin's admin permission; previously it could be triggered by any logged-in user.
+Fixed: downloading an invoice/receipt PDF or its underlying XML now requires being the order's own customer or having the plugin's admin permission; previously the link's validity was not tied to a specific order, and any logged-in user could view another customer's invoice by changing the order number in the URL.
+Fixed: downloading a single order's invoice/receipt XML or PDF from the admin order screen no longer fails with a fatal error for some orders.
+Fixed: on Paid Member Subscriptions (CozmosLabs) sites, saving a payment's billing details now requires a valid request from the payment edit screen itself; previously the same data could be silently changed via a crafted link.
+Fixed: bulk-editing the reverse charge setting from the product list now correctly checks your permission on every selected product; previously a user with edit rights on just one product could also change the setting on products they weren't allowed to edit.
+Fixed: on Paid Memberships Pro sites, saving the VAT tax calculation setting now requires a valid request from the settings page itself; previously it could be triggered by a crafted request from another site.
+Fixed: an unexpected error while generating an XML/PDF invoice now shows a clean, readable message instead of raw technical details; this also fixes the bulk download progress bar getting stuck with no error shown when this rare failure occurred.
+
+= 7.0.2 - 09/09/2026 =
+Fixed: bulk XML download is now available on every plan, including Free and Basic; previously the button worked in the interface but the download itself was still silently blocked below the Growth plan.
+Added: after you generate a few invoices without connecting a POP account, the plugin now points out once that connecting one lets you send them to SdI, PEPPOL or KSeF and keep them together. Generating without an account is unchanged.
+
+= 7.0.1 - 04/09/2026 =
+Changed: the plugin display name is now "POP – e-invoicing for WooCommerce (ex-WooPop)", and the WordPress.org listing text was updated to describe the WooCommerce e-invoicing workflow more clearly. The plugin slug, your settings and your data are unchanged.
+Fixed: orders that start out in "Processing" status (instead of transitioning into it from another status, e.g. with some payment methods) now correctly get their processing date recorded, so Fatture in Cloud invoice creation no longer relies solely on the fallback date for these orders.
+
+= 7.0.0 - 31/08/2026 =
+Added: Fatture in Cloud invoices are now generated in the customer's billing-country language when possible (Italian, English, German, French, Spanish, Portuguese, Greek, Polish, or Slovenian), instead of always in Italian.
+Fixed: on the WooCommerce block checkout, choosing "Receipt" or switching between "Private" and "Company" now correctly shows and hides the related fiscal fields (VAT number, tax code, PEC/SDI code); previously the fields never reacted to the selection.
+Added: You can now generate invoices, credit notes, and PDFs right away, without completing the account setup wizard first; connecting your POP account is only needed when you're ready to send documents through SDI, PEPPOL, KSeF, or another channel.
+Added: Credit note generation (XML and PDF) is now available on the free plan; it previously required a paid plan.
+Added: If your company's fiscal data is incomplete, the plugin now shows a clear notice on the order and in the invoice list, and can notify the site admin by email, instead of silently failing to generate the document.
+Improved: The country field in the General settings is now a dropdown of supported countries, and the VAT number field shows a format hint for the selected country.
+Added: Bulk XML/CSV download from the invoice list is now available on every plan; it previously required the Growth plan.
+Added: The reverse charge column and quick-edit toggle on the products list are now available on every plan; they previously required a paid plan.
+Added: SdI, PEPPOL, KSeF, and Zoho (via POP), plus Fatture in Cloud, Aruba, and SdI via PEC, are now available to activate on every plan; sending still uses your available credits, but no plan upgrade is required to turn them on.
+Security: sandbox mode for Fatture in Cloud, Aruba, and SdI via PEC no longer sends or creates a real document; previously, despite being in sandbox, invoices and credit notes were actually sent or created for free.
+Fixed: sending invoices through Fatture in Cloud, Aruba, or SdI via PEC now correctly uses one of your available credits, instead of not being tracked at all; a free-plan account that has used all its monthly credits now sees a clear message pointing to plan upgrade options instead of the send silently continuing to work.
+Improved: crediting a Fatture in Cloud, Aruba, or SdI via PEC send is now more reliable, with automatic retry if a temporary connection issue prevents it on the first try.
+Added: A dismissible notice on the Invoices tab lets free-plan accounts know their plan includes 10 API credits per month before they run out, so hitting the limit isn't a surprise.
+Improved: Connecting your POP account is now a simple step-by-step form right on the Wizard setup page: enter your email, confirm the code we send you, fill in your company details, choose which delivery channels to activate, and you're done. It replaces the previous popup window, which could be blocked by browser popup blockers, and it pre-fills any fiscal data you already entered so you do not have to retype it.
+Improved: the setup wizard now shows a live summary of your details as you fill them in, channel-specific guidance for your country, and navigation back to a previous step to fix a mistake before finishing.
+Fixed: activating SdI, PEPPOL, or KSeF from the setup wizard now correctly shows as active on the Integrations tab right away, instead of requiring you to also toggle it on manually afterward.
+Fixed: the setup wizard now activates delivery channels in the sandbox or live environment you already have configured, instead of always using live.
+Security: disconnecting your POP account now asks for confirmation first, instead of disconnecting immediately on click; this prevents an accidental disconnection from a stray click.
+Improved: the Activate/Deactivate button on integration cards now shows its label to screen readers, instead of relying on decorative styling alone.
+Improved: the active step label and the "resend code" link in the setup wizard now use readable dark text instead of low-contrast orange, making them easier to read.
+Improved: text fields, dropdowns, and text areas across the settings tabs now have rounded corners and a visible highlighted border when focused, matching the setup wizard's style.
+Improved: status badges, action buttons, document type icons, and the settings tab menu now use clearer, more specific icons and consistent brand colors across the invoice list, integration cards, and settings pages, instead of a mix of generic icons and colors.
+Fixed: credit note actions (Mark as Sent/Undo, download XML/PDF) now show on the order screen for accounts on the free plan; previously they only appeared for paid-plan accounts.
+Fixed: the invoice/credit note actions in the WooCommerce orders list now also appear when High-Performance Order Storage (HPOS) is enabled; previously they were missing on that screen.
+Improved: the SdI, PEPPOL, KSeF, and Zoho connection status section in General settings now shows one clear status badge per channel and environment plus a compact summary of the connection details, instead of a long list of fields with a red/green icon each.
+Improved: the icon and the SANDBOX/LIVE status in the admin bar are now easier to tell apart, with a clearer environment label and, on development installs, a separate DEV marker.
+Improved: tapping a disabled integration card on a phone or tablet now shows why it's disabled, instead of only showing that explanation when hovering with a mouse.
+Improved: disabled fields in the General, Numeration, and Advanced tabs now show a small help icon explaining why they're locked, instead of just appearing grayed out with no explanation.
+Improved: notices, confirmation dialogs, and the deactivation feedback popup now share the same look and colors across the whole plugin, instead of each having its own style.
+Improved: the Customer type list field on the Checkout tab no longer shows an Italian-only screenshot, and its text box is now tall enough to show all saved entries at once.
+Improved: the reverse charge status icon on the products list and the reverse charge box in Quick Edit now match the rest of the plugin's design, instead of using a plain blue bar and generic on/off images.
+Improved: the "Reverse charge" tab icon on the product edit screen now reflects what it does, instead of an unrelated globe icon.
+Fixed: the fiscal fields (document type, VAT number, tax code, etc.) added to the WooCommerce block checkout now look like they belong to the same form, instead of showing up with no border or spacing and a mismatched dropdown style.
+Improved: notices and error indicators on the frontend (account pages, checkout) now use the same rounded card style and brand color as the rest of the plugin.
+Fixed: on the WooCommerce block checkout, choosing "Receipt" now correctly hides the customer type/VAT/tax code fields, and choosing "Private" now correctly hides the PEC/SDI code and VAT number fields, matching the classic checkout's behavior.
+Fixed: checking a document's delivery status for Fatture in Cloud, Aruba, or SdI via PEC no longer shows a blank, unexplained error when something unexpected goes wrong on our side; you now get a clear message instead.
+Fixed: checkout error messages from POP's own fiscal field checks (e.g. an invalid Tax ID) no longer appear twice in the same error list.
+Fixed: creating a Fatture in Cloud invoice for an order that doesn't have a completion or processing date yet no longer crashes with a fatal error; today's date is used instead.
+
+= 6.9.15 - 19/08/2026 =
+Fixed: invoices and PDFs no longer fail to generate with a generic error when your server has a temporary issue saving the local copy of the document; the document you already received from POP is now used regardless.
+Fixed: invoices sent to Fatture in Cloud for freelancers (persona fisica titolare di Partita IVA) now include the VAT number again, alongside the tax code; previously only the tax code was sent.
+
+= 6.9.12 - 6.9.13 - 03/08/2026 =
+Fixed: Aruba connection status is now updated only after a successful login; the plugin no longer appears connected when authentication fails or an error occurs.
+Added: the plugin now reports a one-time activation signal to POP so we can measure real installation reliability; only the site URL is sent, no fiscal or personal data.
+
+= 6.9.11 - 29/07/2026 =
+Added: POP invoice documents are now exposed as WordPress abilities, so AI agents and assistants can search invoices by customer or address and retrieve cached invoice XML, PDF, and structured invoice data (including the active fiscal channel) by provider and document id.
+Added: POP invoice abilities are now available through WP-CLI via `wp popapi invoice search|get|xml|pdf`, giving integration tools and agents a scriptable command-line surface for the same cached invoice data exposed through WordPress Abilities.
+Fixed: the PEPPOL country list used for electronic invoicing no longer includes Spain, Northern Ireland, or Liechtenstein, which are not currently eligible for this channel; the list now matches the countries actually supported across the POP platform.
+
+= 6.9.10 - 23/07/2026 =
+Fixed: the invoice generation link no longer appears in the Invoice Fields panel and the orders list for stores in a country with no supported official invoicing channel, where it previously showed but could not produce a valid document.
+
+= 6.9.9 - 20/07/2026 =
+Fixed: SdI credit notes sent via POP are now correctly marked as sent after a successful submission; previously the status button did not appear after sending because the document UUID was stored on the parent order but read from the refund order.
+
+= 6.9.8 - 16/07/2026 =
+Security: All admin AJAX actions now require a valid nonce and the manage_woocommerce capability; background cron calls continue to work without a nonce as before.
+Fixed: SDI invoice sending no longer remains blocked after the first create/send attempt; the internal concurrency lock is now always released so later manual or scheduled sends can run normally.
+Fixed: KSeF invoice status check no longer crashes with a PHP notice when the API response does not include a reference number; the variable is now always initialised before use.
+Fixed: Credit notes that reuse the invoice numbering series now pick the first free invoice number correctly; previously, when separate credit-note numbering was disabled, a credit note could reuse an already assigned invoice number instead of continuing the sequence.
+Fixed: The edit button for next credit-note numbers now correctly unlocks the field for manual input; previously the field stayed read-only even after clicking the pencil icon.
+Improved: PMPro and Cozmos admin order/payment screens now handle generated document cache more clearly: cached XML/PDF files are shown in a dedicated read-only panel and are cleared automatically when billing data changes, so regenerated documents stay aligned with the latest saved data.
+Improved: On Cozmos PMS forms and account pages, store admins now see an explicit POP warning when the Paid Member Subscriptions module "Tax & EU VAT" is not active, clarifying why POP fiscal billing fields are unavailable.
+
+= 6.9.7 - 06/07/2026 =
+Fixed: Bulk CSV order download no longer crashes with a date parse error; previously the export failed with a fatal error when order dates were stored as Unix timestamps instead of formatted strings.
+Fixed: Bulk XML download now generates invoices with complete customer data and order lines; previously documents created through the batch downloader were missing customer name, address, VAT number, and product lines because the admin list index does not store the full order payload.
+Fixed: Batch XML generation no longer fails with a server-side API error for customers without an SDI code; the SDI field is now always sent as a string, preventing a null type error on the POP API.
+Fixed: A crash in the XML payment summary calculation is resolved; line item totals coming from the API response are now cast to numbers before arithmetic, preventing a PHP 8 TypeError when the values arrive as strings.
+
+= 6.9.6 - 06/07/2026 =
+Added: Shops can now activate Zoho (via POP) as their exclusive invoice channel from the Integrations page, with readiness checks from the POP account and dedicated manual/automatic document sending for invoices and credit notes.
+Fixed: Zoho credit notes are now correctly marked as sent after a successful sync; previously the document was created in Zoho but the order status was not updated.
+Fixed: Zoho document sync now respects the sandbox/live environment setting; previously Zoho always sent to the live Zoho account even when the POP sandbox mode was active, and sandbox dry runs now return a clear confirmation instead of an error.
+
+= 6.9.5 - 25/06/2026 =
+Added: German shops can now generate and receive ZUGFeRD documents — the hybrid PDF containing embedded XML is created via the POP API and automatically attached to the completed order email; XML and standard PDF actions are replaced by a single ZUGFeRD download button in the admin order list and order detail.
+Added: German shops can now download all three ZUGFeRD artefacts — hybrid PDF, standard PDF, and embedded XML — as a single ZIP archive directly from the admin order list and order detail; the bundle is served from the local cache and consumes no additional API credits.
+Added: A dedicated ZUGFeRD section is now visible in the settings panel for German shops configured on the ZUGFeRD corridor, showing credit usage information for each document bundle generated.
+Fixed: Resending a completed order email from the WooCommerce order detail no longer deletes the cached document files for that order.
+Fixed: The invoice/document admin list now loads correctly even when WooCommerce refunds are present, and recent documents from different providers are ordered more reliably together in the same view without early pagination cutoffs.
+
+= 6.9.4 - 15/06/2026 =
+Added: Polish shops can now send KSeF invoices directly from the WooCommerce order detail; the invoice is transmitted to the KSeF system via the POP API and the assigned KSeF reference number is stored on the order. Auto-send on order status change and manual status check are also available.
+Added: Invoice numbering can now be restarted intentionally from a chosen value in Numeration settings, even when keeping the same prefix, making it easier to reset test sequences before going live.
+Fixed: After a manual numbering reset, older documents in the same invoice series no longer force the next number forward; duplicate protection now applies only to documents created after the reset.
+Added: Manual numbering reset is now available for the receipt series as well, with the same boundary logic as for invoices.
+Fixed: The manual numbering reset checkbox was silently ignored when saving settings; the reset now applies correctly and the sequence restarts from the chosen value.
+Fixed: Receipt numbering now always uses its own separate sequence starting from 1; the previous option to share the invoice counter by setting the receipt number to zero has been removed as it produced incorrect document numbering.
+Fixed: Fatture in Cloud automatic sending now correctly uses the trigger status configured for each document type — invoices use the invoice trigger and receipts use the receipt trigger; previously both always checked the invoice trigger, causing receipts (and invoices on non-completed triggers) to be skipped silently.
+Fixed: Receipt orders processed through payment gateways that auto-complete orders (e.g. PayPal, Stripe) are now correctly scheduled for automatic Fatture in Cloud sending; previously these orders were skipped in receipt-only mode or when the receipt trigger differed from the invoice trigger.
+Fixed: Receipt documents (corrispettivi) now always carry the order creation date as the fiscal transaction date, in all sending flows (automatic batch, immediate on status change, and manual); invoices continue to use the emission date as required by SDI sequential numbering rules.
+Fixed: When the batch processes multiple receipts in sequence, the success message is no longer duplicated for each order; each document now reports its own single confirmation line.
+Fixed: Fatture in Cloud automatic sending now recovers missed invoice and receipt orders more reliably when the first background run is delayed, including shops using `processing` as the trigger status.
+Fixed: Orders still missing `_invoice_sent` are now picked up correctly by the Fatture in Cloud recovery cron, preventing valid automatic documents from being skipped silently.
+
+= 6.9.3 - 09/06/2026 =
+Added: When deactivating the plugin, a feedback modal now appears asking for an optional reason and comment before proceeding; the information is sent to POP to help improve the product, and deactivation always completes regardless of whether feedback is provided.
+
+= 6.9.2 - 05/06/2026 =
+Fixed: The temporary order filter data is no longer loaded on every page of the WordPress admin; on large stores this option could reach several megabytes and was causing slow database queries and site crashes under normal traffic.
+Improved: Fatture in Cloud diagnostic log now traces the full scheduling and execution flow for both invoices and receipts, including order status transitions, payment method, and the reason when an automatic document send is skipped; requires WP_FATT_CLOUD_LOG enabled.
+Fixed: Webhook delivery via n8n connector (e.g. Zoho) now works correctly — the connector response is recognised and passed through instead of being treated as invalid XML, both when triggered manually and via scheduled cron.
+Fixed: Saving webhook settings without making any changes no longer shows a false error message; a save with no modifications now correctly returns success.
+
+= 6.9.1 - 03/06/2026 =
+Added: A dedicated "Ricevute/Corrispettivi" automation section is now available in Fatture in Cloud settings, with its own trigger status and enable/disable toggle independent from invoice automation; receipt documents are sent immediately when the selected order status is assigned.
+Added: Receipt orders are now visible in the invoice admin list and show the document data section inside the order detail when Fatture in Cloud is active, regardless of order status.
+Added: Manual upload of receipt documents is now always allowed from the order detail, regardless of the order status.
+
+= 6.9.0 - 27/05/2026 =
+Fixed: PMPro order items now report the correct unit price and VAT rate in the XML payload; when the PMPro global `$pmpro_default_country` is not initialised during API-based XML generation the rate lookup returned 0, causing `unit_price` to show the gross amount instead of the net and `rate` to show `0.00`; `taxRate()` now falls back to calculating the aliquota directly from item totals (`total_tax / subtotal × 100`) for non-WooCommerce providers when the provider lookup returns zero, and the strict integer comparison `0 === $vat` in `calcUnitPrice()` is replaced with `0.0 === floatval($vat)` so the safety fallback triggers correctly when `$vat` is the string `"0.00"`.
+Added: SDI and PEPPOL integration settings now display Live and Sandbox environments as separate labelled sections, each with its own status indicators; PEPPOL identifier, endpoint value, UUID, address, city and zip-code fields are shown for both environments independently.
+Changed: Two new static helpers `Integrations::isSdiPopIntegrationActive()` and `Integrations::isPeppolIntegrationActive()` centralise the live-or-sandbox activation gate; all call sites in `Integrations`, `InvoiceApi`, `PeppolApi` and `Wizard` now use these helpers instead of raw `get_option` comparisons.
+Changed: `getSdiPOPIntegrationData()` and `getPEPPOLPOPIntegrationData()` return objects now expose separate `live_integration` / `sandbox_integration` boolean flags (plus `live_signature`, `live_storage`, `sandbox_signature`, `sandbox_storage` for SDI and sandbox PEPPOL identifier fields) so UI and consumers can distinguish the two environments without re-reading options.
+Fixed: Various admin CSS adjustments — added `min-height` to inputs, action buttons and table-cell title column; corrected `line-height` on action icon links for refund and order rows.
+
+= 6.8.9 - 25/05/2026 =
+Fixed: Fatture in Cloud invoice sending now refreshes cached VAT rates safely before using standard-rate IDs, preventing stale shipping tax mappings from blocking document creation after VAT changes in Fatture in Cloud.
+Fixed: removed radio input and checkbox style that conflicted with WP 7 styling
+
+= 6.8.8 - 19/05/2026 =
+Added: Admin notifications can now be shown or hidden by platform, so messages can target only WordPress or external platform contexts such as Shopify.
+Added: Shops configured for Poland now generate KSeF XML on the dedicated route and keep the saved XML files in a dedicated local directory.
+Fixed: Poland shops now show only the native actions expected by their configured route, and private KSeF customers now see PDF-only document actions instead of PEPPOL/UBL XML options and notices.
+Added: New environment setting (live/sandbox) in account panel to send the environment flag in POP API requests; default is "live". The environment is shown in the admin menu title next to the plugin name.
+Added: New ReverseChargeSettings class to centralize conditional display logic for reverse-charge fields; ref_norm_rc (tax rule reference) is now shown only in Italy, San Marino and Spain, while other EU countries and extra-EU contexts show only nature_rc.
+Fixed: Poland shops now show reverse-charge fields with KSeF-ready labels and accepted values, while unused private and tax-reference fields are hidden and no longer saved on orders.
+Fixed: Reverse-charge settings in WooCommerce, PMPro and Cozmos now align with the new conditional logic, saving ref_norm_rc only when the field is displayed and avoiding empty values on orders.
+Fixed: PMPro checkout now saves reverse-charge metadata only when nature is not empty, preventing stale empty values on subsequent order processing.
+Added: New extra-EU zero-tax handling: when cart contains items shipped to non-EU countries, the reverse-charge process now applies the 0% tax rate without requiring reverse-charge validation, supporting export scenarios where VAT is not applicable.
+Fixed: Poland KSeF context now hides SDI fields and Tax Code like PEPPOL does, and the address format is updated to include invoice_type and vat_number correctly.
+Changed: Reverse-charge settings UI is now simplified, removing redundant country-specific fields that are handled by the new centralized logic.
+
+= 6.8.7 - 08/05/2026 =
+Fixed: Failed include RefundOrderItem.php
+
+= 6.8.6 - 07/05/2026 =
+Fixed: PMPro admin order save and invoice sent/undo actions now guard against recursive re-entry on the same order during internal meta/XML persistence, preventing memory exhaustion, stalled redirects and duplicate nested processing on `pmpro_updated_order`.
+Fixed: PMPro refunded orders now keep the original invoice row and the generated credit note as separate POP table documents; admin search/action routing now resolves the correct refund document context for XML/PDF generation, local cache reuse and bulk file handling instead of collapsing both documents onto the same source order id.
+Fixed: PMPro native SDI/PEPPOL actions now resolve invoice vs credit-note document context explicitly, so a UUID saved for the original invoice no longer disables send/state actions on the PMPro refund credit-note row that shares the same source order id.
+Fixed: Admin document search is now provider-aware; when a specific provider is selected, direct order-id lookup and filtered search results query only that provider instead of scanning every registered provider.
+Fixed: Fatture in Cloud line-item VAT-type resolution now prioritizes the XML/order fiscal `Natura` before Italian `0%` fallback mappings, so cases such as `N2.2` no longer degrade to the generic domestic N4 path when the normative reference is missing; targeted helper tests cover exact, ambiguous and fallback cases.
+Fixed: PMPro checkout no longer blocks company/freelance submissions with browser error `An invalid form control with name='billing_tax_code' is not focusable` when tax code is disabled; PMPro now aligns CF required/visibility handling with the WooCommerce flow and clears stale browser custom-validation state when the field is hidden or excluded from validation.
+Fixed: Credit-note XML refund assembly no longer assumes WooCommerce-only parent-order lookups; refund data building now resolves the parent order through the active provider and hardens fee-item data access for non-Woo provider adapters, improving compatibility for provider-based refund flows.
+Changed: Local frontend/admin asset versioning now uses the real file modification time for plugin-managed scripts and styles, including PMPro and Cozmos checkout assets, reducing stale-browser/cache issues after JS/CSS updates without requiring a plugin version bump.
+
+= 6.8.5 - 28/04/2026 =
+Fixed: Shipping VAT-rate resolution is now hardened across standard invoices and shipping refund / credit note flows; shipping items can now recover their tax rate and tax-rate id from item tax data when `tax_class` is empty, location matching now prefers city-specific rates over generic country-wide matches, and targeted tests cover the shared resolution path.
+
+= 6.8.4 - 27/04/2026 =
+Changed: POP API requests that already send `license_key` in the JSON body now also send the same value in the `X-API-Key` header for channel, wizard, addon-allowlist, and document-generation endpoints while keeping backward-compatible body payloads unchanged.
+Fixed: PMPro XML auto-saving now skips recursive re-entry when the current request is already the internal `format=xml` generation request for the same order/provider, preventing self-triggered loops during internal XML generation on shared POP/site domains.
+Fixed: Invoice-number formatting/build fallback no longer degrades to the order ID when the raw progressive is missing during interrupted status-change/save flows; formatted-number generation is now centralized, recovery prefers the stored `order_number_invoice` or a valid parse from the existing formatted value, and missing progressives now fail explicitly with logs instead of persisting the order number as the visible invoice number.
+Changed: PMPro legacy formatted-number fallback is aligned with core and no longer uses the order ID as a surrogate invoice number when no valid progressive is available.
+Fixed: Greece VIES checks now normalize the member-state code from `GR` to `EL` in the shared VIES path, so Greek VAT numbers entered/stored with checkout country `GR` are validated with the expected VIES country code; updated core helpers and validator flow in `src/Functions/Utils.php` and `src/WooCommerce/Fields/InvoiceFields.php`, with targeted coverage in `tests/ViesCountryCodeTest.php`.
+Changed: The account setup wizard popup `otpWindow` now sizes itself dynamically from the opener browser window instead of using a fixed width, targeting about `80%` of the available width and centered positioning for better adaptation across screen resolutions; updated `assets/js/wizard.js` and regenerated `assets/js/wizard.min.js`.
+
+= 6.8.3 - 09/04/2026 =
+Fixed: `processFileBatch()` now resolves the correct order provider from the stored batch payload and skips orphaned records safely, avoiding fatal errors when bulk XML data contains non-WooCommerce entries or deleted orders.
+Changed: Bulk XML download gating is now aligned between UI and runtime; the feature remains Growth+, the AJAX endpoint now enforces the same rule server-side, and paid-plan users below Growth see an explicit `From Growth` badge instead of the generic paid-only label.
+Fixed: XML directory saving is now enabled from the Basic plan as intended, matching the settings UI and restoring actual file creation for `createXMLOnProviderOrderCompleted()`.
+Changed: XML auto-saving is now provider-aware in core and is wired for WooCommerce, PMPro and Cozmos payment flows, so completed-provider orders can save XML files without relying on WooCommerce-only assumptions.
+Changed: Added localized `From %s` plan badge strings in core language catalogs and regenerated compiled translations.
+
+= 6.8.2 - 07/04/2026 =
+Fixed: `transferee_client.personal_data.tax_id_vat.country_id` and `transferee_client.place.country_id` now receive the customer country reliably during XML/PDF payload assembly; `CreateXml` initializes `$transfereeCountryId` before the payload is built, avoiding undefined-variable notices and empty country values in generated documents.
+Changed: PMPro order billing resolution is now more defensive for address, city, state, postcode and country, with fallback lookup across POP order metas (`billing_*`), WordPress user metas and legacy PMPro user metas (`pmpro_b*`) when the `MemberOrder->billing` object is incomplete.
+
+= 6.8.1 - 07/04/2026 =
+Fixed: PMPro bridge now restores pre-6.8.0 addon bootstrap timing by firing `wc_el_inv-after_init` after plugin bootstrap, so PMPro callbacks are registered before checkout/gateway order flows emit their hooks.
+Fixed: PMPro addon filter loading is now merged explicitly across `filtersAlways`, `filtersFront`, `filtersAdmin`, and `filtersAjax`, preventing loss of shared `inc` hooks such as invoice/date assignment and fiscal-meta sync.
+Fixed: PMPro order success handling now backfills missing POP fiscal metas (`billing_choice_type`, `billing_invoice_type`, `billing_sdi_type`, `billing_vat_number`, `billing_company`, `billing_tax_code`) even when the success transition happens later via Stripe/webhook and the original checkout `POST` is no longer available.
+Fixed: When PMPro front-end document-type choice is disabled, the effective default now becomes `invoice` instead of inheriting the receipt-oriented field default.
+Fixed: PMPro provider billing-company resolution now prioritizes the POP order meta `billing_company` over stale PMPro billing object values, so updated company names entered at checkout are reflected consistently in orders and generated documents.
+Changed: PMPro Council Directive price-label formatting now uses the current site language instead of the account country, appending `+IVA` only for Italian and `+VAT` for all other languages.
+Changed: Core helper `getCurrentLanguage()` is now normalized and WPML-aware, using `isWpmlActive()` with `ICL_LANGUAGE_CODE` when available and otherwise falling back reliably to the current WordPress locale.
+Added: Targeted PMPro/WPML language-label tests covering WordPress locale fallback and WPML current-language precedence.
+Added: Centralized diagnostic log helpers in core for shared path resolution, bootstrap, write-status tracking and protected admin log viewing.
+Fixed: Fatture in Cloud, Aruba and SdI via PEC now prepare their event-log directory/file on activation and surface path/permission issues immediately in addon settings.
+Changed: Addon event logs are now opened through a nonce-protected admin endpoint instead of direct public `/wp-content/*.log` URLs, reducing false 404s caused by cache, rewrite rules or WAF policies.
+Added: Targeted diagnostic-log tests covering bootstrap, write flow, early conflict detection and protected viewer URL generation.
+Added: Unified POP API overquota payload (`pop_api_overquota`) with shared normalization helpers, localized titles/messages/CTA labels, and admin/order persistent state stored in the global option `wc_el_inv_pop_api_overquota_state`.
+Fixed: POP API overquota business blocks no longer terminate with legacy `wp_die()` in programmable flows; AJAX/admin and addon consumers now receive a structured payload, while `_blank` document generation renders a dedicated HTML fallback page.
+Changed: Overquota handling is now aligned across core and indirect addon consumers (`getXmlFromOrder() -> CreateXml -> popApi()`), with shared detection/extraction helpers in PHP and a single SweetAlert2 renderer in `assets/js/admin.js`.
+Fixed: Core AJAX flows and Fatture in Cloud, Aruba, and SdI via PEC addon UIs now intercept `pop_api_overquota` before generic error handling and render the shared dialog instead of degrading to “invalid XML” or generic API errors.
+Added: Persistent overquota notices on POP XML settings (`page=wc_el_inv-options-page&tab=xml`) and WooCommerce order screens, dismissible per page view but automatically shown again until the global overquota state is cleared on a successful document flow.
+Fixed: Overquota business copy is now clearer across reason-code states, including explicit cause/unblock guidance for plan limit, disabled overquota, settlement required, cap reached, payment-method and overdue-balance cases.
+Fixed: Updated translation catalogs (`el-inv.pot`, `it_IT`) and rebuilt the `it_IT` `.mo` file for the refined overquota titles/messages, CTA labels (`Open POP`, `Contact support`) and step label (`Next step`).
+Added: Extended CloudApi quota/overquota test coverage for normalized payloads, global option persistence/cleanup, admin notice rendering, settlement-required branching and unpaid-overquota fallback CTA mapping.
+Fixed: PMPro Council Directive tax hooks now initialize correctly even when the PMPro bridge is loaded after `init`, restoring `pmpro_format_price`, `pmpro_tax` and `pmpro_vat_by_country` on checkout.
+Added: Targeted bootstrap-hardening coverage for the PMPro Council Directive snippet when it is included after `init`.
+Fixed: Cozmos PMS admin payment form no longer fatals when `pms_in_tax_eu_vat_enabled()` is unavailable; the bridge now falls back to local tax settings when the PMS VAT helper is not loaded.
+Added: PMPro order view (`pmpro-orders` view page) now shows read-only POP “Invoice Fields” and “Invoice Data” sections after the main order details, so saved billing/fiscal data is visible without entering edit mode.
+Fixed: PMPro and Cozmos now align saved fiscal meta (`nature_rc`, `ref_norm_rc`, `order_vies_check`) more closely with the WooCommerce provider flow, including `company_no_vies` handling and San Marino support during order/meta persistence.
+Fixed: Cozmos VIES checks now call the shared validator with the correct VAT/country argument order, avoiding false negatives that could block the correct fiscal meta assignment.
+Changed: Legacy `stripTags()` has been removed and replaced by explicit text helpers that separate HTML-to-plain-text extraction from SDI and PEPPOL normalization policies.
+Changed: SDI text normalization now uses deterministic ASCII-safe business tokens for disallowed symbols (`& -> AND`, `% -> PCT`, `# -> NUM`, `€ -> EUR`) together with stronger transliteration for accented and extended Latin characters.
+Added: Targeted text-normalization tests covering HTML cleanup, SDI-safe replacements, extended Latin transliteration, control-character filtering and conservative PEPPOL business-text preservation.
+Fixed: SdI via PEC filename progression is now centralized and persisted in the visible order custom field `invoice_progressive_file_number`, with a new unique 5-character code reserved on each real transmission and reinvio.
+Changed: Local `ProgressivoInvio` generation has been removed from the plugin XML payload so SdI transmission progressives remain owned exclusively by the API.
+
+= 6.8.0 - 13/03/2026 =
+Fixed: Registered `wc_el_inv_swal2` globally in admin so `wc_el_inv_admin` dependencies resolve correctly outside POP settings pages without forcing SweetAlert2 enqueue on every admin screen.
+Fixed: Restored `POP Checkout Fields` block visibility in the block inserter by registering `pop-checkout-block-editor` before `register_block_type()`.
+Fixed: Simplified POP checkout block editor dependencies to valid Gutenberg/Woo Blocks handles, removing missing dependency issues that prevented block loading.
+Fixed: Hardened `assets/js/pop-block.js` against missing `wc_el_inv_admin` / `wc_el_inv_invoice` globals by using localized fallback data for messages and field positioning.
+Changed: Free-plan premium settings now remain visible with disabled UI, including `Paid only` badges, while server-side save and runtime enforcement prevent unavailable features from being used on `free`.
+Fixed: Free-plan endpoint cards now show an explicit upgrade message with plans CTA, with updated locale catalogs.
+Fixed: Premium runtime enforcement now blocks VIES, reverse charge, XML directory saving, automatic sending and webhook execution on `free` while preserving stored values for paid-plan reactivation.
+Changed: Membership entrypoints `PMPro` and `Cozmos` can now coexist without forced mutual reset, with integration bootstrap updated to support both providers in the same installation.
+Fixed: PMPro and Cozmos addon bootstrap now supports late loading after `init`, restoring correct field/provider initialization after moving `wc_el_inv-after_init` to the proper lifecycle point.
+Fixed: Provider enqueue is now re-run after membership addon loading so late-loaded providers are registered before downstream order/tax flows use them.
+Fixed: Composer autoloaders for core and local addons now use explicit unique suffixes, preventing class-name collisions when multiple POP addons are loaded together.
+Changed: Plan-based gating has been realigned for `basic`, `growth` and `pro` across settings, runtime checks and integration cards, including `Paid only` visibility, upgrade messages, country-specific PEPPOL notices and dependency notices for Fatture in Cloud receipts/warehouse cards.
+Fixed: `basic` now correctly enables credit notes, XML directory, reverse charge/VIES, POP SdI/PEPPOL automations, webhooks and activation of `SdI` / `PEPPOL`, while unsupported endpoints show the explicit upgrade message.
+Fixed: `growth` and higher plans now consistently show the PEPPOL country-specific notice whenever the plan allows activation but the configured country is not eligible.
+Added: Pro-only dependency notices for `Fatture in Cloud (receipts)` and `Fatture in Cloud (warehouse management)` when the base FIC integration is not active, with localized strings across supported languages.
+Fixed: `to/*` addon bootstrap hardening now covers late loading after `init` for Fatture in Cloud, Aruba, SdI PEC, FIC Receipts and FIC Stock, including immediate execution of internal `init` jobs registered via addon loaders.
+Added: Targeted tests for post-`init` addon loader behavior and test bootstrap action stubs; full local suite passing.
+Fixed: Fatture in Cloud payment-account handling now avoids undefined-property warnings on missing `payAccountID` mappings and re-validates payment account data after filters before building the API payload.
+
+= 6.7.5 - 11/03/2026 =
+Fixed: SweetAlert2 admin assets are now loaded only on POP plugin pages, preventing conflicts with other admin plugins that use different SweetAlert2 versions.
+
+= 6.7.4 - 11/03/2026 =
+Changed: admin SweetAlert2 confirm and notification buttons now use plugin-consistent styling
+Fixed: PMPro applies stamp duty after rivalsa so stamp duty does not affect rivalsa calculation
+Changed: PMPro admin order shows stamp duty and rivalsa values as read-only reference fields with a checkout consistency notice
+Fixed: PMPro admin order save repairs taxes only when tax calculation is enabled, the order is not sent and totals are inconsistent
+Fixed: XML stamp duty by customer force-apply remains limited to invoice orders and excludes credit notes
+Changed: Integrations > Entrypoint cards are now visible independently from allowed-addon license checks; activation remains gated by allowed add-ons and account configuration.
+Added: New WooCommerce Entrypoint card (native integration) with documentation link and active/disabled visual state based on WooCommerce availability.
+Changed: Integrations tooltips now show a dedicated pre-wizard message when account setup is incomplete, while preserving context-specific messages after wizard completion.
+Fixed: VIES VAT normalization now supports alphanumeric EU VAT formats in both WooCommerce checkout and PMPro VIES checks.
+Changed: PMPro Council Directive tax-rate check now uses normalized VAT/country values before VIES validation.
+Changed: Settings > Numeration helper text updated from “Recommended 4 (you can leave it blank)” to “Enter a value from 1 to 6.” with updated locale catalogs.
+Fixed: Invoice next-number candidate scan now continues when a recent WooCommerce order is outside the active series, instead of stopping early.
+Fixed: Shared numeration yearly scope now also applies when "Reset the numbers at each year change" is enabled (even if year suffix is disabled), preventing historical previous-year numbers from affecting current-year assignment.
+Fixed: Updated translation catalogs (it_IT, fr_FR, es_ES) and rebuilt locale binaries (.mo) for new integration and numeration strings.
+
+= 6.7.3 - 04/03/2026 =
+Added: Native response helpers `safeJsonDecode` and `prefixNativeFlowMessage` to centralize robust JSON parsing and channel-prefixed diagnostics.
+Changed: SDI/PEPPOL create-and-send user-facing errors now use clear channel prefixes (`SDI:` / `PEPPOL:`) with simplified messages, while technical detail remains in logs/payload fields.
+Fixed: SDI (`InvoiceApi::createAndSendInvoice`) response handling is now hardened for invalid/malformed JSON and missing properties, with safer UUID extraction and no contract-breaking output changes.
+Fixed: PEPPOL (`PeppolApi::createAndSendUblInvoice`) response handling is now hardened for invalid/malformed JSON and mixed response shapes, including guarded access to nested `data` fields.
+Fixed: PEPPOL state check (`PeppolApi::stateInvoice`) now safely parses mixed response bodies and falls back gracefully when body is not valid JSON.
+Added: `CloudApi` JSON parser helper (`parsePopApiJsonBody`) for internal no-breaking normalization and decode-error tracking.
+Fixed: `CloudApi` error path now returns consistent JSON-safe fallback payloads when upstream body is not valid JSON (`error`, `status_code`, `decode_error`, `raw`) without changing successful v2 response formats.
+Fixed: `CloudApi` integration JSON handling now validates shape before reading `xml_string`, avoiding silent/fatal failures on unexpected payloads.
+Fixed: Admin native-actions UI (`assets/js/admin.js`) now uses robust `fetch` parsing with `response.text()` fallback when response is not JSON, preventing generic JSON parse crashes and preserving actionable toasts.
+Added: Unit tests for new native helpers (`safeJsonDecode`, `prefixNativeFlowMessage`) and for `CloudApi` parser behavior on valid/invalid/non-string inputs.
+Fixed: Updated translation catalogs (it_IT, fr_FR, es_ES) for new simplified runtime strings and rebuilt locale binaries (`.mo`).
+
+= 6.7.2 - 25/02/2026 =
+Fixed: Integration cards for Aruba, Fatture in Cloud (core/receipts/stock), and SDI via PEC are now correctly disabled for non-Pro accounts.
+Fixed: Integration toggle AJAX now validates option names against a whitelist and blocks unsupported option writes.
+Fixed: Integration toggle AJAX now enforces account-level and integration-status checks before enabling add-ons, preventing invalid activations.
+Fixed: Add-on options are now normalized at runtime (license/plan/status aware) to reset stale active flags after plan or integration status changes.
+Fixed: Active invoice channel resolution now requires both option enabled and add-on plugin loaded (Fatture in Cloud, Aruba, SDI via PEC), preventing false-active channels.
+Fixed: PMPro admin order save now avoids resetting existing user billing/fiscal metas when POP fields are submitted empty from the order edit screen.
+Fixed: Cozmos PMS checkout scripts are now enqueued using registration-page context detection (including `[pms-register]`) instead of relying only on query params.
+Fixed: Cozmos PMS tax callbacks now fail-safe when PMS Pro Tax classes are unavailable, preventing fatal errors on non-Pro or inactive-license setups.
+Changed: Removed unused `PMS_IN_Tax_Extra_Fields` instantiations in Cozmos filters callbacks.
+Added: New cross-provider candidate resolver for invoice next-number alignment via `wc_el_inv-next_number_last_assigned_candidate_for_series`.
+Added: Candidate utilities now track number/timestamp/provider/order_id and apply deterministic tie-break (timestamp, number, order_id).
+Changed: PMPro and Cozmos next-number integrations now contribute structured candidates (chronological winner) instead of max-number merges.
+Added: Unit tests for candidate chain propagation, chronological selection, tie-break behavior, and legacy integer-filter fallback.
+Fixed: Tests bootstrap now stubs FIC/Aruba/SDI-PEC plugin classes so integration-channel tests reflect runtime `class_exists` conditions.
+Added: Centralized SDI/PEPPOL context helpers in Integrations (`getNormalizedShopCountry`, `isUblCountry`, `isSdiCountryContext`, `isPeppolCountryContext`, `isSdiContext`, `isPeppolContext`) and replaced duplicated context checks across WC, PMPro, Cozmos, admin filters, and order list actions.
+Changed: SDI context detection now includes third-party SDI channels (Fatture in Cloud and Aruba) in addition to native SDI channels.
+Fixed: In PEPPOL context, SDI field (`billing_sdi_type`) is now consistently hidden in checkout/profile/admin areas (WC, PMPro, Cozmos), including label/description visibility where applicable.
+Fixed: Cozmos checkout/UI guardrails for SDI field visibility in PEPPOL context, including fixes for residual label/description rendering and stability improvements for field toggling flows.
+Fixed: SDI field validation (`La PEC o il Codice Destinatario ...`) now runs only in SDI context and is skipped in PEPPOL context for WC/PMPro/Cozmos checkout flows.
+Fixed: WC PEPPOL private-customer actions now correctly disable XML generate/view/download actions while keeping PDF available; related PEPPOL private warning behavior aligned in order table/order actions.
+Fixed: Hardened PEPPOL country checks to avoid undefined-country-index warnings in settings (`pageSettingsFields.php`) and to support robust UBL-country detection.
+Fixed: WooCommerce email section "Tax information" now renders its info block with styled container for better readability (`color #636363`, `border #e5e5e5`, `padding 12px`).
+Added: Extended unit test coverage for new integration/context helpers and channel behavior (including FIC/Aruba SDI context), plus test bootstrap/order stubs alignment; full unit suite passing.
+Fixed: SDI/PEPPOL context resolution is now mutually exclusive with shop-country precedence to handle edge cases where legacy SDI-only add-ons (FIC/Aruba) remain enabled after switching store country to PEPPOL.
+Changed: PEPPOL detection in WooCommerce tax-information/admin billing views is now aligned to global store context (not per-order billing country) for consistent visibility rules.
+Fixed: Cozmos checkout JS field toggling now guards null elements before `classList` operations, preventing runtime errors during invoice-type transitions.
+Fixed: Added defensive `isset` checks when forcing SDI field hidden state in Cozmos billing fields to avoid PHP warnings/notices in filtered edge cases.
+Fixed: In PEPPOL context, Tax Code (`billing_tax_code`) is now consistently hidden across WooCommerce/PMPro/Cozmos checkout-profile-admin-order views, aligned with SDI absence rules.
+Changed: In PEPPOL context, CF-related settings are now hidden from Integration settings (`Disable Fiscal Code`, `Verify Tax Code`, `Disable PEC/SDI`) to avoid misleading configuration paths.
+Changed: Runtime localization now forces PEPPOL-safe flags (`disable_pec_sdi=on`, `disable_cf=on`, `active_js_cf_check=off`) for consistent frontend behavior.
+Changed: `assets/js/cf/codice-fiscale.js` is now enqueued only when `invoice_active_js_cf_check=on` and SDI context is active (WooCommerce, PMPro, Cozmos).
+Fixed: PEPPOL checkout validation/process/store flows now ignore and clear Tax Code persistence for classic/block paths where required, preventing hidden-field validation regressions.
+Fixed: Cozmos CF checks now fail-safe when the Tax Code input is absent, avoiding JS runtime errors in PEPPOL-hidden flows.
+Fixed: In PEPPOL checkout (non-IT), `billing_invoice_type` is no longer dropped when VAT/Tax Code are empty, ensuring "Customer type" remains persisted and correctly visible in order details.
+Fixed: PMPro checkout now resets `billing_company` when customer type is switched to `private` in PEPPOL context, preventing stale company value carry-over.
+Fixed: PMPro server-side persistence now forcibly clears `billing_company` for PEPPOL + `billing_invoice_type=private` (checkout and renewal sync), keeping order/user meta aligned with latest customer selection.
+
+= 6.7.1 - 18/02/2026 =
+Fixed: POP API quota exceeded responses now show a readable quota-limit message instead of raw JSON output.
+Added: Dedicated quota-limit UI message for wp_die with bold title, quota usage details, and actionable upgrade/refresh steps.
+Fixed: Admin error email for quota-limit events now sends a clear human-readable message instead of raw API JSON.
+Added: New translation strings for quota-limit title/messages in POT and PO catalogs (it_IT, fr_FR, es_ES).
+Added: Unit test coverage for quota-error payload parsing, detection, message formatting, and HTML output.
+Changed: Replaced legacy WooPop/WooPOP/WooPoP naming with POP in user-facing localized strings across PHP/JS, file headers, and comments (without changing technical identifiers).
+Fixed: Updated affected translation catalogs and rebuilt locale binaries for changed domains (.po/.mo).
+Fixed: Bootstrap environment loading now fails safely in dev mode when `config/environments/dev.php` is missing (admin notice + early return), preventing unintended fallback to production config.
+Added: PMPro admin order screen now includes on-demand billing sync buttons in "Invoice Fields" to recover missing POP fiscal/billing data from the linked user profile.
+Added: PMPro admin order save flow now supports two explicit sync modes from user profile (`fill_missing`, `overwrite`) before persisting order metas.
+Changed: POP profile invoice fields are now centralized in a single global WordPress user profile block (shared across providers), with one save path to user meta `billing_*`.
+Fixed: Removed duplicate PMPro profile show/save hooks to avoid multi-source profile saves and key collisions on shared POP billing fields.
+Fixed: In WordPress user profile screens (`profile.php`, `user-edit.php`), duplicated WC/PMPro POP fields are now forced read-only via disabled state while keeping the centralized global POP block editable.
+Added: Admin profile hardening script to enforce disabled duplicated provider fields and inject a contextual notice with anchor link to the centralized POP section.
+
+= 6.7.0 - 17/02/2026 =
+Added: DB advisory lock helpers based on MySQL/MariaDB GET_LOCK/RELEASE_LOCK to prevent concurrent duplicate create/send/upload actions.
+Fixed: Fatture in Cloud send flow now requires explicit docID and wfc-issued_send_document=false; removed implicit docID fallback from stored document meta.
+Fixed: Fatture in Cloud create flow now uses atomic lock guard to avoid duplicate issued documents under concurrent Ajax/Cron execution.
+Fixed: Added channel guards to SDI/PEPPOL/FIC status callbacks so native/addon flows run only when their integration channel is effectively active.
+Fixed: Hardened _invoice_sent writes across channels (SDI native, PEPPOL, Aruba, SDI via PEC, FIC) by requiring minimum success/coherence conditions before setting sent.
+Fixed: Added recurring cron cleanup for inactive/disabled upload schedules (FIC, Aruba, SDI via PEC) to avoid orphan scheduled events.
+Fixed: Fatture table invoice number rendering now only shows dismiss icon when both order_number_invoice and formatted number are missing, with recovery from formatted where possible.
+Added: Native SDI/PEPPOL timeout-pending flow with explicit admin recovery actions in order list (Confirm UUID / Cancel timeout).
+Added: New admin AJAX actions confirmNativeSendWithUuid and cancelNativeTimeoutPending to finalize or clear timeout-pending state safely.
+Added: Native timeout helper set (meta keys/channel prefix/timeout detection) and centralized timeout pending metadata management.
+Fixed: SDI and PEPPOL create/send flows now mark timeout-pending on timeout-like provider responses and clear pending state on successful UUID save.
+Fixed: SDI and PEPPOL create/send error responses now include readable provider detail extracted from raw payload data when available.
+Change: Timeout pending UUID input in native actions UI is now full-width with explicit spacing before recovery buttons.
+Fixed: getNextInvoiceNumber now aligns stale next numeration values to max(next, last_assigned+1) for the active series, preventing duplicates and backward numbering.
+Added: series-aware duplicate check now uses WooCommerce order queries (HPOS compatible), comparing type/prefix/year context against the latest assigned order.
+Added: provider-level series hooks for PMPro and Cozmos addons via wc_el_inv-next_number_already_assigned and wc_el_inv-next_number_last_assigned_for_series.
+Added: Extended unit test coverage for timeout helpers, native error detail extraction, resolver hardening edge cases, and wrapper/adapter behavior.
+Fixed: Resolver hardening for invalid filter outputs (channels status/priority), empty priorities, non-string priority entries, and normalized shop country handling.
+
+= 6.6.2 - 13/02/2026 =
+Fixed: WooCommerce Blocks checkout now reliably saves POP additional billing fields into order meta during checkout completion.
+Fixed: Restored JS validation flow for invoice fields in block checkout after the legacyId refactor regression.
+Fixed: In PEPPOL context, billing_sdi_type is now always ignored/emptied on save for both WooCommerce classic and block checkout flows.
+Fixed: In PEPPOL context, _billing_sdi_type and related SdI labels/help text are hidden in WooCommerce admin billing edit/view.
+Added: New "Tax information" section on order confirmation, rendered after billing address for both classic and block checkout.
+Change: Tax information output now appears only when fiscally meaningful data is present (company/freelance with VAT, private with tax code).
+Removed: Legacy billing-address formatting hooks for POP tax fields replaced by dedicated Tax information rendering.
+
+= 6.6.1 - 12/02/2026 =
+Added: isCheckout and isAccountPage utility
+Added: overrides filter "wc_el_inv-language_force_apply" for default PDF language
+Added: billingFields.php to pmpro addon
+Fixed: Harden PMPro product provider by validating membership level objects before accessing properties, preventing fatal errors when SKU/name data is missing.
+Fixed: Sanitize empty value in $refundFee array
+Fixed: pmpro chckout scripts
+Fixed: pmpro admin label undefined field_name
+Fixed: PMPro renewals now always restore billing/fiscal data (private: codice fiscale; company/freelance: P.IVA/SDI) from user or previous order, avoiding loss when SDI is absent.
+Change: document date now always uses emission time (now); od_date uses operation date for invoices or linked document date for credit notes; invoice_date for credit notes uses the linked invoice date.
+Removed: hook 'wfc-create-invoice_datetime-invoice' to prevent external overrides on od_date.
+
+= 6.6.0 - 23/01/2026 =
+Fixed: run checkout block validation/save hooks only when WooCommerce is active.
+Fixed: guard checkout block loading so the plugin doesn’t load WC blocks when only PMPro is used.
+Fixed: pass the provider to Invoice API, Peppol, and Webhook actions in the order list to support non-WooCommerce providers.
+
+= 6.5.9 - 20/01/2026 =
+Added: PEPPOL via POP action to check document state from the admin with new stateInvoice AJAX endpoint and UI button.
+Added: Applied wc_el_inv-invoice_progressive_file_number filter when generating PDFs and pass context (pdf/xml) to the hook.
+Fixed: Use peppol_pop-{type}_uuid meta key when handling PEPPOL POP documents to read the correct UUID.
+
+= 6.5.8 - 08/01/2026 =
+Added: resolveOrder
+Fixed: disableInvoiceOnOrderTotalZero, add support for auto completed order
+Fixed: getNature and getRefN
+
+= 6.5.7 - 23/12/2025 =
+Added: Freshworks widget
+Fixed: PMPro update fields from admin
+Fixed: Aruba - ArgumentCountError: Too few arguments to function "WooPoPToFattureArubaJobsScheduledNotify"
+Fixed: Added mergeOrdersById in src/Admin/XmlOrderListTable.php to aggregate results without duplicates.
+
+= 6.5.6 - 12/12/2025 =
+Added: localization fr_FR.po
+Fixed: CF check and add setCustomValidity message
+Fixed: Limit order search queries to bounded pages and meta lookups to prevent ti meouts on stores with many orders while still allowing direct invoice/order number lookups.
+Fixed: Sync PMPro billing fields with PMPro meta, force invoice date on success, update translations
+
+= 6.5.5 - 03/12/2025 =
+Fixed: PMPro - save invoice number from admin
+
+= 6.5.4 - 03/12/2025 =
+Fixed: vendor error
+
+= 6.5.3 - 03/12/2025 =
+Added: update Fatture in Cloud SDK
+Fixed: lista_errori from notifications
+Fixed: extend WC_EL_INV_UBL_COUNTRIES
+Fixed: reactivated 'wc_el_inv-options-capability' filter
+Fixed: support for custom customer type
+Fixed: Force attachments for custom emails and normalize XML handling
+Fixed: integrations image references
+Fixed: PMPro - separate checkout/renewal logics
+Fixed: PMPro - fix running during webhooks only
+Fixed: PMPro - pop_pmproAdjustRenewalTax_CouncilDirective_2006_112_EC return order
+Fixed: PMPro - check in pmpro_after_checkout order $orderProvider instanceof POPxPMPro\Providers\Order
+Fixed: PMPro - add fallback 'invoice' to all get_billing_choice_type()
+Fixed: PMPro - fix edit order url
+Added: Allow updating the invoice number from the admin order edit screen.
+
+= 6.5.2 - 22/10/2025 =
+Fixed: Removed unintended exit statement that caused script termination in certain cases.
+
+= 6.5.1 - 22/10/2025 =
+Fixed: "GeneralFields" Class not found to addon/for/pmpro/inc/snippets/billing-fields-in-order.php:200
+
+= 6.5.0 - 22/10/2025 =
+Added: checkAndUpdateFormattedNumber to update the invoice number (if needed) when the xml is generated
+Added: sdi_pop-invoice_validation_errors contains invoice validation errors
+Added: shopCountry check for apply Bollo and Rivalsa
+Added: error message for UUID exist
+Fixed: save formatted number invoice and credit note on save metabox
+Fixed: getXmlFromOrder - added action and method parameter check to correctly return JSON response from integrations
+Fixed: postal code to XML for PEPPOL
+Fixed: retry request, only one request for integration
+Improved: Stamp duty and INPS surcharge handling in PMPro checkout
+Added dynamic management of stamp duty and INPS surcharge during the Paid Memberships Pro checkout process.
+Fees are now calculated and added to the order before gateway processing, with proper tax exclusion.
+Metadata for both fees are stored in the order for accurate invoicing and reporting.
+
+= 6.4.0 - 01/10/2025 =
+Fixed: Uncaught Error: Class > fattureincloud/src/Jobs.php:122
+
+= 6.3.9 - 29/09/2025 =
+Fixed: getXmlFromOrder xml for integrations - error (param string is array)
+Fixed: Error Uncaught ArgumentCountError: Too few arguments to function ..inc/wc/filters.php:218
+Fixed: condition for Invoice not generated message
+
+= 6.3.8 - 22/09/2025 =
+Added: allowed reverse charge for growth level
+Fixed: minor fix
+
+= 6.3.7 - 02/09/2025 =
+Fixed: sdi via pec Progressive file number generator
+Fixed: output_buffering XML generator
+Fixed: POP billing fields current value from user logged in
+Added: customer email to popapi payload
+
+= 6.3.6 - 01/09/2025 =
+Fixed: Init frontend block
+
+= 6.3.5 - 29/08/2025 =
+Fixed: invoiceFields loadEvent from checkout standard
+
+= 6.3.4 - 28/08/2025 =
+Fixed: minor fix
+
+= 6.3.3 - 28/08/2025 =
+Added: POP checkout fields for WooCommerce Block
+Added: extra log for cron job
+Fixed: various minor fix
+
+= 6.3.2 - 09/08/2025 =
+Fixed: Uncaught TypeError: count(): "temp_order_filtered" options
+
+= 6.3.1 - 07/08/2025 =
+Fixed: getListKeyValue support code key
+
+= 6.3.0 - 07/08/2025 =
+Fixed: order customer display name and edit link
+Fixed: added invoice number param to sdi-via-pop/document-preserve
+Fixed: sdi_pop_notifications visibility
+Fixed: check invoice send on uploadInvoice() (sdi via pec)
+Fixed: product get meta
+Fixed: FIC get invoice date from CreateXml::dateInvoice (change visibility method)
+Added: admin notice for WC prices include tax
+Added: support multi provider for JOBS
+Added: notice for reviews
+Added: log and list errors to notificationsInvoice
+Added: added functionality for batch downloads with AJAX
+Added: added API key management system and ability to create new API keys
+Added: support for PMPro as a provider for generating invoices and credit notes
+Added: SdI via POP - check to avoid sending if the invoice already has a uuid, and check notifications based on current uuid
+Improved: creation of progressive file number
+Improved: remove inline scripts (integration and wizard)
+Improved: extend extra address info for fatture in cloud - add file integration.js, wizard.js
+
+= 6.2.5 - 14/07/2025 =
+Fixed: Call to a member function format() on null - InvoiceFields.php:788
+Added: support for revolut_cc to getPaymentMethodInvoiceCode
+Added: Support for San Marino, XML creation and SdI submission for companies and freelancers, PDF creation for private clients
+Improved: SdI via POP notification error message - add error list
+
 = 6.2.4 - 09/07/2025 =
 Fixed: filterRefundedOrders for multi refund
 Fixed: get_invoice_sent, get_invoice_sent_timestamp, set_invoice_sent and set_invoice_sent_timestamp order id (refund order id used)
@@ -20,15 +716,15 @@ Added: Fallback error message if webhook is not properly configured or data is m
 Improved: Better separation of logic for encoding and sending webhook data for maintainability and clarity.
 
 = 6.2.1 - 07/07/2025 =
-Fix: Undefined property
+Fixed: Undefined property
 
 = 6.2.0 - 30/06/2025 =
-Added: added SDI integration via POP for direct sending to SDI
+Added: added SdI integration via POP for direct sending to SdI
 Added: filter "pop_use_local_cache"
-Added: integration SDI via POP
-Added: style for integration SDI via POP
+Added: integration SdI via POP
+Added: style for integration SdI via POP
 Added: class InvoiceApi
-Added: scripts ajax call create and notify for SDI via POP
+Added: scripts ajax call create and notify for SdI via POP
 Added: user_level localized var for admin.js
 Added: filter w3tc_can_print_comment, delete comments from XML
 Added: added configuration update request when requesting license update to align any changed data based on the active level

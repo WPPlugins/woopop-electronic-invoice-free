@@ -108,12 +108,12 @@ class Checkbox extends Text
 
         if (isset($this->args['label'])) {
             $labelBefore = sprintf('<label for="%s">', esc_attr($this->args['id']));
-            $labelAfter  = sprintf('<span>%s</span></label>', esc_html__($this->args['label'], WC_EL_INV_TEXTDOMAIN));
+            $labelAfter  = sprintf('<span>%s</span></label>', esc_html($this->args['label']));
         }
 
         if (isset($this->args['description'])) {
             $description = sprintf('<small>%s</small>',
-                esc_html__($this->args['description'], WC_EL_INV_TEXTDOMAIN));
+                esc_html($this->args['description']));
         }
 
         $output = sprintf(

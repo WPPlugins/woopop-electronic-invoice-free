@@ -2,7 +2,6 @@
 /**
  * productDataArgs.php
  *
- * @since      ${SINCE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -27,6 +26,12 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+$product = null;
+$productID = isset($_GET['post']) ? intval($_GET['post']) : 0;
+if($productID > 0) {
+    $product = wc_get_product($productID);
+}
+
 $lists = array_replace(array('' => __('-- Select --', WP_FATT_CLOUD_STOCK_TEXTDOMAIN)),
     \WooPoPToFattureInCloudStock\Functions\getProductsList());
 
@@ -43,7 +48,7 @@ return apply_filters('wfc_ms-product_data_inputs_args', array(
                 'wrapper_class' => 'wc_el_inv_woo_custom_fields',
                 'title'         => esc_html__('Fatture in Cloud products', WP_FATT_CLOUD_STOCK_TEXTDOMAIN),
                 'label'         => esc_html__('Associate the product', WP_FATT_CLOUD_STOCK_TEXTDOMAIN),
-                'value'         => \WcElectronInvoice\Functions\getPostMeta('_manage_product_stock'),
+                'value'         => $product ? $product->get_meta('_manage_product_stock') : '',
                 'desc_tip'      => true,
                 'description'   => sprintf('%s - %s',
                     esc_html__('Associate this WooCommerce product with the Fatture in Cloud product', WP_FATT_CLOUD_STOCK_TEXTDOMAIN),

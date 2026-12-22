@@ -7,4 +7,14 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'WooPoPToFattureInCloudStock\\Activate' => $baseDir . '/src/Activate.php',
+    'WooPoPToFattureInCloudStock\\Deactivate' => $baseDir . '/src/Deactivate.php',
+    'WooPoPToFattureInCloudStock\\Filters' => $baseDir . '/src/Filters.php',
+    'WooPoPToFattureInCloudStock\\Init' => $baseDir . '/src/Init.php',
+    'WooPoPToFattureInCloudStock\\Loader' => $baseDir . '/src/Loader.php',
+    'WooPoPToFattureInCloudStock\\LoaderInterface' => $baseDir . '/src/LoaderInterface.php',
+    'WooPoPToFattureInCloudStock\\Plugin' => $baseDir . '/src/Plugin.php',
+    'WooPoPToFattureInCloudStock\\Resources' => $baseDir . '/src/Resources.php',
+    'WooPoPToFattureInCloudStock\\TimeZone' => $baseDir . '/src/TimeZone.php',
+    'WooPoPToFattureInCloudStock\\WooCommerce\\Tabs' => $baseDir . '/src/WooCommerce/Tabs.php',
 );

@@ -39,7 +39,7 @@
 .waf_ajax_modal::after {
   content:          "";
   position:         fixed;
-  background-color: rgba(0, 124, 186, 0.5);
+  background-color: rgba(0, 0, 0, 0.5);
   top:              0;
   bottom:           0;
   left:             0;
@@ -92,8 +92,8 @@
   flex-direction:   column;
   overflow:         scroll;
   word-break:       break-word;
-  border:           5px solid #007cba;
-  border-radius:    20px;
+  border:           1px solid #c3c4c7;
+  border-radius:    4px;
 }
 
 .waf_ajax_modal .modal_content .modal_card p {
@@ -133,19 +133,31 @@
   padding:          0 !important;
 }
 
+.waf_ajax_modal.success .modal_content .close {
+  position: absolute;
+  top:      8px;
+  right:    8px;
+  z-index:  1;
+}
+
 .waf_ajax_modal.success .modal_content .close::before {
-  content:          "x";
-  position:         absolute;
-  right:            0;
-  top:              0;
-  background-color: #007cba;
-  padding:          5px 10px;
-  color:            #fff;
-  font-size:        1rem;
-  line-height:      1rem;
-  height:           auto;
-  width:            auto;
+  content:          "×";
+  display:          flex;
+  align-items:      center;
+  justify-content:  center;
+  width:            26px;
+  height:           26px;
+  background-color: #f6f7f7;
+  border:           1px solid #c3c4c7;
+  border-radius:    3px;
+  color:            #1d2327;
+  font-size:        1.1rem;
+  line-height:      1;
   cursor:           pointer;
+}
+
+.waf_ajax_modal.success .modal_content .close:hover::before {
+  background-color: #e5e5e5;
 }
 
 .waf_ajax_modal .modal_content .modal_card.open {
@@ -161,16 +173,17 @@
 /* login */
 .waf_login {
   background-color: #fff;
-  border:           2px solid #007cba;
+  border:           1px solid #c3c4c7;
   padding:          1rem;
   position:         relative;
   max-width:        400px;
 }
 
 .waf_login .connected {
-  background-color: #46b450;
-  color:            #fff;
-  padding:          4px;
+  background-color: #f0f6e9;
+  color:            #1e4620;
+  border:           1px solid #c3c4c7;
+  padding:          6px;
   text-align:       center;
   font-size:        1rem;
   text-transform:   capitalize;
@@ -179,7 +192,7 @@
 
 .waf_login .valid_access {
   background-color: #fff;
-  color:            #007cba;
+  color:            #1d2327;
   padding:          4px;
   text-align:       center;
   margin:           10px 0;
@@ -189,16 +202,71 @@
   margin: 0;
 }
 
-.waf_login .valid_access textarea.token {
+.waf_login .valid_access input.token {
   background-color: #fff;
-  border:           1px solid #007cba;
-  color:            #007cba;
+  border:           1px solid #c3c4c7;
+  color:            #1d2327;
   margin:           2px 0 10px;
   font-size:        12px;
-  max-height:       82px;
-  height:           100px;
+  height:           28px;
   width:            100%;
   border-radius:    0;
+}
+
+.waf_secret_wrap {
+  display:     flex;
+  align-items: center;
+  gap:         4px;
+  width:       100%;
+}
+
+.waf_login .valid_access .waf_secret_wrap input.token {
+  width: auto;
+  flex:  1 1 auto;
+}
+
+.waf_toggle_visibility,
+.waf_copy_field {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  flex:            0 0 auto;
+  cursor:          pointer;
+  background:      none;
+  border:          none;
+  padding:         3px;
+  line-height:     1;
+  color:           #50575e;
+}
+
+.waf_toggle_visibility:hover,
+.waf_copy_field:hover {
+  color: #1d2327;
+}
+
+.waf_toggle_visibility .pop-action-icon,
+.waf_copy_field .pop-action-icon {
+  width:  18px;
+  height: 18px;
+}
+
+.waf_toggle_visibility .pop-action-icon:nth-child(2),
+.waf_copy_field .pop-action-icon:nth-child(2) {
+  display: none;
+}
+
+.waf_toggle_visibility.is-revealed .pop-action-icon:nth-child(1),
+.waf_copy_field.is-copied .pop-action-icon:nth-child(1) {
+  display: none;
+}
+
+.waf_toggle_visibility.is-revealed .pop-action-icon:nth-child(2),
+.waf_copy_field.is-copied .pop-action-icon:nth-child(2) {
+  display: inline;
+}
+
+.waf_copy_field.is-copied {
+  color: #1e4620;
 }
 
 .waf_login .waf_login_icon {
@@ -211,7 +279,7 @@
 }
 
 .waf_login .waf_login_icon::after {
-  background-image:        url("../images/fe-logo.svg");
+  background-image:        url("../images/aruba-logo.svg");
   content:                 '';
   line-height:             1;
   font-weight:             400;
@@ -220,10 +288,9 @@
   text-rendering:          auto;
   -moz-osx-font-smoothing: grayscale;
   text-align:              center;
-  color:                   #007cba;
   margin:                  0 auto;
-  width:                   45px;
-  height:                  45px;
+  width:                   50px;
+  height:                  50px;
   background-size:         contain;
   background-position:     center;
   background-repeat:       no-repeat;
@@ -245,7 +312,6 @@
 }
 
 .waf_login .waf_login_wrap .login_title {
-  color:          #007cba !important;
   font-size:      22px;
   font-weight:    700;
   text-transform: capitalize;
@@ -256,7 +322,7 @@
 .waf_login .waf_login_wrap input[type="password"],
 .waf_login .waf_login_wrap select {
   background:    #fff;
-  border:        1px solid #007cba;
+  border:        1px solid #8c8f94;
   border-radius: 0;
   height:        38px;
   width:         100%;
@@ -275,6 +341,14 @@
   max-width:     100%;
 }
 
+.waf_login .waf_login_wrap label[for="waf_api_uid"],
+.waf_login .waf_login_wrap label[for="waf_api_key"] {
+  display:       block;
+  font-weight:   600;
+  font-size:     12px;
+  margin-bottom: 2px;
+}
+
 .waf_login .waf_login_wrap .expired {
   display:    block;
   font-size:  11px;
@@ -284,39 +358,11 @@
 .waf_login .waf_login_wrap #api_oauth_token,
 .waf_login .waf_login_wrap #api_oauth,
 .waf_login .waf_login_wrap #api_login {
-  width:            100%;
-  text-align:       center;
-  margin-top:       1em;
-  background-color: #1a8bc9;
-  border-color:     #1a8bc9;
-  box-shadow:       0 2px 1px #034262 !important;
-  font-size:        16px !important;
-  line-height:      22px !important;
-  padding:          8px !important;
-  text-transform:   uppercase;
-}
-
-.waf_login .waf_login_wrap #api_oauth_token:hover,
-.waf_login .waf_login_wrap #api_oauth:hover,
-.waf_login .waf_login_wrap #api_login:hover {
-  color: #fff;
-}
-
-.waf_login .waf_login_wrap #api_oauth_token {
-  margin-top: 0;
-}
-
-.waf_login .waf_login_wrap #api_oauth_token:hover,
-.waf_login .waf_login_wrap #api_oauth:hover,
-.waf_login .waf_login_wrap #api_login:hover {
-  background-color: #0095ff;
-  border-color:     #0095ff;
-}
-
-.waf_login .waf_login_wrap #api_oauth_token:focus,
-.waf_login .waf_login_wrap #api_oauth:focus,
-.waf_login .waf_login_wrap #api_login:focus {
-  box-shadow: none;
+  margin-top:  1em;
+  font-size:   13px !important;
+  line-height: 2.92308 !important;
+  min-height:  40px !important;
+  padding:     0 16px !important;
 }
 
 .waf_login .waf_login_wrap #api_oauth_token[disabled="disabled"],
@@ -325,27 +371,18 @@
   pointer-events: none;
 }
 
-.waf_login .waf_login_wrap #api_refresh_oauth_token {
-  background-color: #0095ff;
-  border-color:     #0095ff;
-  box-shadow:       0 2px 1px #005d88 !important;
-  font-size:        15px !important;
-  line-height:      20px;
-  padding:          6px;
-  font-weight:      700;
-}
-
-.waf_login .waf_login_wrap #api_refresh_oauth_token:hover {
-  background-color: #005d88;
-  border-color:     #005d88;
-  color:            #fff;
+.waf_login .waf_login_wrap .waf_token_actions {
+  display:     flex;
+  flex-wrap:   wrap;
+  gap:         8px;
+  margin-top:  4px;
 }
 
 /* user info */
 .waf_user_info {
-  background: #0073ad;
+  background: #fff;
   padding:    10px;
-  border:     1px solid #fff;
+  border:     1px solid #c3c4c7;
 }
 
 .waf_user_info h3 {
@@ -354,10 +391,6 @@
   padding-bottom: 6px;
   margin-bottom:  6px;
   text-transform: uppercase;
-}
-
-.waf_user_info * {
-  color: #fff;
 }
 
 .waf_user_info ul.payment_accounts,
@@ -382,7 +415,6 @@
 
 .waf_user_info .selected_company {
   font-weight: 600;
-  color:       #007cba;
 }
 
 .waf_user_info .no_selected_company {
@@ -402,87 +434,47 @@
   min-height:  20px !important;
 }
 
-.waf_login .waf_login_wrap .logout.button {
-  width:      100%;
-  text-align: center;
-}
-
-.waf_login .waf_login_wrap .logout.button,
 .api-action.delete {
   background-color: #c00c1c !important;
   border-color:     #c00c1c !important;
-  box-shadow:       0 2px 1px #59040d !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  text-transform:   uppercase;
-  max-width:        200px;
-  margin:           1em auto;
-  text-align:       center;
-  display:          block;
-}
-
-.waf_login .waf_login_wrap .logout.button {
-  font-size:   15px !important;
-  line-height: 20px;
-  padding:     6px;
-  font-weight: 700;
-}
-
-.waf_login .waf_login_wrap .logout.button:hover {
-  background-color: #59040d !important;
-  border-color:     #59040d !important;
-  box-shadow:       0 2px 1px #59040d !important;
 }
 
 .api-action.state,
 .api-action.verify {
   background-color: #007cba !important;
   border-color:     #007cba !important;
-  box-shadow:       0 2px 1px #034262 !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  text-transform:   uppercase;
 }
 
 .api-action.send_pdf {
   background-color: #ca3a14 !important;
   border-color:     #ca3a14 !important;
-  box-shadow:       0 2px 1px #bb3112 !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  text-transform:   uppercase;
 }
 
 .api-action.notify {
   background-color: #ff7d20 !important;
   border-color:     #ff7d20 !important;
-  box-shadow:       0 2px 1px #ab5112 !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  text-transform:   uppercase;
 }
 
-.api-action.notify:hover {
-  background-color: #ab5112 !important;
-  border-color:     #ab5112 !important;
-  box-shadow:       0 2px 1px #ab5112 !important;
-}
-
+.api-action.notify:hover,
 .api-action.state:hover,
-.api-action.verify:hover {
-  background-color: #034262 !important;
-  border-color:     #034262 !important;
-  box-shadow:       0 2px 1px #034262 !important;
+.api-action.verify:hover,
+.button-primary.upload.api-action:hover {
+  filter: brightness(92%);
 }
 
 .button-primary.upload.api-action {
   background-color: #87ca5f !important;
   border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  text-transform:   uppercase;
-}
-
-.button-primary.upload.api-action:hover {
-  background-color: #428f19 !important;
-  border-color:     #428f19 !important;
-  box-shadow:       0 2px 1px #428f19 !important;
 }
 
 .button-primary.uploaded.api-action,
@@ -511,37 +503,42 @@
   flex-wrap:      wrap;
 }
 
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions .waf_order_actions_wrapper .actions,
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions .waf_invoice_actions_wrapper {
+  justify-content: flex-end;
+}
+
 .waf_invoice_actions_wrapper {
   display:         flex;
   flex-direction:  row;
   align-items:     center;
-  justify-content: center;
+  justify-content: flex-start;
   flex-wrap:       wrap;
 }
 
-.waf_invoice_actions_wrapper .api-action {
-  flex:       1 0 48%;
-  width:      48%;
-  max-width:  48%;
-  margin:     1% !important;
-  text-align: center;
-  min-width:  100px;
-}
-
+.waf_invoice_actions_wrapper .api-action,
 .waf_order_actions_wrapper .actions .api-action {
-  margin:          0 5px 5px 0;
-  display:         flex;
-  height:          100%;
+  margin:          0 !important;
+  display:         inline-flex;
+  width:           32px !important;
+  height:          32px !important;
+  min-height:      32px !important;
   max-height:      32px;
+  padding:         0 !important;
   align-items:     center;
   align-content:   center;
   justify-content: center;
 }
 
-.waf_order_actions_wrapper .actions .api-action .dashicons::before {
-  line-height:    18px;
-  font-size:      18px !important;
-  vertical-align: top;
+.waf_invoice_actions_wrapper,
+.waf_order_actions_wrapper .actions {
+  gap: 2px;
+}
+
+.waf_invoice_actions_wrapper .api-action .pop-action-icon,
+.waf_order_actions_wrapper .actions .api-action .pop-action-icon {
+  width:  16px;
+  height: 16px;
 }
 
 /* Addon info section */
@@ -561,8 +558,9 @@
 }
 
 .addon-header h2 {
-  background-color: #007cba;
-  color:            #fff;
+  background-color: #f6f7f7;
+  color:            #1d2327;
+  border-bottom:    1px solid #c3c4c7;
   margin:           0;
   padding:          1rem;
   width:            100%;
@@ -570,7 +568,7 @@
 }
 
 .addon .info {
-  padding:   0 2% 1rem;
+  padding:   0 10px 1rem;
   margin:    0;
   flex:      1 0 29.3333%;
   width:     29.3333%;
@@ -581,7 +579,7 @@
   flex:        1 0 65.9%;
   width:       65.9%;
   max-width:   65.9%;
-  border-left: 1px solid #007cba;
+  border-left: 1px solid #c3c4c7;
 }
 
 .addon .info h4 {
@@ -592,7 +590,13 @@
   text-decoration: none;
 }
 
-@media screen and (max-width: 1140px) {
+.log-link .pop-action-icon {
+  width:          16px;
+  height:         16px;
+  vertical-align: middle;
+}
+
+@media screen and (max-width: 1525px) {
   .addon {
     flex-direction: column;
   }
@@ -601,7 +605,7 @@
     flex:      1 0 96%;
     width:     96%;
     max-width: 96%;
-    padding:   0;
+    padding:   0 10px;
   }
 }
 

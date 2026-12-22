@@ -1,4 +1,5 @@
 <?php
+
 /**
  * TaxProfileTest
  *
@@ -29,7 +30,9 @@
 
 namespace FattureInCloud\Test\Model;
 
+use FattureInCloud\ObjectSerializer;
 use PHPUnit\Framework\TestCase;
+use PHPUnit\Util\Test;
 
 /**
  * TaxProfileTest Class Doc Comment
@@ -42,6 +45,9 @@ use PHPUnit\Framework\TestCase;
  */
 class TaxProfileTest extends TestCase
 {
+    public $array = [];
+    public $object;
+
     /**
      * Setup before running any test case
      */
@@ -54,6 +60,45 @@ class TaxProfileTest extends TestCase
      */
     public function setUp(): void
     {
+        $json = '{
+            "company_type": "individual",
+            "company_subtype": "artigiani",
+            "profession": "test",
+            "regime": "forfettario_5",
+            "rivalsa_name": "",
+            "default_rivalsa": 0,
+            "cassa_name": "",
+            "default_cassa": 0,
+            "default_cassa_taxable": 100,
+            "cassa2_name": "",
+            "default_cassa2": 0,
+            "default_cassa2_taxable": 0,
+            "default_withholding_tax": 0,
+            "default_withholding_tax_taxable": 100,
+            "default_other_withholding_tax": 0,
+            "enasarco": false,
+            "enasarco_type": "null",
+            "contributions_percentage": 0,
+            "profit_coefficient": 0,
+            "med": false,
+            "default_vat": {
+                "id": 66,
+                "value": 0,
+                "description": "Contribuenti forfettari",
+                "notes": "Operazione non soggetta a IVA ai sensi dell\'art. 1, commi 54-89, Legge n. 190\/2014 e succ. modifiche\/integrazioni",
+                "e_invoice": true,
+                "ei_type": "2.2",
+                "ei_description": "Non soggetta art. 1\/54-89 L. 190\/2014 e succ. modifiche\/integrazioni",
+                "editable": false,
+                "is_disabled": false,
+                "default": true
+            }
+        }';
+
+
+        $this->array = json_decode($json, true);
+
+        $this->object = ObjectSerializer::deserialize($json, '\FattureInCloud\Model\TaxProfile');
     }
 
     /**
@@ -75,8 +120,7 @@ class TaxProfileTest extends TestCase
      */
     public function testTaxProfile()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertInstanceOf(\FattureInCloud\Model\TaxProfile::class, $this->object);
     }
 
     /**
@@ -84,8 +128,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyCompanyType()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['company_type'], $this->object->getCompanyType());
     }
 
     /**
@@ -93,8 +136,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyCompanySubtype()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['company_subtype'], $this->object->getCompanySubtype());
     }
 
     /**
@@ -102,8 +144,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyProfession()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['profession'], $this->object->getProfession());
     }
 
     /**
@@ -111,8 +152,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyRegime()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['regime'], $this->object->getRegime());
     }
 
     /**
@@ -120,8 +160,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyRivalsaName()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['rivalsa_name'], $this->object->getRivalsaName());
     }
 
     /**
@@ -129,8 +168,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultRivalsa()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_rivalsa'], $this->object->getDefaultRivalsa());
     }
 
     /**
@@ -138,8 +176,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyCassaName()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['cassa_name'], $this->object->getCassaName());
     }
 
     /**
@@ -147,8 +184,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultCassa()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_cassa'], $this->object->getDefaultCassa());
     }
 
     /**
@@ -156,8 +192,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultCassaTaxable()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_cassa_taxable'], $this->object->getDefaultCassaTaxable());
     }
 
     /**
@@ -165,8 +200,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyCassa2Name()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['cassa2_name'], $this->object->getCassa2Name());
     }
 
     /**
@@ -174,8 +208,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultCassa2()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_cassa2'], $this->object->getDefaultCassa2());
     }
 
     /**
@@ -183,8 +216,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultCassa2Taxable()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_cassa2_taxable'], $this->object->getDefaultCassa2Taxable());
     }
 
     /**
@@ -192,8 +224,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultWithholdingTax()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_withholding_tax'], $this->object->getDefaultWithholdingTax());
     }
 
     /**
@@ -201,8 +232,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultWithholdingTaxTaxable()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_withholding_tax_taxable'], $this->object->getDefaultWithholdingTaxTaxable());
     }
 
     /**
@@ -210,8 +240,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultOtherWithholdingTax()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['default_other_withholding_tax'], $this->object->getDefaultOtherWithholdingTax());
     }
 
     /**
@@ -219,8 +248,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyEnasarco()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['enasarco'], $this->object->getEnasarco());
     }
 
     /**
@@ -228,8 +256,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyEnasarcoType()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['enasarco_type'], $this->object->getEnasarcoType());
     }
 
     /**
@@ -237,8 +264,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyContributionsPercentage()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['contributions_percentage'], $this->object->getContributionsPercentage());
     }
 
     /**
@@ -246,8 +272,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyProfitCoefficient()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['profit_coefficient'], $this->object->getProfitCoefficient());
     }
 
     /**
@@ -255,8 +280,7 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyMed()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $this->assertEquals($this->array['med'], $this->object->getMed());
     }
 
     /**
@@ -264,7 +288,11 @@ class TaxProfileTest extends TestCase
      */
     public function testPropertyDefaultVat()
     {
-        // TODO: implement
-        self::markTestIncomplete('Not implemented');
+        $defaultVat = $this->object->getDefaultVat();
+        $this->assertInstanceOf(\FattureInCloud\Model\VatType::class, $defaultVat);
+        $this->assertEquals($this->array['default_vat']['id'], $defaultVat->getId());
+        $this->assertEquals($this->array['default_vat']['value'], $defaultVat->getValue());
+        $this->assertEquals($this->array['default_vat']['description'], $defaultVat->getDescription());
+        $this->assertEquals($this->array['default_vat']['e_invoice'], $defaultVat->getEInvoice());
     }
 }

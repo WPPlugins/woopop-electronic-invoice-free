@@ -1,8 +1,9 @@
 <?php
+
 /**
  * GetNewReceivedDocumentTotalsResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -94,9 +95,7 @@ class GetNewReceivedDocumentTotalsResponseTest extends TestCase
      */
     public function testGetNewReceivedDocumentTotalsResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\GetNewReceivedDocumentTotalsResponse', $this->object);
     }
 
     /**
@@ -104,8 +103,6 @@ class GetNewReceivedDocumentTotalsResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\ReceivedDocumentTotals', $this->object->getData());
     }
 }

@@ -2,8 +2,6 @@
 /**
  * Api.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -31,14 +29,18 @@ use FattureInCloud\ApiException;
 use FattureInCloud\Model\CreateClientRequest;
 use FattureInCloud\Model\CreateIssuedDocumentRequest;
 use FattureInCloud\Model\VatType;
-use GuzzleHttp\Exception\GuzzleException;
 use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\Integrations;
 use WcElectronInvoice\WooCommerce\Fields\GeneralFields;
 use WcElectronInvoice\WooCommerce\Fields\TaxFields;
 use WcElectronInvoice\Xml\CreateXml;
 use WooPoPToFattureInCloud\Api;
 use WooPoPToFattureInCloud\TimeZone;
+use function WcElectronInvoice\Functions\fsCopy;
+use function WcElectronInvoice\Functions\fsDelete;
+use function WcElectronInvoice\Functions\fsPutContents;
 use function WcElectronInvoice\Functions\getPostMeta;
+use function WcElectronInvoice\Functions\getSecureTempDir;
 use function WcElectronInvoice\Functions\getXmlFromOrder;
 use function WcElectronInvoice\Functions\isXml;
 
@@ -86,7 +88,7 @@ function resetApi($delete = false)
         delete_option('wfc_vat_types');
 
         if (intval($reset) === 1) {
-            wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=addon'));
+            wp_redirect(\WcElectronInvoice\Admin\AdminRoute::url('addon'));
             die();
         }
     }
@@ -128,6 +130,41 @@ function getActiveApi()
 }
 
 /**
+ * getMaskedApi
+ *
+ * Returns a copy of the object or array with sensitive fields obscured.
+ *
+ * @param object|array $data       Object or array to mask.
+ * @param array        $keysToMask Keys to be obscured.
+ *
+ * @return object|array Copy with masked data.
+ */
+function getMaskedApi($data, array $keysToMask = ['accessToken', 'refreshToken'])
+{
+    if (is_object($data)) {
+        $masked = clone $data;
+        foreach ($keysToMask as $key) {
+            if (isset($masked->$key)) {
+                $masked->$key = '***';
+            }
+        }
+
+        return $masked;
+    } elseif (is_array($data)) {
+        $masked = $data;
+        foreach ($keysToMask as $key) {
+            if (isset($masked[$key])) {
+                $masked[$key] = '***';
+            }
+        }
+
+        return $masked;
+    }
+
+    return $data;
+}
+
+/**
  * Set access token, refresh and expires_in
  *
  * @param $data
@@ -151,7 +188,7 @@ function updateTokenData($data)
             'wfc_access_token_expires_in',
             $time->getTimestamp()
         );
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         $dataException = array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
             'message' => esc_html('Exception DateTime: ' . $e->getMessage() . ' Trace: ' . $e->getTraceAsString()),
@@ -347,7 +384,7 @@ function OAuthFlow()
                 wp_send_json($oauthParamsResponse);
                 die();
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $dataException = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
                 'message' => esc_html('Exception when calling OAuth: ' . $e->getMessage() . ' Trace: ' . $e->getTraceAsString()),
@@ -468,11 +505,7 @@ function settingsCompany($initSettings = false)
             );
         } else {
 
-            $json    = json_decode($e->getResponseBody(), true);
-            $message = $e->getResponseBody();
-            if (! empty($json['error']) && ! empty($json['error']['message'])) {
-                $message = $json['error']['message'];
-            }
+            $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
             $dataException = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -483,6 +516,20 @@ function settingsCompany($initSettings = false)
                 'code'    => $e->getCode(),
             );
         }
+
+        // Log
+        \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
+
+        wp_send_json($dataException);
+        die();
+    } catch (\Throwable $e) {
+        $dataException = array(
+            'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+            'type'    => __('Exception when calling CompaniesApi->getCompanyInfo:', WP_FATT_CLOUD_TEXTDOMAIN),
+            'message' => esc_html('Unexpected error: ' . $e->getMessage()),
+            'trace'   => $e->getTraceAsString(),
+            'code'    => $e->getCode(),
+        );
 
         // Log
         \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
@@ -789,7 +836,7 @@ function oAuthExchange()
 
             wp_send_json($response);
             die();
-        } catch (GuzzleException $e) {
+        } catch (\Throwable $e) {
             if (400 === $e->getCode()) {
                 $response = array(
                     'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -999,7 +1046,7 @@ function refreshOAuthToken()
         } else {
             return true;
         }
-    } catch (GuzzleException $e) {
+    } catch (\Throwable $e) {
 
         $dataException = array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -1012,6 +1059,11 @@ function refreshOAuthToken()
 
         // Log
         \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
+
+        // Job: the next call answers 401 and is handled there; never end the WP-Cron process (#456).
+        if ($jobEvent) {
+            return false;
+        }
 
         wp_send_json($dataException);
         die();
@@ -1026,17 +1078,19 @@ function refreshOAuthToken()
  */
 function createInvoice()
 {
+    // Read first: in the job every failed branch below returns instead of ending the WP-Cron process (#456).
+    $jobEvent = filterInput($_POST, 'fcCreateInvoiceJobEvent', FILTER_UNSAFE_RAW);
+
     $key = OptionPage::getK();
     if (! $key) {
         \WooPoPToFattureInCloud\Functions\log("POP secret-api-key undefined" . "\n");
-        wp_send_json(array(
+
+        return ficCreateInvoiceStop(array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
             'body'    => null,
             'message' => esc_html__('Warning: the POP license expired', WP_FATT_CLOUD_TEXTDOMAIN),
             'code'    => 501,
-        ));
-
-        return;
+        ), $jobEvent);
     }
 
     // Log
@@ -1047,16 +1101,30 @@ function createInvoice()
         return;
     }
 
-    $jobEvent = filterInput($_POST, 'fcCreateInvoiceJobEvent', FILTER_UNSAFE_RAW);
+    if (! Integrations::isInvoiceChannelActive(Integrations::CHANNEL_FIC)) {
+        if (! $jobEvent) {
+            wp_send_json(array(
+                'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                'message' => esc_html__('Action not allowed: another integration channel is active.',
+                    WP_FATT_CLOUD_TEXTDOMAIN),
+                'code'    => 422,
+            ));
+            die();
+        }
+
+        return;
+    }
 
     // auto refreshOAuthToken
-    if (! $jobEvent && ! getActiveApi()->expireAccessToken || (int)getActiveApi()->expireAccessToken < time()) {
+    // Missing, expired or expiring within the margin (#456): `! $jobEvent && ! expire || expire < time()` read as
+    // `(! $jobEvent && ! expire) || expire < time()`, with no margin.
+    if (ficTokenNeedsRefresh(getActiveApi()->expireAccessToken)) {
         $_POST['fcRefreshOAuthToken'] = true;
 
         refreshOAuthToken();
 
         // Log
-        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
     }
 
     $nonce            = filterInput($_POST, 'nonce', FILTER_UNSAFE_RAW);
@@ -1068,51 +1136,74 @@ function createInvoice()
     $userAndCompanies = getUserAndCompanies();
     $order            = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
-    if (! wp_verify_nonce($nonce, 'wfc_scripts-ajax_nonce')) {
-        wp_send_json(array(
+    if (! is_object($order)) {
+        return ficCreateInvoiceStop(array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
             'body'    => null,
-            'message' => sprintf(__("OrderID %s - wp_verify_nonce error"), $order->get_id()),
+            'message' => __('CreateInvoice request error', WP_FATT_CLOUD_TEXTDOMAIN),
+            'orderID' => $orderID,
             'code'    => 501,
-        ));
-        // Log
-        \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - wp_verify_nonce error" . "\n" . $nonce . "\n");
-        die();
+        ), $jobEvent);
     }
 
-    // Return if order not completed and processing status
-    if ('processing' !== $order->get_status() &&
-        'completed' !== $order->get_status()
-    ) {
-        wp_send_json(array(
+    if (! wp_verify_nonce($nonce, 'wfc_scripts-ajax_nonce')) {
+        // Log
+        \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - wp_verify_nonce error" . "\n" . $nonce . "\n");
+
+        return ficCreateInvoiceStop(array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
             'body'    => null,
-            'message' => sprintf(__("OrderID %s - not completed or not processing status."), $order->get_id()),
+            // translators: %s: the order ID.
+            'message' => sprintf(__("OrderID %s - wp_verify_nonce error"), $order->get_id()),
+            'orderID' => $order->get_id(),
             'code'    => 501,
-        ));
+        ), $jobEvent);
+    }
+
+    $statusAllowed = in_array((string)$order->get_status(), ['processing', 'completed'], true);
+    $statusAllowed = (bool)apply_filters(
+        'wfc-create_invoice_status_allowed',
+        $statusAllowed,
+        $order,
+        $choiceType,
+        $orderType,
+        $jobEvent,
+        $provider
+    );
+    $disableInvoiceNumber = \WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero($order);
+    $createDecision = evaluateFicCreateDecision(
+        $statusAllowed,
+        true === apply_filters('wfc-create-invoice_send_invoice_zero', $disableInvoiceNumber, $order->get_total())
+    );
+
+    if (! $createDecision['allowed'] && 'status_not_allowed' === $createDecision['reason']) {
+        $createError = mapFicCreateDecisionError($createDecision['reason']);
         // Log
         \WooPoPToFattureInCloud\Functions\log(
             "OrderID {$order->get_id()} - not completed or not processing status." . "\nWC_Order: " . print_r($order,
                 true) . "\n");
-        die();
-    }
 
-    // Return if total is 0
-    $disableInvoiceNumber = \WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero($order);
-    if (true === apply_filters('wfc-create-invoice_send_invoice_zero',
-            $disableInvoiceNumber,
-            $order->get_total()
-        )) {
-        wp_send_json(array(
+        return ficCreateInvoiceStop(array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
             'body'    => null,
-            'message' => __('The order total is 0 (zero) you cannot send the invoice', WP_FATT_CLOUD_TEXTDOMAIN),
-            'code'    => 501,
-        ));
+            // translators: %s: the order ID.
+            'message' => sprintf(__("OrderID %s - not completed or not processing status."), $order->get_id()),
+            'code'    => $createError['code'],
+        ), $jobEvent);
+    }
+
+    if (! $createDecision['allowed'] && 'total_zero_not_allowed' === $createDecision['reason']) {
+        $createError = mapFicCreateDecisionError($createDecision['reason']);
         // Log
         \WooPoPToFattureInCloud\Functions\log(
             "OrderID {$order->get_id()} - The order total is 0 (zero) you cannot send the invoice." . "\n");
-        die();
+
+        return ficCreateInvoiceStop(array(
+            'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+            'body'    => null,
+            'message' => __('The order total is 0 (zero) you cannot send the invoice', WP_FATT_CLOUD_TEXTDOMAIN),
+            'code'    => $createError['code'],
+        ), $jobEvent);
     }
 
     $wcOrderClass       = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order');
@@ -1158,28 +1249,26 @@ function createInvoice()
                 }
             } else {
                 // Return
-                wp_send_json(array(
+                return ficCreateInvoiceStop(array(
                     'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
                     'body'    => null,
                     'message' => __("You cannot send the credit note because the reference to the linked document is
                     missing. (NB: before sending the credit note, the invoice must be sent).",
                         WP_FATT_CLOUD_TEXTDOMAIN),
                     'code'    => 501,
-                ));
-                die();
+                ), $jobEvent);
             }
         }
 
         if ('credit_note' === $documentType && 'receipt' === $orderChoiceType) {
             // Return
-            wp_send_json(array(
+            return ficCreateInvoiceStop(array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
                 'body'    => null,
                 'message' => __("You cannot send a credit note from an order set to receive a receipt",
                     WP_FATT_CLOUD_TEXTDOMAIN),
                 'code'    => 501,
-            ));
-            die();
+            ), $jobEvent);
         }
 
         // Normalize type for XML (no XML format for receipt)
@@ -1198,6 +1287,7 @@ function createInvoice()
                 'format'             => 'xml',
                 'choice_type'        => $choiceType,
                 'addon'              => 'fattureincloud',
+                '_wpnonce'           => \WcElectronInvoice\Xml\ExportRequest::nonce(),
             ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
             $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
             $xml = wp_remote_retrieve_body($xml);
@@ -1208,17 +1298,35 @@ function createInvoice()
         }
 
         // Fallback for get XML
-        if (! is_object($isXmlFromRemoTe) && ! $validXML && 'credit_note' !== $documentType) {
+        if ((is_object($isXmlFromRemoTe) && ! $validXML) || ! $isXmlFromRemoTe) {
             // Get xml from order
-            $xml = getXmlFromOrder($order);
+            $xml = getXmlFromOrder($order, 'fattureincloud');
         }
 
         // Is valid XML ?
         $isXml = isXml($xml);
+        $overquotaPayload = \WcElectronInvoice\Functions\extractPopApiOverquotaUiPayload($xml);
+
+        // A credit note the plugin does not build (refund without items, #483): stop with its reason.
+        $notBuilt = ! $isXml->valid && 'credit_note' === $documentType
+            ? \WcElectronInvoice\Xml\CreditNoteSupport::messageForOrder($order)
+            : '';
+        if ('' !== $notBuilt) {
+            \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - {$notBuilt}");
+
+            return ficCreateInvoiceStop(array(
+                'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                'message' => $notBuilt,
+                'code'    => 501,
+            ), $jobEvent);
+        }
 
         // Not valid ?
-        // @todo controllare perchè la nota di credito risulta non valida
         if (! $isXml->valid && 'credit_note' !== $documentType) {
+            if (is_array($overquotaPayload)) {
+                return ficCreateInvoiceStop($overquotaPayload, $jobEvent, null, (int)($overquotaPayload['status'] ?? 500));
+            }
+
             $noXmlResponse = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
                 'errors'  => $isXml->errors,
@@ -1239,8 +1347,7 @@ function createInvoice()
             // Log
             \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($noXmlResponse, true));
 
-            wp_send_json($noXmlResponse);
-            die();
+            return ficCreateInvoiceStop($noXmlResponse, $jobEvent);
         }
 
         $parser = new \SimpleXMLElement($xml);
@@ -1249,7 +1356,7 @@ function createInvoice()
         // Vat number
         $pIva = $order->get_vat_number();
         // Type
-        $type = $pIva && 'company' === $customerType ? 'company' : 'person';
+        $type = $pIva && in_array($customerType, ['company', 'freelance']) ? 'company' : 'person';
         // Tax code
         $cf = $order->get_billing_tax_code();
         // Sdi or PEC
@@ -1284,12 +1391,24 @@ function createInvoice()
         $extraAddress           = '';
         $invoiceShippingAddress = get_option('wfc_invoice_shipping_address');
         if ('on' === $invoiceShippingAddress && 'disabled' !== GeneralFields::getGeneralShippingLocation()) {
-            $shipCap      = $order->get_shipping_postcode();
-            $shipState    = $order->get_shipping_state();
-            $shipCity     = $order->get_shipping_city();
-            $shipCountry  = $order->get_shipping_country();
-            $shipAddress  = $order->get_shipping_address_1() ?: '';
-            $extraAddress = __('Shipping: ', WP_FATT_CLOUD_TEXTDOMAIN) . $shipAddress;
+            $shipCap       = $order->get_shipping_postcode();
+            $shipState     = $order->get_shipping_state();
+            $shipCity      = $order->get_shipping_city();
+            $shipCountry   = $order->get_shipping_country();
+            $shipAddress   = $order->get_shipping_address_1() ?: '';
+            $shipFirstName = $order->get_shipping_first_name() ?? '';
+            $shipLastName  = $order->get_shipping_last_name() ?? '';
+            $shipCompany   = $order->get_shipping_company() ?? '';
+
+            if ($shipCompany) {
+                $extraAddress = __('Shipping: ', WP_FATT_CLOUD_TEXTDOMAIN) . $shipCompany . ' - ' . $shipAddress;
+            } elseif ($shipFirstName && $shipLastName) {
+                $extraAddress = __('Shipping: ',
+                        WP_FATT_CLOUD_TEXTDOMAIN) . $shipFirstName . ' ' . $shipLastName . ' - ' . $shipAddress;
+            } else {
+                $extraAddress = __('Shipping: ', WP_FATT_CLOUD_TEXTDOMAIN) . $shipAddress;
+            }
+
             if ($shipCap) {
                 $extraAddress = $extraAddress . ' ' . $shipCap;
             }
@@ -1483,8 +1602,7 @@ function createInvoice()
                 \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($noPaymentsDataResponse,
                         true));
 
-                wp_send_json($noPaymentsDataResponse);
-                die();
+                return ficCreateInvoiceStop($noPaymentsDataResponse, $jobEvent);
             } else {
                 // Order
                 $noPaymentsDataResponse = array(
@@ -1497,8 +1615,7 @@ function createInvoice()
                 \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($noPaymentsDataResponse,
                         true));
 
-                wp_send_json($noPaymentsDataResponse);
-                die();
+                return ficCreateInvoiceStop($noPaymentsDataResponse, $jobEvent);
             }
         }
 
@@ -1506,7 +1623,7 @@ function createInvoice()
          * Get account payment by account method id
          */
         $mappingPayment = (object)get_option("wfc_mapping_payment_methods_{$paymentMethodID}") ?? null;
-        if ($mappingPayment && ! empty($payAccounts)) {
+        if ($mappingPayment && isset($mappingPayment->payAccountID) && ! empty($payAccounts)) {
             foreach ($payAccounts as $account) {
                 if ($account['id'] === (int)$mappingPayment->payAccountID) {
                     $payAccountName = $account['name'];
@@ -1527,6 +1644,20 @@ function createInvoice()
          * The payment account id
          */
         $payAccountID = apply_filters('wfc-create-invoice_account_payment_id', $payAccountID);
+
+        if (! $payAccountName || ! $payAccountID) {
+            $noPaymentsDataResponse = array(
+                'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                'body'    => null,
+                'message' => __('Error: Payments Account and Method is null', WP_FATT_CLOUD_TEXTDOMAIN),
+                'code'    => 501,
+            );
+
+            \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($noPaymentsDataResponse,
+                    true));
+
+            return ficCreateInvoiceStop($noPaymentsDataResponse, $jobEvent);
+        }
 
         /**
          * IBAN
@@ -1550,43 +1681,71 @@ function createInvoice()
             $vatTypes = Api::setVatTypes();
         }
 
-        // Invoice date
-        $timeZone    = new TimeZone();
-        $timeZone    = new \DateTimeZone($timeZone->getTimeZone()->getName());
-        $dateInvoice = $order->get_date_created()->date('Y-m-d H:i');
-        if ($order->get_date_completed()) {
-            $dateInvoice = $order->get_date_completed()->date('Y-m-d H:i');
+        // Dates handling
+        $invoiceDateTime = CreateXml::dateInvoice(
+            (object)[
+                'id'         => $order->get_id(),
+                'provider'   => $order->get_provider(),
+                'order_type' => $order->get_type(),
+            ],
+            true
+        );
+
+        $timeZone = new TimeZone();
+        $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+        if (is_subclass_of($invoiceDateTime, 'DateTime')) {
+            $invoiceDateTime->setTimezone($timeZone);
+        } else {
+            // dateInvoice() returns null when the order has neither a completed
+            // date nor a stored processing date yet (e.g. invoice creation
+            // triggered before WooCommerce set one). Fall back to now instead of
+            // fataling a few lines below on format() on null.
+            \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - dateInvoice() returned no date, falling back to now");
+            $invoiceDateTime = new \DateTime('now', $timeZone);
         }
-        $invoiceDateTime = new \DateTime($dateInvoice);
-        $invoiceDateTime->setTimezone($timeZone);
 
-        /**
-         * Filter invoice date
-         */
-        $invoiceDateTime = apply_filters('wfc-create-invoice_datetime-invoice', $invoiceDateTime);
+        // Data emissione documento: sempre adesso
+        $docDateNow = new \DateTimeImmutable('now', $timeZone);
 
-        $invoiceDate = $invoiceDateTime->format('Y-m-d');
-        if ('shop_order_refund' === $orderType) {
-            $invoiceDate = $parser[0]->FatturaElettronicaBody->DatiGenerali->DatiFattureCollegate->Data->__toString();
+        // Data di creazione ordine in timezone locale — usata per i corrispettivi (data transazione economica).
+        // WC_DateTime è UTC: impostiamo il timezone locale prima di formattare.
+        $orderCreatedDate = null;
+        $wcDateCreated    = $order->get_date_created();
+        if ($wcDateCreated instanceof \DateTime) {
+            $wcDateCreated->setTimezone($timeZone);
+            $orderCreatedDate = $wcDateCreated->format('Y-m-d');
         }
 
-        // Prev day
+        // Data fattura collegata (per note di credito)
+        $linkedInvDate = null;
+        if ('shop_order_refund' === $orderType && isset($parser[0]->FatturaElettronicaBody->DatiGenerali->DatiFattureCollegate->Data)) {
+            $linkedInvDate = $parser[0]->FatturaElettronicaBody->DatiGenerali->DatiFattureCollegate->Data->__toString();
+        }
+
+        // Prev day safeguard kept for od_date only (SDI rifiuta date "indietro" se l'ora è troppo bassa)
         \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - invoiceDate time: " . $invoiceDateTime->format('Y-m-d H:i'));
         if ((int)$invoiceDateTime->format('H') <= 2) {
             $invoiceDateTime->modify('- 1 day');
-            $invoiceDate = $invoiceDateTime->format('Y-m-d');
             \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - Set Prev invoiceDate: " . $invoiceDateTime->format('Y-m-d'));
         }
+
+        // od_date da usare nel body (operazione per fatture, data doc originale per NC)
+        $odDateValue = ('shop_order_refund' === $orderType && $linkedInvDate)
+            ? $linkedInvDate
+            : $invoiceDateTime->format('Y-m-d');
 
         // Options
         $options = OptionPage::init();
 
-        // Stamp duty value
+        // Stamp duty value: the one of the POP XML of this order (DatiBollo), the same decision as SdI via POP,
+        // Aruba and SdI-PEC; never from the order total (#465). The option still turns it on, as before.
         $addDuty   = $options->getOptions('add_stamp_duty');
         $dutyValue = '';
         if ('on' === $addDuty) {
-            $dutyValue = $order->get_total() > floatval('77.47') ? 2 : 0;
+            $dutyValue = stampDutyFromPopXml($parser);
         }
+
+        $lockKey = null;
 
         try {
             $body = array(
@@ -1600,6 +1759,9 @@ function createInvoice()
                         'wfc-invoice_body_data_subject',
                         "WC Order: #{$orderID}",
                         $orderID
+                    ),
+                    'language'          => array(
+                        'code' => resolveFicDocumentLanguage($countryCode),
                     ),
                     // Entity
                     'entity'            => array(
@@ -1655,7 +1817,7 @@ function createInvoice()
                         'vat_kind'               => apply_filters('wfc-invoice_body_ei_data_vat_kind', null),
                         'original_document_type' => 'ordine',
                         'od_number'              => "{$orderID}",
-                        'invoice_date'           => $invoiceDate,
+                        // invoice_date viene valorizzato più sotto per gestire NC e fatture
                         'payment_method'         => "{$payCode}",
                     ),
                 ),
@@ -1711,6 +1873,8 @@ function createInvoice()
                 $body['data']['payment_method']['bank_iban']                       = $iban;
             }
 
+            $vatTypesForcedRefresh = false;
+
             // Items "items_list"
             if (! empty($items)) {
                 foreach ($items as $item) {
@@ -1735,12 +1899,11 @@ function createInvoice()
                      * 2. remove "N" from code
                      * 3. Filter Nature number
                      */
-                    // @todo multi provider
                     $taxArgs = (object)array(
                         'id'         => $order->get_id(),
                         'parent_id'  => $order->get_parent_id(),
                         'order_type' => $order->get_type(),
-                        'provider'   => 'woocommerce',
+                        'provider'   => $provider,
                     );
                     $refN    = TaxFields::getRefN($taxArgs) ?: null;
                     $nature  = TaxFields::getNature($taxArgs) ?: $xmlNature;
@@ -1757,48 +1920,51 @@ function createInvoice()
                         $vatID    = ! empty($vatTypes[(int)$val]) ? $vatTypes[(int)$val]['id'] : null;
                     }
 
-                    /**
-                     * Vat Type for (Zero "0" vat) variations and Regime
-                     */
-                    if ('RF19' === GeneralFields::getGeneralInvoiceOptionTaxRegime()
-                        && 'IT' === $countryCode &&
-                        0 === (int)$val) {
-                        // Contribuenti forfettari - N2.2 - non soggette – altri casi
-                        //$vatValue = 0;
-                        $vatID = 66;
-                    } elseif ('RF02' === GeneralFields::getGeneralInvoiceOptionTaxRegime() &&
-                              'IT' === $countryCode &&
-                              0 === (int)$val) {
-                        // Regime minimi - N2.2 - non soggette – altri casi
-                        //$vatValue = 0;
-                        $vatID = 7;
-                    } elseif ('RF11' === GeneralFields::getGeneralInvoiceOptionTaxRegime() &&
-                              'IT' === $countryCode &&
-                              0 === (int)$val) {
-                        // Agenzie viaggi e turismo (art.74-ter, DPR 633/72)
-                        //$vatValue = 0;
-                        $vatID = 23;
-                    } elseif ('RF19' !== GeneralFields::getGeneralInvoiceOptionTaxRegime() &&
-                              'RF02' !== GeneralFields::getGeneralInvoiceOptionTaxRegime() &&
-                              'IT' === $countryCode &&
-                              0 === (int)$val
+                    $giftProduct = false;
+                    if ('IT' === $countryCode &&
+                        0 === (int)$val &&
+                        property_exists($item, 'CodiceArticolo')
                     ) {
-                        //$vatValue = 0;
-                        $prod = wc_get_product((int)$item->CodiceArticolo->CodiceValore->__toString());
-                        $gift = null;
-                        if ($prod instanceof \WC_Product) {
-                            $prodID = $prod->get_id();
-                            $gift   = getPostMeta('_active_gift_product', null, $prodID);
+                        $productForVat = wc_get_product((int)$item->CodiceArticolo->CodiceValore->__toString());
+                        if ($productForVat instanceof \WC_Product) {
+                            $giftProduct = 'yes' === getPostMeta('_active_gift_product', null, $productForVat->get_id());
                         }
+                    }
 
-                        if ('yes' === $gift) {
-                            // N2.2 - Fuori campo IVA
-                            $vatID = 9;
-                        } else {
-                            // N4 - Esenti
-                            $vatID = 6;
+                    $vatResolution = resolveFicVatTypeId(
+                        is_array($vatTypes) ? $vatTypes : [],
+                        $val,
+                        $vatID ? (int)$vatID : null,
+                        $natureNumber,
+                        $refN,
+                        GeneralFields::getGeneralInvoiceOptionTaxRegime(),
+                        $countryCode,
+                        $giftProduct
+                    );
+
+                    // Heal stale cached standard-rate ids by forcing a single live refresh.
+                    if (! $vatTypesForcedRefresh && 'default_rate' === $vatResolution['source']) {
+                        $refreshedVatTypes = Api::setVatTypes(true);
+                        if (is_array($refreshedVatTypes) && ! empty($refreshedVatTypes)) {
+                            $vatTypes = $refreshedVatTypes;
+                            $vatID    = ! empty($vatTypes[(int)$val]) ? $vatTypes[(int)$val]['id'] : null;
+                            $vatResolution = resolveFicVatTypeId(
+                                $vatTypes,
+                                $val,
+                                $vatID ? (int)$vatID : null,
+                                $natureNumber,
+                                $refN,
+                                GeneralFields::getGeneralInvoiceOptionTaxRegime(),
+                                $countryCode,
+                                $giftProduct
+                            );
                         }
+                        $vatTypesForcedRefresh = true;
+                    }
 
+                    $vatID = $vatResolution['id'];
+
+                    if ($vatResolution['apply_n4_override']) {
                         /**
                          * Filter vat type N4 id
                          *
@@ -1808,34 +1974,13 @@ function createInvoice()
                     }
 
                     /**
-                     * Filter vat types id
+                     * Filter vat types id after internal normalization so custom overrides see the final candidate.
                      *
                      * $vatID    Vat id
                      * $vatTypes VatTypes array
                      * $item     Xml line item
                      */
                     $vatID = apply_filters('wfc-vat_types_fic_id', $vatID, $vatTypes, $item);
-
-                    /**
-                     * Set the vat type by vat and nature data
-                     */
-                    if ($natureNumber && $refN) {
-                        if (! empty($vatTypes)) {
-                            foreach ($vatTypes as $key => $vat) {
-                                if ($key === "{$vat['id']}-{$vat['value']}__{$vat['ei_type']}" &&
-                                    floatval($val) === floatval($vat['value'])
-                                ) {
-                                    // Set Vat type by ei_type and ei_description
-                                    if ($natureNumber === $vat['ei_type'] &&
-                                        sanitize_title_with_dashes($refN) === sanitize_title_with_dashes($vat['ei_description'])
-                                    ) {
-                                        $vatID = $vat['id'];
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
 
                     if (property_exists($item, 'CodiceArticolo')) {
                         $prodCode = ($item->CodiceArticolo->CodiceTipo . '_' . $item->CodiceArticolo->CodiceValore);
@@ -1891,7 +2036,7 @@ function createInvoice()
 
                     // Add product name with metadata on FIC integration
                     $productViewMeta = OptionPage::init()->getOptions('invoice_product_meta');
-                    if('on' === $productViewMeta) {
+                    if ('on' === $productViewMeta) {
                         $prodName = trim($item->Descrizione->__toString());
                     }
 
@@ -1931,7 +2076,7 @@ function createInvoice()
             }
 
             // Get order status
-            $status           = $order->get_status();
+            $status = $order->get_status();
             // check status for scheduled
             $valueOrderStatus = get_option('wfc_scheduled_order_status', 'completed');
 
@@ -2039,26 +2184,35 @@ function createInvoice()
                 $body['data']['numeration'] = "{$numeration}";
             }
 
-            $body['data']['show_totals']              = 'all';
-            $body['data']['show_paypal_button']       = false;
-            $body['data']['show_notification_button'] = false;
-            $body['data']['accompanying_invoice']     = false;
-            $body['data']['show_payment_method']      = true;
-            $body['data']['show_payments']            = true;
+            $body['data'] = array_merge(
+                $body['data'],
+                buildFicDocumentDisplayOptions()
+            );
             if (false === apply_filters('wfc-disabled_data_date_document', false, $jobEvent)) {
-                $body['data']['date'] = $invoiceDate;
+                // Corrispettivi: data di creazione ordine in timezone locale (transazione economica — obbligo normativo).
+                // Il safeguard -1 day di $invoiceDateTime è per fatture SDI; corrispettivi usano get_date_created().
+                // Fatture e note di credito (SDI): data di emissione odierna — richiesto per numerazione sequenziale.
+                $body['data']['date'] = ('receipt' === $orderChoiceType && $orderCreatedDate)
+                    ? $orderCreatedDate
+                    : $docDateNow->format('Y-m-d');
             }
-            $body['data']['ei_data']['od_date'] = $invoiceDate;
+            $invoiceDate = ('credit_note' === $documentType && $linkedInvDate) ? $linkedInvDate : $docDateNow->format('Y-m-d');
+            $eiInvoiceNumber = 'credit_note' === $documentType ? (string)$creditNoteLinkedInvoiceNumber : null;
+            $bankData        = $iban ? [
+                'iban'        => $iban,
+                'name'        => $bankName,
+                'beneficiary' => $accountName,
+            ] : null;
 
-            if ('credit_note' === $documentType) {
-                $body['data']['ei_data']['invoice_number'] = $creditNoteLinkedInvoiceNumber;
-            }
-
-            if ($iban) {
-                $body['data']['ei_data']['bank_iban']        = $iban;
-                $body['data']['ei_data']['bank_name']        = $bankName;
-                $body['data']['ei_data']['bank_beneficiary'] = $accountName;
-            }
+            $body['data']['ei_data'] = array_merge(
+                $body['data']['ei_data'],
+                buildFicEiDataPayload(
+                    (string)$odDateValue,
+                    (string)$invoiceDate,
+                    $eiInvoiceNumber,
+                    $bankData
+                )
+            );
 
             // Log
             if ('dev' === WP_FATT_CLOUD) {
@@ -2085,24 +2239,47 @@ function createInvoice()
                     \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($permissionError,
                             true));
 
-                    wp_send_json($permissionError);
-                    die();
+                    return ficCreateInvoiceStop($permissionError, $jobEvent, $lockKey);
                 }
+            }
+
+            $lockKey = \WcElectronInvoice\Functions\buildDbLockKey('fic', 'create_invoice', (int)$orderID,
+                (string)$provider, (string)$documentType);
+            $lockDecision = \WcElectronInvoice\Functions\evaluateLockBusyDecision(
+                \WcElectronInvoice\Functions\acquireDbLock($lockKey, 0),
+                (bool)$jobEvent
+            );
+            if (! $lockDecision['continue']) {
+                if ($lockDecision['respond_error']) {
+                    $lockError = \WcElectronInvoice\Functions\mapLockBusyError('fic', 'create_invoice');
+                    return ficCreateInvoiceStop(array(
+                        'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                        'message' => esc_html__('Action skipped: another create process is already running for this order.',
+                            WP_FATT_CLOUD_TEXTDOMAIN),
+                        'code'    => $lockError['code'],
+                    ), $jobEvent);
+                }
+
+                return;
             }
 
             // Check issued document exist
             $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID, true,
                 'order', $provider);
-            if (isset($documentID) && '' !== $documentID) {
+            $createDecision = evaluateFicCreateDecision(true, false, $documentID);
+            if (! $createDecision['allowed'] && 'already_created' === $createDecision['reason']) {
                 if (! $jobEvent) {
-                    wp_send_json(array(
+                    \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+                    $createError = mapFicCreateDecisionError($createDecision['reason']);
+                    \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - The document has already been created: {$documentID}" . "\n");
+
+                    return ficCreateInvoiceStop(array(
                         'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
                         'message' => esc_html__('The document has already been created', WP_FATT_CLOUD_TEXTDOMAIN),
-                        'code'    => 422,
-                    ));
-                    \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} - The document has already been created: {$documentID}" . "\n");
-                    die();
+                        'code'    => $createError['code'],
+                    ), $jobEvent);
                 } else {
+                    \WcElectronInvoice\Functions\releaseDbLock($lockKey);
                     return;
                 }
             }
@@ -2110,7 +2287,7 @@ function createInvoice()
             /**
              * Filter body
              */
-            $body = apply_filters('wfc-create_document_body', $body);
+            $body = apply_filters('wfc-create_document_body', $body, $order, $documentType, $orderID);
 
             /**
              * Create client if you have permission
@@ -2131,6 +2308,18 @@ function createInvoice()
                 $ficClientIdentify = null;
 
                 $ficClient = Api::fattureInCloudCreateClient();
+
+                // Sandbox dry-run: FIC has no test environment of its own -- a "sandbox"
+                // client lookup/create/update here would still touch the real FIC
+                // account (createClient()/modifyClient() are real writes even before the
+                // invoice itself is created), just uncharged (see
+                // docs/fic-aruba-pec-sandbox-dry-run-plan.md). Decided in chat: always
+                // synthesize a placeholder id, never call listClients()/createClient()/
+                // modifyClient() at all, for full parity with the Zoho dry_run pattern.
+                if ('sandbox' === \WcElectronInvoice\Functions\getPopApiEnvironment()) {
+                    $wcClientIdentify = 'DRY_RUN_CLIENT_ID';
+                    $messageClient    = \WooPoPToFattureInCloud\Functions\ficSandboxClientMessage();
+                } else {
                 if ($pIva && '' !== $pIva || $cf && '' !== $cf) {
                     if ($pIva) {
                         $q = "vat_number = '{$pIva}'";
@@ -2173,11 +2362,11 @@ function createInvoice()
                 $clientBody = new CreateClientRequest(array(
                     'data' => array(
                         'name'                => $companyName ?: '',
-                        'type'                => $pIva && 'company' === $customerType ? 'company' : 'person',
+                        'type'                => $pIva && in_array($customerType, ['company', 'freelance']) ? 'company' : 'person',
                         // Client Type
                         'first_name'          => $customerName,
                         'last_name'           => $customerLastName,
-                        'vat_number'          => $pIva && 'company' === $customerType ? $pIva : '',
+                        'vat_number'          => $pIva && in_array($customerType, ['company', 'freelance']) ? $pIva : '',
                         'tax_code'            => 'company' !== $customerType && $cf !== $pIva ? $cf : '',
                         'address_street'      => $address,
                         'address_postal_code' => $zip,
@@ -2214,11 +2403,7 @@ function createInvoice()
                                 );
                         }
                     } catch (ApiException $e) {
-                        $json    = json_decode($e->getResponseBody(), true);
-                        $message = $e->getResponseBody();
-                        if (! empty($json['error']) && ! empty($json['error']['message'])) {
-                            $message = $json['error']['message'];
-                        }
+                        $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
                         $dataException = array(
                             'title'       => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -2237,6 +2422,23 @@ function createInvoice()
                         $messageClient = '<br>' . __('Error: Customer master data not created',
                                 WP_FATT_CLOUD_TEXTDOMAIN
                             ) . '<br><small>(*)' . $message . '</small>';
+                    } catch (\Throwable $e) {
+                        $dataException = array(
+                            'title'       => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                            'type'        => __('Exception when calling createClient', WP_FATT_CLOUD_TEXTDOMAIN),
+                            'message'     => $e->getMessage(),
+                            'bodyRequest' => $clientBody,
+                            'code'        => $e->getCode(),
+                            'trace'       => $e->getTraceAsString(),
+                        );
+
+                        // Log
+                        \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($dataException,
+                                true));
+
+                        $messageClient = '<br>' . __('Error: Customer master data not created',
+                                WP_FATT_CLOUD_TEXTDOMAIN
+                            ) . '<br><small>(*)' . $e->getMessage() . '</small>';
                     }
                 } elseif ($wcClientIdentify || $ficClientIdentify) {
                     // Update client FIC for only WC client
@@ -2250,7 +2452,7 @@ function createInvoice()
                         $messageClient = '<br>' . __('Customer master changed successfully!',
                                 WP_FATT_CLOUD_TEXTDOMAIN
                             );
-                    } catch (\Exception $e) {
+                    } catch (\Throwable $e) {
                         // Remove user meta if client not exist
                         if (404 === $e->getCode()) {
                             if ($wcClient instanceof \WP_User) {
@@ -2259,11 +2461,35 @@ function createInvoice()
                         }
                     }
                 }
+                }
 
                 // Set client entity id
                 if ($wcClientIdentify || $clientID) {
                     $body['data']['entity']['id'] = $wcClientIdentify ?: $clientID;
                 }
+            }
+
+            // Sandbox dry-run: FIC has no test environment of its own -- a "sandbox"
+            // document creation here would still be a real invoice/receipt/credit note,
+            // just uncharged (see docs/fic-aruba-pec-sandbox-dry-run-plan.md). Stop
+            // before createIssuedDocument(): never touch order meta, never fire
+            // 'wfc-create_invoice' (which chains real receipt creation in the
+            // fattureincloud-receipts sub-addon), never charge a credit
+            // (chargeSendCredit() is only reached further down, past this branch, so it
+            // is never called here).
+            if ('sandbox' === \WcElectronInvoice\Functions\getPopApiEnvironment()) {
+                \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} dry-run (sandbox): document creation skipped");
+
+                $dryRunResponse = \WooPoPToFattureInCloud\Functions\buildFicSandboxDryRunResponse($body, $orderID);
+
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+
+                if (! $jobEvent) {
+                    wp_send_json($dryRunResponse);
+                    die();
+                }
+
+                return true;
             }
 
             /**
@@ -2285,6 +2511,10 @@ function createInvoice()
                 if ('credit_note' === $documentType) {
                     // Refund order
                     $orderRefund = wc_get_order($orderID);
+                    if (! is_object($orderRefund) && $provider) {
+                        // Membership refund (PMPro, Cozmos): unknown to WooCommerce.
+                        $orderRefund = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
+                    }
                     if (is_object($orderRefund) && method_exists($orderRefund, 'get_id')) {
                         // Save document id and number
                         $order->update_meta("wfc-issued_credit_note_{$orderRefund->get_id()}_document_id",
@@ -2308,6 +2538,30 @@ function createInvoice()
                 $order->update_meta('wfc-create_invoice_errors', false);
                 $message = $message . $messageClient;
                 $code    = 200;
+
+                // Charge the send credit only now, after FIC has confirmed the
+                // document was actually created — see docs/fic-aruba-pec-send-credit-plan.md.
+                // Use FIC's own returned invoice/credit-note number: it's logged as
+                // document_number on pop-api and is user-visible there, so it must be a
+                // real, meaningful number rather than an internal correlation string.
+                // getId() (not getNumber()) is passed too: FIC lets a user delete a sent
+                // document and re-send the same order, which reuses the freed invoice
+                // number but always assigns a fresh internal id — this makes pop-api treat
+                // the resend as a genuine new charge instead of a duplicate of the deleted
+                // one's charge (see SendCreditChargeService's docblock, only relevant for
+                // FIC since Aruba/SdI-PEC have no delete action).
+                // Routed through SendCreditRetryQueue rather than calling chargeSendCredit()
+                // directly: it persists a "credit pending" marker on the order before
+                // attempting the call, and an hourly cron retries it until pop-api confirms
+                // the charge — see SendCreditRetryQueue's docblock for why a plain call here
+                // isn't durable against a lost response or a mid-request crash.
+                \WcElectronInvoice\SendCreditRetryQueue::charge(
+                    $order,
+                    'fattureincloud',
+                    (string)$issuedDocumentInv->getData()->getNumber(),
+                    (string)$orderID,
+                    (string)$issuedDocumentInv->getData()->getId()
+                );
             } else {
                 $message = json_encode($issuedDocumentInv->getData()->listInvalidProperties());
                 $code    = 422;
@@ -2324,7 +2578,8 @@ function createInvoice()
             /**
              * After createIssuedDocument
              */
-            do_action('wfc-create_invoice', $issuedDocumentInv, $body);
+            // The order is passed explicitly: a listener must never read it from the request (#457).
+            do_action('wfc-create_invoice', $issuedDocumentInv, $body, $order);
 
             /**
              * Filter message
@@ -2364,9 +2619,11 @@ function createInvoice()
                     true));
 
             if (! $jobEvent) {
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
                 wp_send_json($issuedDocumentResponse);
                 die();
             } else {
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
                 return true;
             }
         } catch (ApiException $e) {
@@ -2380,11 +2637,7 @@ function createInvoice()
                 );
             } else {
 
-                $json    = json_decode($e->getResponseBody(), true);
-                $message = $e->getResponseBody();
-                if (! empty($json['error']) && ! empty($json['error']['message'])) {
-                    $message = $json['error']['message'];
-                }
+                $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
                 $dataException = array(
                     'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -2418,8 +2671,36 @@ function createInvoice()
                          __('Errors:', WP_FATT_CLOUD_TEXTDOMAIN) . "\n" . $dataException['message'];
             sendEmailToAdminForInvoiceCreateError($emailBody, $orderID);
 
-            wp_send_json($dataException);
-            die();
+            // Releases the lock; in the job returns false instead of ending the WP-Cron process (#456).
+            return ficCreateInvoiceStop($dataException, $jobEvent, $lockKey);
+        } catch (\Throwable $e) {
+            $dataException = array(
+                'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                'orderID' => $order->get_id(),
+                'message' => esc_html('Unexpected error: ' . $e->getMessage()),
+                'trace'   => $e->getTraceAsString(),
+                'code'    => $e->getCode(),
+            );
+
+            // Log
+            \WooPoPToFattureInCloud\Functions\log("OrderID {$order->get_id()} \n" . print_r($dataException, true));
+
+            // Set errors meta
+            $order->update_meta('wfc-create_invoice_errors', true);
+
+            // Save
+            $order->save();
+
+            // Send error email
+            $emailBody = __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN) . "\n" .
+                         __('Order: ', WP_FATT_CLOUD_TEXTDOMAIN) . '#' . $orderID . "\n" .
+                         __('The invoice could not be created, we recommend that you check your order data and try again',
+                             WP_FATT_CLOUD_TEXTDOMAIN) . "\n" .
+                         __('Errors:', WP_FATT_CLOUD_TEXTDOMAIN) . "\n" . $dataException['message'];
+            sendEmailToAdminForInvoiceCreateError($emailBody, $orderID);
+
+            // Releases the lock; in the job returns false instead of ending the WP-Cron process (#456).
+            return ficCreateInvoiceStop($dataException, $jobEvent, $lockKey);
         }
     }
 
@@ -2439,8 +2720,7 @@ function createInvoice()
     // Save
     $order->save();
 
-    wp_send_json($response);
-    die();
+    return ficCreateInvoiceStop($response, $jobEvent);
 }
 
 /**
@@ -2458,13 +2738,15 @@ function verifyEInvoice()
     $jobEvent = filterInput($_POST, 'fcCreateInvoiceJobEvent', FILTER_UNSAFE_RAW);
 
     // auto refreshOAuthToken
-    if (! $jobEvent && ! getActiveApi()->expireAccessToken || (int)getActiveApi()->expireAccessToken < time()) {
+    // Missing, expired or expiring within the margin (#456): `! $jobEvent && ! expire || expire < time()` read as
+    // `(! $jobEvent && ! expire) || expire < time()`, with no margin.
+    if (ficTokenNeedsRefresh(getActiveApi()->expireAccessToken)) {
         $_POST['fcRefreshOAuthToken'] = true;
 
         refreshOAuthToken();
 
         // Log
-        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
     }
 
     $nonce    = filterInput($_POST, 'nonce', FILTER_UNSAFE_RAW);
@@ -2539,11 +2821,7 @@ function verifyEInvoice()
             );
         } else {
 
-            $json    = json_decode($e->getResponseBody(), true);
-            $message = $e->getResponseBody();
-            if (! empty($json['error']) && ! empty($json['error']['message'])) {
-                $message = $json['error']['message'];
-            }
+            $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
             $dataException = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -2570,6 +2848,21 @@ function verifyEInvoice()
 
         wp_send_json($dataException);
         die();
+    } catch (\Throwable $e) {
+        $dataException = array(
+            'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+            'orderID' => $id,
+            'type'    => __('verifyEInvoice unexpected error:', WP_FATT_CLOUD_TEXTDOMAIN),
+            'message' => esc_html('Unexpected error: ' . $e->getMessage()),
+            'code'    => $e->getCode(),
+            'trace'   => $e->getTraceAsString(),
+        );
+
+        // Log
+        \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
+
+        wp_send_json($dataException);
+        die();
     }
 }
 
@@ -2586,13 +2879,13 @@ function syncEInvoice()
     }
 
     // auto refreshOAuthToken
-    if (! getActiveApi()->expireAccessToken || (int)getActiveApi()->expireAccessToken < time()) {
+    if (ficTokenNeedsRefresh(getActiveApi()->expireAccessToken)) {
         $_POST['fcRefreshOAuthToken'] = true;
 
         refreshOAuthToken();
 
         // Log
-        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
     }
 
     $nonce    = filterInput($_POST, 'nonce', FILTER_UNSAFE_RAW);
@@ -2669,11 +2962,7 @@ function syncEInvoice()
             );
         } else {
 
-            $json    = json_decode($e->getResponseBody(), true);
-            $message = $e->getResponseBody();
-            if (! empty($json['error']) && ! empty($json['error']['message'])) {
-                $message = $json['error']['message'];
-            }
+            $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
             $dataException = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -2684,6 +2973,20 @@ function syncEInvoice()
                 'e-body'  => $e->getResponseBody(),
             );
         }
+
+        // Log
+        \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
+
+        wp_send_json($dataException);
+        die();
+    } catch (\Throwable $e) {
+        $dataException = array(
+            'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+            'type'    => __('IssuedEInvoicesApi unexpected error:', WP_FATT_CLOUD_TEXTDOMAIN),
+            'message' => esc_html('Unexpected error: ' . $e->getMessage()),
+            'code'    => $e->getCode(),
+            'trace'   => $e->getTraceAsString(),
+        );
 
         // Log
         \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
@@ -2712,19 +3015,36 @@ function sendInvoice()
     $jobEvent = filterInput($_POST, 'fcCreateInvoiceJobEvent', FILTER_UNSAFE_RAW);
 
     // auto refreshOAuthToken
-    if (! $jobEvent && ! getActiveApi()->expireAccessToken || (int)getActiveApi()->expireAccessToken < time()) {
+    // Missing, expired or expiring within the margin (#456): `! $jobEvent && ! expire || expire < time()` read as
+    // `(! $jobEvent && ! expire) || expire < time()`, with no margin.
+    if (ficTokenNeedsRefresh(getActiveApi()->expireAccessToken)) {
         $_POST['fcRefreshOAuthToken'] = true;
 
         refreshOAuthToken();
 
         // Log
-        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
     }
 
     $nonce    = filterInput($_POST, 'nonce', FILTER_UNSAFE_RAW);
     $docID    = filterInput($_POST, 'docID', FILTER_UNSAFE_RAW);
     $id       = filterInput($_POST, 'id', FILTER_VALIDATE_INT);
     $provider = filterInput($_POST, 'provider', FILTER_UNSAFE_RAW);
+    $docID    = (int)$docID;
+
+    if (! Integrations::isInvoiceChannelActive(Integrations::CHANNEL_FIC)) {
+        if (! $jobEvent) {
+            wp_send_json(array(
+                'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                'message' => esc_html__('Action not allowed: another integration channel is active.',
+                    WP_FATT_CLOUD_TEXTDOMAIN),
+                'code'    => 422,
+            ));
+            die();
+        }
+
+        return;
+    }
 
     $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
     if (! $order) {
@@ -2747,19 +3067,74 @@ function sendInvoice()
         return;
     }
 
-    // Invoice sent check
-    $checkSent = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $id, true, 'order', $provider);
-    if (isset($checkSent) && 'sent' === $checkSent) {
+    $issuedDocumentID = (int)\WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_id', null, $id, true,
+        'order',
+        $provider);
+    $issuedSendDocument = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_send_document', null, $id, true,
+        'order',
+        $provider);
+    $checkSent          = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $id, true, 'order',
+        $provider);
+    $sendDecision       = evaluateFicSendDecision(
+        (int)$docID,
+        (int)$issuedDocumentID,
+        $issuedSendDocument,
+        is_string($checkSent) ? $checkSent : null
+    );
+    $alreadySentOnFic   = \WcElectronInvoice\Functions\normalizeBooleanMeta($issuedSendDocument);
+
+    if (! $sendDecision['allowed']) {
+        $sendError = mapFicSendDecisionError($sendDecision['reason']);
+        if ('doc_id_mismatch' === $sendDecision['reason']) {
+            \WooPoPToFattureInCloud\Functions\log('sendInvoice - docID mismatch, abort send: ' . print_r([
+                    'docID'            => $docID,
+                    'issuedDocumentID' => $issuedDocumentID,
+                    'orderID'          => $id,
+                ], true));
+        }
+
         if (! $jobEvent) {
+            $message = esc_html__('Action not allowed.', WP_FATT_CLOUD_TEXTDOMAIN);
+            if ('missing_issued_document' === $sendDecision['reason']) {
+                $message = esc_html__('Missing issued document id, create the invoice first.', WP_FATT_CLOUD_TEXTDOMAIN);
+            } elseif ('missing_doc_id' === $sendDecision['reason']) {
+                $message = esc_html__('Missing document id parameter for send request.', WP_FATT_CLOUD_TEXTDOMAIN);
+            } elseif ('doc_id_mismatch' === $sendDecision['reason']) {
+                $message = esc_html__('Invalid document id for send request.', WP_FATT_CLOUD_TEXTDOMAIN);
+            } elseif ('already_sent_fic' === $sendDecision['reason'] || 'already_sent_meta' === $sendDecision['reason']) {
+                $message = esc_html__('The document has already been sent', WP_FATT_CLOUD_TEXTDOMAIN);
+            }
+
             wp_send_json(array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
-                'message' => esc_html__('The document has already been sent', WP_FATT_CLOUD_TEXTDOMAIN),
-                'code'    => 422,
+                'message' => $message,
+                'code'    => $sendError['code'],
             ));
             die();
-        } else {
-            return;
         }
+
+        return;
+    }
+
+    $lockKey = \WcElectronInvoice\Functions\buildDbLockKey('fic', 'send_invoice', (int)$id, (string)$provider,
+        (string)$docID);
+    $lockDecision = \WcElectronInvoice\Functions\evaluateLockBusyDecision(
+        \WcElectronInvoice\Functions\acquireDbLock($lockKey, 0),
+        (bool)$jobEvent
+    );
+    if (! $lockDecision['continue']) {
+        if ($lockDecision['respond_error']) {
+            $lockError = \WcElectronInvoice\Functions\mapLockBusyError('fic', 'send_invoice');
+            wp_send_json(array(
+                'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+                'message' => esc_html__('Action skipped: another send process is already running for this order.',
+                    WP_FATT_CLOUD_TEXTDOMAIN),
+                'code'    => $lockError['code'],
+            ));
+            die();
+        }
+
+        return;
     }
 
     $userAndCompanies = getUserAndCompanies();
@@ -2776,7 +3151,8 @@ function sendInvoice()
         $sendEInvoiceData = $sendEInvoice->getData();
 
         $orderID = $order->get_id();
-        if ($sendEInvoice->valid()) {
+        if (canMarkInvoiceSentWithFicSend((bool)$sendEInvoice->valid(), (int)$docID,
+                $alreadySentOnFic)) {
             // Log
             \WooPoPToFattureInCloud\Functions\log('sendInvoice Valid : ' . print_r($sendEInvoice->valid(), true));
             $order->update_meta('wfc-issued_send_document', true);
@@ -2832,6 +3208,7 @@ function sendInvoice()
                         'key'                => OptionPage::getK(),
                         'format'             => 'pdf',
                         'nonce'              => $nonce,
+                        '_wpnonce'           => \WcElectronInvoice\Xml\ExportRequest::nonce(),
                         'choice_type'        => $type,
                         'v'                  => time(),
                     ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
@@ -2857,13 +3234,15 @@ function sendInvoice()
 
                             // Set attachments
                             add_filter('woocommerce_email_attachments',
-                                function ($attachments, $emailID, $order, $wcEmail) use ($pdfOutput) {
-                                    // Put PDF output
-                                    $pdfPath         = \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/tempPdf/invoice.pdf');
-                                    $addedPdfContent = file_put_contents($pdfPath, $pdfOutput);
-                                    if ($pdfPath && false !== $addedPdfContent) {
-                                        $attachments[] = \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/tempPdf') . '/invoice.pdf';
+                                function ($attachments, $emailID, $order, $wcEmail) use ($pdfOutput, $orderID, $type) {
+                                    $pdfDir      = getSecureTempDir('pdf');
+                                    $scratchPath = $pdfDir . wp_generate_uuid4() . '.pdf';
+                                    $finalPath   = $pdfDir . $type . '-' . (int)$orderID . '.pdf';
+
+                                    if (fsPutContents($scratchPath, $pdfOutput) && fsCopy($scratchPath, $finalPath)) {
+                                        $attachments[] = $finalPath;
                                     }
+                                    fsDelete($scratchPath);
 
                                     \WooPoPToFattureInCloud\Functions\log('WC Email attachment');
 
@@ -2925,9 +3304,11 @@ function sendInvoice()
         \WooPoPToFattureInCloud\Functions\log(print_r($response, true));
 
         if (! $jobEvent) {
+            \WcElectronInvoice\Functions\releaseDbLock($lockKey);
             wp_send_json($response);
             die();
         } else {
+            \WcElectronInvoice\Functions\releaseDbLock($lockKey);
             return true;
         }
     } catch (ApiException $e) {
@@ -2942,11 +3323,7 @@ function sendInvoice()
             );
         } else {
 
-            $json    = json_decode($e->getResponseBody(), true);
-            $message = $e->getResponseBody();
-            if (! empty($json['error']) && ! empty($json['error']['message'])) {
-                $message = $json['error']['message'];
-            }
+            $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
             $dataException = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -2961,6 +3338,22 @@ function sendInvoice()
         // Log
         \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
 
+        \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+        wp_send_json($dataException);
+        die();
+    } catch (\Throwable $e) {
+        $dataException = array(
+            'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+            'type'    => __('IssuedEInvoicesApi unexpected error:', WP_FATT_CLOUD_TEXTDOMAIN),
+            'message' => esc_html('Unexpected error: ' . $e->getMessage()),
+            'code'    => $e->getCode(),
+            'trace'   => $e->getTraceAsString(),
+        );
+
+        // Log
+        \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
+
+        \WcElectronInvoice\Functions\releaseDbLock($lockKey);
         wp_send_json($dataException);
         die();
     }
@@ -2985,7 +3378,7 @@ function deleteInvoice()
         refreshOAuthToken();
 
         // Log
-        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+        \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
     }
 
     $nonce    = filterInput($_POST, 'nonce', FILTER_UNSAFE_RAW);
@@ -3047,6 +3440,7 @@ function deleteInvoice()
 
             $response = array(
                 'title'   => '',
+                // translators: %s: the deleted document's ID.
                 'message' => sprintf(esc_html__('Document ID %s successfully deleted', WP_FATT_CLOUD_TEXTDOMAIN),
                     $docID),
                 'code'    => 200,
@@ -3068,6 +3462,7 @@ function deleteInvoice()
 
                 $response = array(
                     'title'   => '',
+                    // translators: %s: the deleted receipt document's ID.
                     'message' => sprintf(esc_html__('Document ID %s successfully deleted', WP_FATT_CLOUD_TEXTDOMAIN),
                         $receiptID),
                     'code'    => 200,
@@ -3126,17 +3521,27 @@ function deleteInvoice()
             $order->save();
         }
 
-        $json    = json_decode($e->getResponseBody(), true);
-        $message = $e->getResponseBody();
-        if (! empty($json['error']) && ! empty($json['error']['message'])) {
-            $message = $json['error']['message'];
-        }
+        $message = getApiErrorMessageFromResponseBody($e->getResponseBody());
 
         $dataException = array(
             'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
             'type'    => __('Exception when calling delete:', WP_FATT_CLOUD_TEXTDOMAIN),
             'message' => $message,
             'body'    => $e->getResponseBody(),
+            'trace'   => $e->getTraceAsString(),
+            'code'    => $e->getCode(),
+        );
+
+        // Log
+        \WooPoPToFattureInCloud\Functions\log(print_r($dataException, true));
+
+        wp_send_json($dataException);
+        die();
+    } catch (\Throwable $e) {
+        $dataException = array(
+            'title'   => __('Oops, something is wrong!', WP_FATT_CLOUD_TEXTDOMAIN),
+            'type'    => __('Unexpected error when calling delete:', WP_FATT_CLOUD_TEXTDOMAIN),
+            'message' => esc_html('Unexpected error: ' . $e->getMessage()),
             'trace'   => $e->getTraceAsString(),
             'code'    => $e->getCode(),
         );

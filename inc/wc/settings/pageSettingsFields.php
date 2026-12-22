@@ -3,7 +3,6 @@
  * pageSettingsFields.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -89,6 +88,7 @@ add_action('wc_el_inv-page_setting_section_invoice', function ($section, $sectio
                             'id'          => 'wc_el_inv-settings-add_rivalsa_inps',
                             'name'        => 'wc_el_inv-settings-add_rivalsa_inps',
                             'label'       => esc_html__('Add INPS Compensation', WC_EL_INV_TEXTDOMAIN),
+                            // translators: %1$s: Rivalsa INPS rate (e.g. "4%").
                             'description' => sprintf(esc_html__('Add the Rivalsa INPS (%1$s) to all invoices.',
                                 WC_EL_INV_TEXTDOMAIN), apply_filters('wc_el_inv-rivalsa_inps-aliquota-text', '4%')),
                         ), $this, $page),
@@ -174,12 +174,9 @@ add_action('wc_el_inv-page_setting_provider_integration_nav', function () {
             \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries()
         )
     ) {
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-        if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
-            echo sprintf('<li><a href="#reverse-charge">%s</a></li>',
-                esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN)
-            );
-        }
+        echo sprintf('<li><a href="#reverse-charge">%s</a></li>',
+            esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN)
+        );
     }
 });
 
@@ -187,47 +184,53 @@ add_action('wc_el_inv-page_setting_provider_integration_nav', function () {
  * Reverse Charge fields
  */
 add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
+    $shopCountry = \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState();
     echo '<div class="ReverseChargeData_output_fields">';
-    if ('ES' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
-        $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature-es.php');
+    if ('ES' === $shopCountry) {
+        $nature = \WcElectronInvoice\Functions\otherChannelsData('nature-es');
     } else {
-        $nature = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/nature.php');
+        $nature = \WcElectronInvoice\Functions\otherChannelsData('nature');
     }
     if (\WcElectronInvoice\Functions\haveAnActiveProvider() &&
-        in_array(\WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState(),
-            \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries()
+        in_array($shopCountry, \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getEuCountries()
         )
     ) {
 
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-        if (\WcElectronInvoice\Wizard::isUserLevelGte($level, 'pro')) {
-            // Reverse Charge help Link for woocommerce
-            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> ' .
-                         esc_html__('Follow the guide to set up %1$s the reverse charge %2$s',
-                             WC_EL_INV_TEXTDOMAIN) . '</p></div>',
-                '<a target="_blank" href="https://help.popapi.io/inversione-contabile/">',
-                '</a>',
-            );
+        $premiumCustomAttributes = array();
+        // Reverse Charge help Link for woocommerce
+        echo sprintf('<div class="pop-notice notice-info"><p>%3$s ' .
+                     // translators: %1$s: opening link tag, %2$s: closing link tag.
+                     esc_html__('Follow the guide to set up %1$s the reverse charge %2$s',
+                         WC_EL_INV_TEXTDOMAIN) . '</p></div>',
+            '<a target="_blank" href="' . esc_url(\WcElectronInvoice\Functions\docsUrl('guides/configuration/reverse-charge/')) . '">',
+            '</a>',
+            wp_kses(\WcElectronInvoice\Functions\popActionIcon('info'), \WcElectronInvoice\Functions\popActionIconAllowedHtml()),
+        );
 
-            $taxEnabled        = get_option('woocommerce_calc_taxes');
-            $taxClasses        = \WC_Tax::get_tax_classes();
-            $taxClassesOptions = array();
-            if ('yes' === $taxEnabled) {
-                foreach ($taxClasses as $key => $className) {
-                    $taxClass = \WC_Tax::get_rates_for_tax_class($className);
-                    foreach ($taxClass as $id => $class) {
-                        if (! empty($taxClass) && floatval($class->tax_rate) === 0.00) {
-                            $taxClassesOptions[$className] = $className;
-                        }
+        $taxProviderWC = \WcElectronInvoice\Providers\TaxesQuery::instance()->getTaxProvider('woocommerce');
+        $taxEnabled    = ! empty($taxProviderWC) && $taxProviderWC->is_tax_enabled();
+        $taxClasses    = \WcElectronInvoice\Functions\isWooCommerceActive() ? \WC_Tax::get_tax_classes() : [];
+
+        $taxClassesOptions = array();
+        if ($taxEnabled && ! empty($taxClasses)) {
+            foreach ($taxClasses as $key => $className) {
+                $taxClass = \WC_Tax::get_rates_for_tax_class($className);
+                foreach ($taxClass as $id => $class) {
+                    if (! empty($taxClass) && floatval($class->tax_rate) === 0.00) {
+                        $taxClassesOptions[$className] = $className;
                     }
                 }
             }
-            $taxInvoiceFields = apply_filters('wc_el_inv-reverse_charge_inputs_args', array(
+        } else {
+            $taxClassesOptions[''] = __('Zero rate', WC_EL_INV_TEXTDOMAIN);
+        }
+
+        $taxInvoiceFields  = apply_filters('wc_el_inv-reverse_charge_inputs_args', array(
                 array(
-                    'title' => esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
-                    'type'  => 'title',
-                    'desc'  => '',
-                    'id'    => 'reverse_charge_invoice',
+                    'title_html' => esc_html__('Reverse Charge', WC_EL_INV_TEXTDOMAIN),
+                    'type'       => 'title',
+                    'desc'       => '',
+                    'id'         => 'reverse_charge_invoice',
                 ),
                 // Active globally
                 array(
@@ -240,7 +243,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'desc_tip'          => false,
                     'class'             => '',
                     'default'           => '',
-                    'custom_attributes' => array(),
+                    'custom_attributes' => $premiumCustomAttributes,
                 ),
                 // Active Vies
                 array(
@@ -253,7 +256,7 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'desc_tip'          => false,
                     'class'             => '',
                     'default'           => '',
-                    'custom_attributes' => array(),
+                    'custom_attributes' => $premiumCustomAttributes,
                 ),
                 // Zero rate tax class
                 array(
@@ -264,153 +267,21 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                         sprintf('<small><span style="color:red;font-weight:700;">%s</span></small>',
                             esc_html__('(*) Enable Taxes in WooCommerce to enable tax class selection for reverse charge.',
                                 WC_EL_INV_TEXTDOMAIN)) :
-                        sprintf('<small>%s<small>', esc_html__('Select zero rate tax classes for (Reverse charge) - usually "Zero rate"',
-                            WC_EL_INV_TEXTDOMAIN)),
+                        sprintf('<small>%s<small>',
+                            esc_html__('Select zero rate tax classes for (Reverse charge) - usually "Zero rate"',
+                                WC_EL_INV_TEXTDOMAIN)),
                     'options'           => ! empty($taxClassesOptions) ? array_merge(array(
                         '' => esc_html__('Select', WC_EL_INV_TEXTDOMAIN),
                     ), $taxClassesOptions) : array(),
                     'class'             => 'wc-enhanced-select',
                     'default'           => '',
-                    'custom_attributes' => array(),
+                    'custom_attributes' => $premiumCustomAttributes,
                 ),
 
-                // Private UE
-                array(
-                    'id'                => 'wc_el_inv-ue_private_nature_code',
-                    'type'              => 'select',
-                    'title'             => esc_html__('Private UE:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => sprintf('<small>%s<small>',
-                        esc_html__('Nature code for EU private customers',
-                            WC_EL_INV_TEXTDOMAIN)),
-                    'desc_tip'          => false,
-                    'options'           => ! empty($nature) ? $nature : array(),
-                    'class'             => 'wc-enhanced-select rc-nature-select',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-                array(
-                    'id'                => 'wc_el_inv-ue_private_normative_reference',
-                    'type'              => 'text',
-                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => sprintf('<small>%s<small>',
-                        esc_html__('Normative reference for EU private customers',
-                            WC_EL_INV_TEXTDOMAIN)),
-                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc_tip'          => false,
-                    'class'             => 'ref-nature',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-
-                // Company UE Vies OK
-                array(
-                    'id'                => 'wc_el_inv-ue_company_nature_code',
-                    'type'              => 'select',
-                    'title'             => sprintf(esc_html__('Company EU (%s):', WC_EL_INV_TEXTDOMAIN),
-                        esc_html__('VAT validated by VIES', WC_EL_INV_TEXTDOMAIN)
-                    ),
-                    'desc'              => sprintf('<small>%s %s</small>',
-                        esc_html__('Nature code for EU company customers', WC_EL_INV_TEXTDOMAIN),
-                        esc_html__('in case of VAT validated by VIES',
-                            WC_EL_INV_TEXTDOMAIN)
-                    ),
-                    'options'           => ! empty($nature) ? $nature : array(),
-                    'class'             => 'wc-enhanced-select rc-nature-select',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-                array(
-                    'id'                => 'wc_el_inv-ue_company_normative_reference',
-                    'type'              => 'text',
-                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => '',
-                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'class'             => 'ref-nature',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-                // Company UE Vies KO
-                array(
-                    'id'                => 'wc_el_inv-ue_company_no_vies_nature_code',
-                    'type'              => 'select',
-                    'title'             => sprintf(esc_html__('Company EU (%s):', WC_EL_INV_TEXTDOMAIN),
-                        esc_html__('VAT not validated by VIES', WC_EL_INV_TEXTDOMAIN)
-                    ),
-                    'desc'              => sprintf('<small>%s %s</small>',
-                        esc_html__('Nature code for EU company customers', WC_EL_INV_TEXTDOMAIN),
-                        esc_html__('in case of VAT not validated by VIES',
-                            WC_EL_INV_TEXTDOMAIN)
-                    ),
-                    'options'           => ! empty($nature) ? $nature : array(),
-                    'class'             => 'wc-enhanced-select rc-nature-select',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-                array(
-                    'id'                => 'wc_el_inv-ue_company_no_vies_normative_reference',
-                    'type'              => 'text',
-                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => '',
-                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'class'             => 'ref-nature',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-
-                // Private extra UE
-                array(
-                    'id'                => 'wc_el_inv-extra_ue_private_nature_code',
-                    'type'              => 'select',
-                    'title'             => esc_html__('Non-EU private:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => sprintf('<small>%s<small>',
-                        esc_html__('Nature code for non-EU private customers',
-                            WC_EL_INV_TEXTDOMAIN)),
-                    'desc_tip'          => false,
-                    'options'           => ! empty($nature) ? $nature : array(),
-                    'class'             => 'wc-enhanced-select rc-nature-select',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-                array(
-                    'id'                => 'wc_el_inv-extra_ue_private_normative_reference',
-                    'type'              => 'text',
-                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => sprintf('<small>%s<small>',
-                        esc_html__('Normative reference for non-EU private customers',
-                            WC_EL_INV_TEXTDOMAIN)),
-                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc_tip'          => false,
-                    'class'             => 'ref-nature',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-
-                // Company extra UE
-                array(
-                    'id'                => 'wc_el_inv-extra_ue_company_nature_code',
-                    'type'              => 'select',
-                    'title'             => esc_html__('Non-EU Companies:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => sprintf('<small>%s<small>',
-                        esc_html__('Nature code for non-EU company customers',
-                            WC_EL_INV_TEXTDOMAIN)),
-                    'desc_tip'          => false,
-                    'options'           => ! empty($nature) ? $nature : array(),
-                    'class'             => 'wc-enhanced-select rc-nature-select',
-                    'default'           => '',
-                    'custom_attributes' => array(),
-                ),
-                array(
-                    'id'                => 'wc_el_inv-extra_ue_company_normative_reference',
-                    'type'              => 'text',
-                    'title'             => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc'              => sprintf('<small>%s<small>',
-                        esc_html__('Normative reference for non-EU company customers',
-                            WC_EL_INV_TEXTDOMAIN)),
-                    'placeholder'       => esc_html__('Normative reference:', WC_EL_INV_TEXTDOMAIN),
-                    'desc_tip'          => false,
-                    'class'             => 'ref-nature',
-                    'default'           => '',
-                    'custom_attributes' => array(),
+                ...\WcElectronInvoice\WooCommerce\Fields\ReverseChargeSettings::getSettingsMappingFields(
+                    ! empty($nature) ? $nature : array(),
+                    $premiumCustomAttributes,
+                    $shopCountry
                 ),
 
                 array(
@@ -418,9 +289,8 @@ add_action('wc_el_inv-page_setting_provider_integration_fields', function () {
                     'id'   => 'tax_invoice',
                 ),
             ));
-            // Reverse Charge fields
-            \WcElectronInvoice\Admin\Settings\TableFields::output((array)$taxInvoiceFields);
-        }
+        // Reverse Charge fields
+        \WcElectronInvoice\Admin\Settings\TableFields::output((array)$taxInvoiceFields);
     }
     echo '</div>';
 });

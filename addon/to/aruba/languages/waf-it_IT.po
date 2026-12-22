@@ -2,7 +2,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: POP to Aruba\n"
 "POT-Creation-Date: 2025-03-08 10:54+0100\n"
-"PO-Revision-Date: 2025-03-08 10:54+0100\n"
+"PO-Revision-Date: 2026-02-16 13:58+0100\n"
 "Last-Translator: Alfio <alfio.piccione@gmail.com>\n"
 "Language-Team: \n"
 "Language: it_IT\n"
@@ -10,11 +10,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.5\n"
+"X-Generator: Poedit 3.8\n"
 "X-Poedit-Basepath: ..\n"
-"X-Poedit-KeywordsList: __;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;"
-"_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;"
-"esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
+"X-Poedit-KeywordsList: "
+"__;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SearchPathExcluded-3: assets\n"
 "X-Poedit-SourceCharset: UTF-8\n"
 "X-Poedit-SearchPath-0: .\n"
@@ -30,11 +29,10 @@ msgid "Aruba does not manage receipts, unable to send the xml"
 msgstr "Aruba non gestisce le ricevute, impossibile inviare l’XML"
 
 #: inc/filtersAdmin.php:124 src/Filters.php:369 src/Filters.php:425
-msgid "Fatture Aruba actions"
-msgstr "Fatture Aruba azioni"
+msgid "Fatture Aruba"
+msgstr "Fatture Aruba"
 
-#: inc/localizeScripts.php:40 src/Functions/Api.php:507
-#: src/Functions/Api.php:647
+#: inc/localizeScripts.php:40 src/Functions/Api.php:507 src/Functions/Api.php:647
 msgid "Message:"
 msgstr "Messaggio:"
 
@@ -146,8 +144,8 @@ msgstr " Richiesta aggiornamento token :"
 msgid "Invalid Refreshing token request"
 msgstr "Richiesta aggiornamento token non valida"
 
-#: src/Functions/Api.php:409 src/Functions/Api.php:495
-#: src/Functions/Api.php:503 src/Functions/Api.php:643
+#: src/Functions/Api.php:409 src/Functions/Api.php:495 src/Functions/Api.php:503
+#: src/Functions/Api.php:643
 msgid "Oops, something is wrong!"
 msgstr "Ops, qualcosa non va!"
 
@@ -165,11 +163,9 @@ msgstr "Ordine: "
 
 #: src/Functions/Api.php:505 src/Functions/Api.php:645
 msgid ""
-"The invoice could not be created, we recommend that you check your order "
-"data and try again"
+"The invoice could not be created, we recommend that you check your order data and try again"
 msgstr ""
-"Impossibile creare la fattura, ti consigliamo di controllare i dati "
-"dell’ordine e riprovare"
+"Impossibile creare la fattura, ti consigliamo di controllare i dati dell’ordine e riprovare"
 
 #: src/Functions/Api.php:508 src/Functions/Api.php:648
 msgid "Errors:"
@@ -187,9 +183,8 @@ msgstr "Fattura caricata con successo!"
 msgid "Invoice upload error!"
 msgstr "Errore di caricamento della fattura!"
 
-#: src/Functions/Api.php:627 src/Functions/Api.php:817
-#: src/Functions/Api.php:1100 src/Jobs.php:474 src/Jobs.php:530
-#: src/Jobs.php:598
+#: src/Functions/Api.php:627 src/Functions/Api.php:817 src/Functions/Api.php:1100
+#: src/Jobs.php:474 src/Jobs.php:530 src/Jobs.php:598
 msgid "Unauthorized: the Token seems to be invalid, update it!"
 msgstr "Non autorizzato: il Token sembra non essere valido, aggiornalo!"
 
@@ -238,10 +233,8 @@ msgid "Notifications request error"
 msgstr "Errore di richiesta notifiche"
 
 #: src/Functions/Utils.php:258
-msgid "WooPOP Addon: You do not have the permissions to manage the add-on"
-msgstr ""
-"WooPOP Addon: Non si dispone dei permessi per gestire il componente "
-"aggiuntivo"
+msgid "POP Addon: You do not have the permissions to manage the add-on"
+msgstr "POP Addon: Non si dispone dei permessi per gestire il componente aggiuntivo"
 
 #: src/Functions/Utils.php:267
 msgid "POP Addon: Fatture Aruba"
@@ -269,11 +262,11 @@ msgstr "Abilita l’invio automatico"
 
 #: src/Functions/Utils.php:315
 msgid ""
-"Enable automatic sending of invoices for completed orders not sent in the "
-"last 7 days. (work 2 times a day)"
+"Enable automatic sending of invoices for completed orders not sent in the last 7 days. (work "
+"2 times a day)"
 msgstr ""
-"Abilita l'invio automatico delle fatture per gli ordini completati e non "
-"inviati negli ultimi 7 giorni. (invia 2 volte al giorno)"
+"Abilita l'invio automatico delle fatture per gli ordini completati e non inviati negli ultimi "
+"7 giorni. (invia 2 volte al giorno)"
 
 #: src/Functions/Utils.php:321
 msgid "Time in hours for automatic sending of the invoice"
@@ -309,8 +302,7 @@ msgstr "Registro degli eventi"
 
 #: src/Functions/Utils.php:367
 msgid "Enter this code in wp-config.php to activate the event log."
-msgstr ""
-"Inserisci questo codice in wp-config.php per attivare il registro eventi."
+msgstr "Inserisci questo codice in wp-config.php per attivare il registro eventi."
 
 #: src/Functions/Utils.php:377
 msgid "Slack configuration:"
@@ -368,3 +360,10 @@ msgstr "Vuoi imbrogliare eh?"
 #: src/Jobs.php:590
 msgid "The PDF invoice has already been sent manually"
 msgstr "La fattura PDF è già stata inviata manualmente"
+
+msgid "Action skipped: another upload process is already running for this order."
+msgstr "Azione saltata: un altro processo di caricamento è già in esecuzione per questo ordine."
+
+#: src/Functions/Api.php:577
+msgid "Sandbox mode: Aruba does not provide a test environment separate from your real account. To avoid creating a real invoice while in sandbox, POP validated everything it could (order data, XML) without sending it. Switch to live mode to send the real invoice. Note: this check does not guarantee the real send will succeed, some rules only apply at send time."
+msgstr "Modalità sandbox: Aruba non offre un ambiente di test separato dal tuo account reale. Per evitare di creare una fattura reale mentre sei in sandbox, POP ha verificato tutto ciò che poteva (dati ordine, XML) senza inviarla. Passa alla modalità live per inviare la fattura reale. Nota: questo controllo non garantisce che l'invio reale andrà a buon fine, alcune regole si applicano solo al momento dell'invio."

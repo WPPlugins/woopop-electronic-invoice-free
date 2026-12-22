@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ListCashbookEntriesResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -115,9 +116,7 @@ class ListCashbookEntriesResponseTest extends TestCase
      */
     public function testListCashbookEntriesResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ListCashbookEntriesResponse::class, $this->object);
     }
 
     /**
@@ -125,8 +124,6 @@ class ListCashbookEntriesResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertIsArray($this->object->getData());
     }
 }

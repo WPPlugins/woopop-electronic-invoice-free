@@ -3,7 +3,6 @@
  * InvoicePdfCompletedOrder.php
  *
  * @since
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -29,6 +28,7 @@ namespace WcElectronInvoice\WooCommerce\Emails;
 
 use WcElectronInvoice\Plugin;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
+use WcElectronInvoice\Integrations;
 
 if (! defined('ABSPATH')) {
     exit;
@@ -37,7 +37,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class CustomCompletedOrder
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class InvoicePdfCompletedOrder extends \WC_Email
@@ -115,6 +114,22 @@ class InvoicePdfCompletedOrder extends \WC_Email
             return;
         }
 
+        if (Integrations::isGermanyBundleContext()) {
+            $attachments = $this->attachmentsPdfToEmail($order);
+            if ($this->is_enabled() && $this->get_recipient() && ! empty($attachments)) {
+                $this->send(
+                    apply_filters('wc_el_inv-invoice_pdf_email_recipient', $this->get_recipient(), $order),
+                    $this->get_subject(),
+                    $this->get_content(),
+                    $this->get_headers(),
+                    $attachments
+                );
+            }
+
+            $this->restore_locale();
+            return;
+        }
+
         if ($this->is_enabled() && $this->get_recipient()) {
 
             $attachments = $this->attachmentsPdfToEmail($order);
@@ -136,10 +151,14 @@ class InvoicePdfCompletedOrder extends \WC_Email
      *
      * @param $order
      *
-     * @return array|false|string
+     * @return array
      */
     private function attachmentsPdfToEmail($order)
     {
+        if (\WcElectronInvoice\Functions\packageShips('germany-bundle') && Integrations::isGermanyBundleContext()) {
+            return \WcElectronInvoice\GermanyBundle::completedOrderAttachments($order);
+        }
+
         try {
             $pdf = new \WcElectronInvoice\Pdf\CreatePdf();
 
@@ -153,10 +172,10 @@ class InvoicePdfCompletedOrder extends \WC_Email
                 return is_array($attachments) ? $attachments : array();
             }
         } catch (\Dompdf\Exception $e) {
-            return '';
+            return array();
         }
 
-        return '';
+        return array();
     }
 
     /**
@@ -209,27 +228,27 @@ class InvoicePdfCompletedOrder extends \WC_Email
     public function init_form_fields()
     {
         /* translators: %s: list of placeholders */
-        $placeholder_text  = sprintf(__('Available placeholders: %s', 'woocommerce'),
+        $placeholder_text  = sprintf(__('Available placeholders: %s', WC_EL_INV_TEXTDOMAIN),
             '<code>' . implode('</code>, <code>', array_keys($this->placeholders)) . '</code>');
         $this->form_fields = array(
             'enabled'            => array(
-                'title'   => __('Enable/Disable', 'woocommerce'),
+                'title'   => __('Enable/Disable', WC_EL_INV_TEXTDOMAIN),
                 'type'    => 'checkbox',
-                'label'   => __('Enable this email notification', 'woocommerce'),
+                'label'   => __('Enable this email notification', WC_EL_INV_TEXTDOMAIN),
                 'default' => 'no',
             ),
             'recipient'          => array(
-                'title'       => __('Recipient(s)', 'woocommerce'),
+                'title'       => __('Recipient(s)', WC_EL_INV_TEXTDOMAIN),
                 'type'        => 'text',
                 /* translators: %s: WP admin email */
                 'description' => sprintf(__('Enter recipients (comma separated) for this email. Defaults to %s.',
-                    'woocommerce'), '<code>' . esc_attr(get_option('admin_email')) . '</code>'),
+                    WC_EL_INV_TEXTDOMAIN), '<code>' . esc_attr(get_option('admin_email')) . '</code>'),
                 'placeholder' => '',
                 'default'     => '',
                 'desc_tip'    => true,
             ),
             'subject'            => array(
-                'title'       => __('Subject', 'woocommerce'),
+                'title'       => __('Subject', WC_EL_INV_TEXTDOMAIN),
                 'type'        => 'text',
                 'desc_tip'    => true,
                 'description' => $placeholder_text,
@@ -237,7 +256,7 @@ class InvoicePdfCompletedOrder extends \WC_Email
                 'default'     => '',
             ),
             'heading'            => array(
-                'title'       => __('Email heading', 'woocommerce'),
+                'title'       => __('Email heading', WC_EL_INV_TEXTDOMAIN),
                 'type'        => 'text',
                 'desc_tip'    => true,
                 'description' => $placeholder_text,
@@ -245,9 +264,9 @@ class InvoicePdfCompletedOrder extends \WC_Email
                 'default'     => '',
             ),
             'additional_content' => array(
-                'title'       => __('Additional content', 'woocommerce'),
+                'title'       => __('Additional content', WC_EL_INV_TEXTDOMAIN),
                 'description' => __('Text to appear below the main email content.',
-                        'woocommerce') . ' ' . $placeholder_text,
+                        WC_EL_INV_TEXTDOMAIN) . ' ' . $placeholder_text,
                 'css'         => 'width:400px; height: 75px;',
                 'placeholder' => esc_html__('Receive this email from the site {site_title}. Attached is the PDF invoice for order #{order_number}',
                     WC_EL_INV_TEXTDOMAIN),
@@ -256,9 +275,9 @@ class InvoicePdfCompletedOrder extends \WC_Email
                 'desc_tip'    => true,
             ),
             'email_type'         => array(
-                'title'       => __('Email type', 'woocommerce'),
+                'title'       => __('Email type', WC_EL_INV_TEXTDOMAIN),
                 'type'        => 'select',
-                'description' => __('Choose which format of email to send.', 'woocommerce'),
+                'description' => __('Choose which format of email to send.', WC_EL_INV_TEXTDOMAIN),
                 'default'     => 'html',
                 'class'       => 'email_type wc-enhanced-select',
                 'options'     => $this->get_email_type_options(),

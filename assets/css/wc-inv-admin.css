@@ -5,91 +5,50 @@
  * Text Color: #50575e
  * Button Background Color: #eaeaea
  */
+
+/* Brand design tokens (popapi.io/brand-guidelines/). Values only, no selector
+   renaming: existing rules keep their class/id/data-attribute so JS bindings
+   stay unaffected. #F26B5E and #4AACAA fail WCAG contrast as text/icon color
+   on white (2.98:1 / 2.71:1) - use them only for backgrounds, borders, and
+   badges, never for text; use --pop-color-ink for text/links instead. */
+body.wc_el_inv-screen {
+  --pop-color-primary:      #F26B5E;
+  --pop-color-primary-dark: #C43E2C;
+  --pop-color-accent:       #4AACAA;
+  --pop-color-ink:          #1F2328;
+  --pop-radius-card:        6px;
+  --pop-radius-input:       4px;
+}
+
 /* svg */
-svg.ok {
+body.wc_el_inv-screen svg.ok {
   display: none;
   opacity: 0;
 }
 
-.color_green {
-  color: #46b450;
+body.wc_el_inv-screen .color_green {
+  color: #46b450 !important;
 }
 
-.color_red {
-  color: #dc3232;
+body.wc_el_inv-screen .color_red {
+  color: #dc3232 !important;
 }
 
-.color_blue {
-  color: #007cba;
+body.wc_el_inv-screen .color_blue {
+  color: #007cba !important;
 }
 
-.nomarg {
+body.wc_el_inv-screen .nomarg {
   margin: 0 !important;
 }
 
-/* Icons menu */
-#wp-admin-bar-wc_el_inv_options {
-  margin:        7px 5px !important;
-  border-radius: 5px;
+body.wc_el_inv-screen .font-size-tiny {
+  font-size: 12px !important;
 }
 
 /* hide error div*/
 body.toplevel_page_wc_el_inv-options-page #wpbody-content .error {
   display: none;
-}
-
-#toplevel_page_wc_el_inv-options-page a .wp-menu-image::before {
-  background:      url('../images/invoice.svg') no-repeat center center;
-  background-size: 100%;
-  content:         '';
-  position:        relative;
-  width:           30px;
-}
-
-#wp-admin-bar-wc_el_inv_options > a.ab-item:before {
-  background-image:    url('../images/invoice.svg') !important;
-  background-position: center center;
-  background-repeat:   no-repeat;
-  background-size:     100%;
-  content:             '';
-  position:            relative;
-  width:               22px;
-  height:              16px;
-  line-height:         17px;
-}
-
-#toplevel_page_wc_el_inv-options-page ul.wp-submenu li.wp-first-item {
-  display: none !important;
-}
-
-#wpadminbar .quicklinks ul li#wp-admin-bar-wc_el_inv_options > a.ab-item {
-  display:        flex;
-  align-items:    center;
-  flex-direction: row;
-  margin-top:     0;
-  padding:        0px 5px;
-  height:         18px;
-  line-height:    17px;
-  border-radius:  5px;
-  font-size:      13px;
-}
-
-#wp-admin-bar-wc_el_inv_options.development > a.ab-item,
-#wp-admin-bar-wc_el_inv_options.development {
-  background: #d9920f !important;
-  color:      #fff !important;
-}
-
-#wp-admin-bar-wc_el_inv_options.active > a.ab-item,
-#wp-admin-bar-wc_el_inv_options.active {
-  background: #46b450 !important;
-  color:      #fff !important;
-}
-
-#wp-admin-bar-wc_el_inv_options.not-active > a.ab-item,
-#wp-admin-bar-wc_el_inv_options.not-active {
-  background: #dc3232 !important;
-  color:      #fff !important;
 }
 
 /* admin pages */
@@ -101,13 +60,27 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form {
   margin-top: 0;
 }
 
-body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form .pop_account > th[scope=row] {
-  display: none !important;
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form table.form-table .license_key:not(.hidden) {
+  display:        flex;
+  flex-direction: column;
+  align-items:    flex-start;
+  border:         1px solid #c3c4c7;
+  background:     #fff;
+  padding:        15px;
+  max-width:      550px;
+  margin-left:    10px;
+  margin-bottom:  0;
 }
 
-body.toplevel_page_wc_el_inv-options-page .current-setting_section_general .wc_el_inv-form.pop_not_connected .form-table,
-body.toplevel_page_wc_el_inv-options-page .current-setting_section_general .wc_el_inv-form.pop_not_connected .wc_el_inv__tabs.active_general {
-  display: none;
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form table.form-table .license_key:not(.hidden) td,
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form table.form-table .license_key:not(.hidden) th {
+  padding: 0;
+  margin:  0;
+  width:   100%;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form .pop_account > th[scope=row] {
+  display: none !important;
 }
 
 body.toplevel_page_wc_el_inv-options-page .wc_el_inv-form h2,
@@ -256,10 +229,51 @@ body.toplevel_page_wc_el_inv-options-page form .addon select,
 body.toplevel_page_wc_el_inv-options-page form .addon textarea {
   background:    #fff;
   border:        1px solid #c3c4c7;
-  border-radius: 0;
+  border-radius: var(--pop-radius-input);
   height:        38px;
+  min-height:    38px;
   width:         100%;
   max-width:     350px;
+}
+
+.wc_el_inv__general-order input[type="text"]:focus,
+.wc_el_inv__general-order input[type="number"]:focus,
+.wc_el_inv__general-order input[type="date"]:focus,
+.wc_el_inv__general-order input[type="url"]:focus,
+.wc_el_inv__general-order input[type="search"]:focus,
+.wc_el_inv__general-order select:focus,
+.wc_el_inv__general-order textarea:focus,
+.wc_el_inv__refund-invoice input[type="text"]:focus,
+.wc_el_inv__refund-invoice input[type="number"]:focus,
+.wc_el_inv__refund-invoice input[type="date"]:focus,
+.wc_el_inv__refund-invoice input[type="url"]:focus,
+.wc_el_inv__refund-invoice input[type="search"]:focus,
+.wc_el_inv__refund-invoice select:focus,
+.wc_el_inv__refund-invoice textarea:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table input[type="text"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table input[type="number"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table input[type="date"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table input[type="url"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table input[type="search"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table select:focus,
+body.toplevel_page_wc_el_inv-options-page form .form-table textarea:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="text"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="number"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="date"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="url"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="search"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line select:focus,
+body.toplevel_page_wc_el_inv-options-page form .filter-line textarea:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon input[type="text"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon input[type="number"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon input[type="date"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon input[type="url"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon input[type="search"]:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon select:focus,
+body.toplevel_page_wc_el_inv-options-page form .addon textarea:focus {
+  border-color: var(--pop-color-primary);
+  box-shadow:   0 0 0 1px var(--pop-color-primary);
+  outline:      none;
 }
 
 body.toplevel_page_wc_el_inv-options-page form .form-table input[readonly="readonly"],
@@ -287,30 +301,41 @@ body.toplevel_page_wc_el_inv-options-page form .addon textarea {
   max-width: 500px !important;
 }
 
-.wc_el_inv__general-order input[type="checkbox"],
-.wc_el_inv__refund-invoice input[type="checkbox"],
-body.toplevel_page_wc_el_inv-options-page form .form-table input[type="checkbox"],
-body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="checkbox"],
-body.toplevel_page_wc_el_inv-options-page form .addon input[type="checkbox"] {
-  background:    #fff;
-  border:        1px solid #c3c4c7;
-  border-radius: 0;
-}
-
-.doc-type-wrap input[type="radio"],
-.wc_el_inv__refund-invoice input[type="radio"],
-.wc_el_inv__general-order input[type="radio"],
-body.toplevel_page_wc_el_inv-options-page form .form-table input[type="radio"],
-body.toplevel_page_wc_el_inv-options-page form .filter-line input[type="radio"],
-body.toplevel_page_wc_el_inv-options-page form .addon input[type="radio"] {
-  background: #fff;
-  border:     1px solid #c3c4c7;
+/* Customer type list: the generic 38px form-table row height above is too
+   short to show its default 3 saved lines (private/company/freelance) at
+   once - give this one specific textarea room to show them without scrolling. */
+body.toplevel_page_wc_el_inv-options-page form .form-table tr.invoice_type_list textarea {
+  height:     auto;
+  min-height: 90px;
 }
 
 /* notice */
-.toplevel_page_wc_el_inv-options-page #wpbody-content .wc_el_inv__header > .notice:not(.pop_notifications),
-.toplevel_page_wc_el_inv-options-page #wpbody-content > .notice:not(.pop_notifications) {
+/* Hides the notices of WordPress and other plugins on POP's page. POP's own notices all
+   carry the canonical .pop-notice class (notifications, the review request, the credit
+   banner, the connect-account nudge, the overquota notice, and the one-off result of an
+   action such as "Options saved successfully!" - see the "Canonical notice card" comment
+   further down this file) and opt out by it, instead of by enumerating each notice's own
+   extra class one at a time: that enumeration missed the credit banner and connect-nudge
+   notices (src/Functions/CloudApi.php) and the overquota notice
+   (buildPopApiOverquotaAdminNoticeHtml()), hiding all three, found live while verifying
+   #186. */
+.toplevel_page_wc_el_inv-options-page #wpbody-content .wrap > .notice:not(.pop-notice),
+.toplevel_page_wc_el_inv-options-page #wpbody-content > .notice:not(.pop-notice) {
   display: none;
+}
+
+.toplevel_page_wc_el_inv-options-page #wpbody-content .wrap > .notice.pop_reviews .stars,
+.toplevel_page_wc_el_inv-options-page #wpbody-content > .notice.pop_reviews .stars {
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  vertical-align:  sub;
+}
+
+.toplevel_page_wc_el_inv-options-page #wpbody-content .wrap > .notice.pop_reviews .stars .dashicons,
+.toplevel_page_wc_el_inv-options-page #wpbody-content > .notice.pop_reviews .stars .dashicons {
+  color: #ffa900;
+  width: 18px;
 }
 
 body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js {
@@ -322,13 +347,6 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js td,
 body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js th,
 body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.no-js ul li {
   color: #3c434a !important;
-}
-
-body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_section_general .wc_el_inv-form.pop_not_connected .wrap .pop_notifications {
-  position:  absolute;
-  z-index:   10;
-  width:     100%;
-  max-width: 700px;
 }
 
 .notice.pop_notifications {
@@ -407,6 +425,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 .wc_el_inv__header .license_status_info.valid {
   display:     flex;
   align-items: center;
+  gap:         4px;
   color:       green;
 }
 
@@ -418,6 +437,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 .wc_el_inv__header .license_status_info.invalid {
   display:     flex;
   align-items: center;
+  gap:         4px;
   color:       red;
 }
 
@@ -487,9 +507,16 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   justify-content: center;
 }
 
+.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper .wc_el_inv__tabs .wc_el_inv__tabs--item .field-verification .pop-action-icon {
+  width:  12px;
+  height: 12px;
+}
+
 .toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper .wc_el_inv__tabs .wc_el_inv__tabs--item a {
   transition:      all 350ms ease-in-out;
-  display:         block;
+  display:         flex;
+  align-items:     center;
+  gap:             4px;
   border:          1px solid #c3c4c7;
   border-bottom:   none;
   margin-left:     0.5em;
@@ -523,6 +550,20 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 .toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper .wc_el_inv__tabs .wc_el_inv__tabs--item a.active {
   background: #fff;
   color:      #50575e;
+}
+
+/* Highlight the wizard tab: it only appears while the POP account setup is
+   still incomplete, the single most important pending action on this page. */
+.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper .wc_el_inv__tabs .wc_el_inv__tabs--item.tab-wizard a {
+  background:  color-mix(in srgb, var(--pop-color-primary) 12%, white);
+  border-color: var(--pop-color-primary);
+  color:       var(--pop-color-ink);
+  font-weight: 600;
+}
+
+.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper .wc_el_inv__tabs .wc_el_inv__tabs--item.tab-wizard a:hover,
+.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper .wc_el_inv__tabs .wc_el_inv__tabs--item.tab-wizard a.active {
+  background: #fff;
 }
 
 /* WooCommerce Tabs */
@@ -641,22 +682,22 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 }
 
 /* WC Integration */
-.notice-error .dashicons,
+.pop-notice.notice-error .dashicons,
 .wc_el_inv-form .notice-error .dashicons {
   color: #dc3232;
 }
 
-.notice-info .dashicons,
+.pop-notice.notice-info .dashicons,
 .wc_el_inv-form .notice-info .dashicons {
   color: #00a0d2;
 }
 
-.notice-warning .dashicons,
+.pop-notice.notice-warning .dashicons,
 .wc_el_inv-form .notice-warning .dashicons {
   color: #ffb900;
 }
 
-.notice-success .dashicons,
+.pop-notice.notice-success .dashicons,
 .wc_el_inv-form .notice-success .dashicons {
   color: #46b450;
 }
@@ -668,7 +709,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 @media screen and (min-width: 991px) {
   .wc_el_inv-form table tr th[scope=row] {
-    width: 350px !important;
+    width: 400px !important;
   }
 }
 
@@ -713,18 +754,38 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   display: block;
 }
 
-.wc_el_inv-form table tr.invoice_type_list label {
-  max-width: 500px;
+.pop-premium-badge {
+  display:        inline-block;
+  margin-left:    8px;
+  padding:        3px 7px;
+  border-radius:  999px;
+  background:     #d97706;
+  color:          #fff;
+  font-size:      10px;
+  font-weight:    700;
+  line-height:    1.2;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  vertical-align: middle;
 }
 
-.wc_el_inv-form table label > span.label-textarea-html {
-  max-width: 500px;
+.wc_el_inv-form h4 .pop-premium-badge,
+.wc_el_inv-form h2 .pop-premium-badge {
+  position: relative;
+  top:      -1px;
 }
 
-.wc_el_inv-form table label > span.label-textarea-html img#billing_invoice_type {
-  width:     100%;
-  max-width: 496px;
-  border:    2px solid #c3c4c7;
+.bulk-actions .pop-has-premium-badge {
+  position:       relative;
+  overflow:       visible;
+  pointer-events: none;
+}
+
+.bulk-actions .pop-has-premium-badge .pop-premium-badge {
+  position:    absolute;
+  top:         -20px;
+  right:       6px;
+  margin-left: 0 !important;
 }
 
 .wc_el_inv-form table ul {
@@ -777,13 +838,20 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 }
 
 .toplevel_page_wc_el_inv-options-page .wrap .summary-data .last-download {
-  display:         inline-block;
-  padding:         3px 6px;
-  background:      #85c95b;
-  color:           #fff;
-  border-radius:   3px;
+  display:         inline-flex;
+  align-items:     center;
+  padding:         3px 8px;
+  background:      var(--pop-color-accent);
+  color:           var(--pop-color-ink);
+  border-radius:   var(--pop-radius-input);
   text-decoration: none;
   margin-left:     5px;
+}
+
+.toplevel_page_wc_el_inv-options-page .wrap .summary-data .last-download span {
+  display:     inline-flex;
+  align-items: center;
+  gap:         4px;
 }
 
 .toplevel_page_wc_el_inv-options-page .wrap .summary-data h3 {
@@ -897,6 +965,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   vertical-align: middle;
   font-size:      1rem;
   margin:         0;
+  line-height:    1;
 }
 
 .toplevel_page_wc_el_inv-options-page .wrap .filter-line label#wc_el_inv_order_search_label a.wc_el_inv_order_search_trigger {
@@ -904,15 +973,17 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   font-weight: 400;
 }
 
-.toplevel_page_wc_el_inv-options-page .wrap .filter-line label,
-.toplevel_page_wc_el_inv-options-page .wrap .filter-line label select {
+.toplevel_page_wc_el_inv-options-page .wrap .filter-line label {
   display:   inline-block;
-  max-width: 140px;
-  width:     100%;
+  max-width: 180px;
+  width:     fit-content;
 }
 
 .toplevel_page_wc_el_inv-options-page .wrap .filter-line label select {
-  padding: 0 20px 0 0;
+  display:   inline-block;
+  max-width: 180px;
+  width:     fit-content;
+  padding:   0 20px 0 0;
 }
 
 .toplevel_page_wc_el_inv-options-page .wrap .filter-line .search {
@@ -921,7 +992,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 .toplevel_page_wc_el_inv-options-page .wrap .filter-line .search,
 .toplevel_page_wc_el_inv-options-page .wrap .filter-line label#wc_el_inv_order_search_label {
-  background: #fff;
+  background: transparent;
   max-width:  470px;
   width:      100%;
 }
@@ -992,42 +1063,155 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 }
 
 .toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions a {
-  margin-left:   2px;
-  margin-bottom: 2px;
-  padding:       0 5px 1px;
-  line-height:   2;
-  word-wrap:     break-word;
-  text-align:    left;
-  white-space:   normal;
-  overflow-wrap: break-word;
+  display:         inline-flex;
+  align-items:     center;
+  justify-content: center;
+  width:           32px !important;
+  height:          32px !important;
+  min-height:      32px !important;
+  max-height:      32px !important;
+  line-height:     1 !important;
+  padding:         0 !important;
+  margin-left:     2px;
+  margin-bottom:   2px;
 }
 
-.toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent i.mark-yes {
-  background:    #87ca5f;
-  border-radius: 100%;
-  color:         #fff;
-  text-align:    center;
-  line-height:   1.1;
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent .mark-yes,
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent .mark-warning {
+  display:      inline-flex;
+  vertical-align: middle;
 }
 
-.toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent i.mark-warning:before {
-  content:       "!";
-  background:    #e2c03e;
-  border-radius: 100%;
-  color:         #fff;
-  text-align:    center;
-  width:         100%;
-  height:        100%;
-  display:       block;
-  z-index:       -1;
-  font-weight:   700;
-  line-height:   15px;
-  font-size:     18px;
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent .mark-yes {
+  color: var(--pop-color-ink);
+}
+
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-invoice_sent .mark-warning {
+  color: var(--pop-color-primary-dark);
 }
 
 .toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions a .dashicons {
   vertical-align: middle;
   font-size:      1rem;
+  line-height:    1.3;
+}
+
+.pop-action-icon {
+  display:        inline-block;
+  vertical-align: -3px;
+  width:          16px;
+  height:         16px;
+  flex-shrink:    0;
+}
+
+/* Per-channel connection status card (Generali tab: SdI/PEPPOL/KSeF/Zoho). One
+   compact badge per environment instead of a green/red icon repeated per field,
+   reference values as a key/value list instead of always-disabled text inputs. */
+.pop-channel-card {
+  border:        1px solid #dcdcde;
+  border-radius: var(--pop-radius-card);
+  padding:       16px;
+  margin:        0 0 16px;
+  background:    #fff;
+  max-width:     700px;
+}
+
+.pop-channel-card__section + .pop-channel-card__section {
+  margin-top:  16px;
+  padding-top: 16px;
+  border-top:  1px solid #f0f0f1;
+}
+
+.pop-channel-card__section-header {
+  display:      flex;
+  align-items:  center;
+  gap:          8px;
+  margin-bottom: 8px;
+}
+
+.pop-channel-card__env-label {
+  font-weight: 600;
+  color:       var(--pop-color-ink);
+}
+
+.pop-status-badge {
+  display:       inline-flex;
+  align-items:   center;
+  gap:           4px;
+  padding:       2px 10px;
+  border-radius: 999px;
+  font-size:     12px;
+  font-weight:   600;
+  line-height:   1.6;
+}
+
+.pop-status-badge .pop-action-icon {
+  width:  14px;
+  height: 14px;
+}
+
+.pop-status-badge.is-active {
+  background: color-mix(in srgb, var(--pop-color-accent) 15%, white);
+  color:      var(--pop-color-ink);
+}
+
+.pop-status-badge.is-inactive {
+  background: #f0f0f1;
+  color:      #646970;
+}
+
+.pop-channel-card__status-list {
+  display:    flex;
+  flex-wrap:  wrap;
+  gap:        4px 16px;
+  margin:     0;
+  padding:    0;
+  list-style: none;
+  font-size:  13px;
+  color:      #50575e;
+}
+
+.pop-channel-card__status-list li {
+  display:     inline-flex;
+  align-items: center;
+  gap:         4px;
+}
+
+.pop-channel-card__status-list li.is-inactive {
+  color: #8c8f94;
+}
+
+.pop-channel-card__meta {
+  display:               grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap:                   4px 16px;
+  font-size:             13px;
+}
+
+.pop-channel-card__meta-row {
+  display:         flex;
+  justify-content: space-between;
+  gap:             8px;
+  padding:         2px 0;
+  border-bottom:   1px solid #f6f7f7;
+}
+
+.pop-channel-card__meta-row dt {
+  color: #646970;
+}
+
+.pop-channel-card__meta-row dd {
+  margin:      0;
+  font-weight: 500;
+  text-align:  right;
+}
+
+.pop-channel-card__links {
+  margin-top: 12px;
+}
+
+.pop-channel-card-row > td {
+  padding: 10px 0 !important;
 }
 
 /* Actions bulk */
@@ -1070,7 +1254,10 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 .wc_el_inv__refund-invoice .actions,
 .wc_el_inv__general-order .actions,
-.wc_el_inv__general-order .sdi_pop_actions {
+.wc_el_inv__general-order .sdi_pop_actions,
+.wc_el_inv__general-order .peppol_pop_actions,
+.wc_el_inv__general-order .ksef_pop_actions,
+.wc_el_inv__general-order .zoho_pop_actions {
   display:        flex;
   align-items:    center;
   align-content:  center;
@@ -1088,7 +1275,14 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 .wc_el_inv__refund-invoice .actions a,
 .wc_el_inv__general-order .actions a,
-.wc_el_inv__general-order .sdi_pop_actions a {
+.wc_el_inv__general-order .sdi_pop_actions a,
+.wc_el_inv__general-order .peppol_pop_actions a,
+.wc_el_inv__general-order .ksef_pop_actions a,
+.wc_el_inv__general-order .zoho_pop_actions a,
+.wc_el_inv__refund-invoice .sdi_pop_actions a,
+.wc_el_inv__refund-invoice .peppol_pop_actions a,
+.wc_el_inv__refund-invoice .ksef_pop_actions a,
+.wc_el_inv__refund-invoice .zoho_pop_actions a {
   display:         flex;
   height:          100%;
   align-items:     center;
@@ -1096,6 +1290,40 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   justify-content: center;
   padding:         0 10px;
   margin-right:    2px;
+  max-height:      30px;
+}
+
+/* Icon-only actions (Mark as Sent/Undo/View/Download/PDF, and the SdI/PEPPOL/
+   KSeF/Zoho channel send/notifications/preserve buttons): same fixed square
+   as the invoice list table's .column-actions buttons, explicit width/height
+   instead of relying on line-height/padding math against the WP core
+   .button styles, which drifted the two out of sync. Label text moved to the
+   title attribute (native tooltip) instead of being shown inline. */
+.wc_el_inv__refund-invoice .actions a,
+.wc_el_inv__general-order .actions a,
+.sdi_pop_actions a,
+.peppol_pop_actions a,
+.ksef_pop_actions a,
+.zoho_pop_actions a {
+  width:       32px !important;
+  height:      32px !important;
+  min-height:  32px !important;
+  max-height:  32px !important;
+  line-height: 1 !important;
+  padding:     0 !important;
+}
+
+.wc_el_inv__refund-invoice .actions a .dashicons,
+.wc_el_inv__general-order .actions a .dashicons,
+.wc_el_inv__general-order .sdi_pop_actions a .dashicons,
+.wc_el_inv__general-order .peppol_pop_actions a .dashicons,
+.wc_el_inv__general-order .ksef_pop_actions a .dashicons,
+.wc_el_inv__general-order .zoho_pop_actions a .dashicons,
+.wc_el_inv__refund-invoice .sdi_pop_actions a .dashicons,
+.wc_el_inv__refund-invoice .peppol_pop_actions a .dashicons,
+.wc_el_inv__refund-invoice .ksef_pop_actions a .dashicons,
+.wc_el_inv__refund-invoice .zoho_pop_actions a .dashicons {
+  line-height: 1;
 }
 
 .wc_el_inv__refund-invoice {
@@ -1183,17 +1411,18 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 .column-actions .button-save,
 .mark_as_sent {
   transition:      all 350ms ease-in-out;
-  background:      #87ca5f !important;
-  border-color:    #5ea136 #71ba3c #71ba3c !important;
-  box-shadow:      0 1px 0 #71ba3c !important;
-  color:           #fff !important;
+  background:      var(--pop-color-accent) !important;
+  border-color:    var(--pop-color-accent) !important;
+  box-shadow:      none !important;
+  color:           var(--pop-color-ink) !important;
   text-decoration: none !important;
-  text-shadow:     0 -1px 1px #71ba3c, 1px 0 1px #71ba3c, 0 1px 1px #71ba3c, -1px 0 1px #71ba3c !important;
+  text-shadow:     none !important;
 }
 
 .column-actions .button-save:hover,
 .mark_as_sent:hover {
-  box-shadow: 0 2px 0 #3e7714 !important;
+  filter:     brightness(92%);
+  box-shadow: none !important;
 }
 
 /*.button-csv {*/
@@ -1212,30 +1441,100 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 .button-pdf {
   transition:      all 350ms ease-in-out;
-  background:      #b73312 !important;
-  border-color:    #ca3a14 #bb3112 #bb3112 !important;
-  box-shadow:      0 1px 0 #bb3112 !important;
+  background:      var(--pop-color-primary-dark) !important;
+  border-color:    var(--pop-color-primary-dark) !important;
+  box-shadow:      none !important;
   color:           #fff !important;
   text-decoration: none !important;
-  text-shadow:     0 -1px 1px #bb3112, 1px 0 1px #bb3112, 0 1px 1px #bb3112, -1px 0 1px #bb3112 !important;
+  text-shadow:     none !important;
 }
 
 .button-pdf:hover {
-  box-shadow: 0 2px 0 #831f09 !important;
+  filter:     brightness(88%);
+  box-shadow: none !important;
 }
 
 .mark_undo {
   transition:      all 350ms ease-in-out;
-  background:      #e2c03e !important;
-  border-color:    #ccab39 #e1bf3b #e1bf3b !important;
-  box-shadow:      0 1px 0 #a08428 !important;
-  color:           #333 !important;
+  background:      var(--pop-color-primary-dark) !important;
+  border-color:    var(--pop-color-primary-dark) !important;
+  box-shadow:      none !important;
+  color:           #fff !important;
   text-decoration: none !important;
-  text-shadow:     0 -1px 1px #f1cf3d, 1px 0 1px #f1cf3d, 0 1px 1px #f1cf3d, -1px 0 1px #f1cf3d !important;
+  text-shadow:     none !important;
 }
 
 .mark_undo:hover {
-  box-shadow: 0 2px 0 #705a12 !important;
+  filter:     brightness(88%);
+  box-shadow: none !important;
+}
+
+/* SweetAlert2 - buttons flattened to the same brand tokens and hover
+   treatment (filter:brightness(), no invented hover color) already used for
+   the integration-card/order-screen action buttons in Fase D, replacing the
+   previous "sticker" look (asymmetric radius, offset box-shadow, near-brand
+   #ff5f5e) that didn't match anything else in the plugin. */
+body.wc_el_inv-screen .swal2-popup {
+  border-radius: var(--pop-radius-card);
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-icon {
+  font-size: 0.5rem;
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-icon.swal2-warning {
+  border-color: #ffb900;
+  color:        #ffb900;
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-html-container .swal2-title,
+body.wc_el_inv-screen .swal2-popup .swal2-html-container div {
+  color: #1d2327
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-styled {
+  min-width:     110px;
+  height:        38px;
+  line-height:   1rem;
+  border-width:  1px !important;
+  border-style:  solid !important;
+  border-radius: var(--pop-radius-card);
+  box-shadow:    none !important;
+  font-size:     1rem;
+  font-weight:   500;
+  transition:    filter 150ms ease-in-out;
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-confirm {
+  background:    var(--pop-color-primary-dark);
+  color:         #fff;
+  border:        0;
+  font-size:     16px;
+  padding:       12px 26px 12px 26px;
+  line-height:   14px;
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-confirm:hover {
+  filter: brightness(1.1);
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-cancel {
+  background:    #f0f0f1;
+  color:         var(--pop-color-ink);
+  border:        1px solid #dcdcde;
+  font-size:     16px;
+  padding:       12px 26px 12px 26px;
+  line-height:   14px;
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-cancel:hover {
+  filter: brightness(0.97);
+}
+
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-styled:focus,
+body.wc_el_inv-screen .swal2-popup .swal2-actions .swal2-styled:focus-visible {
+  outline:    none !important;
+  box-shadow: 0 0 0 1px #fff, 0 0 0 3px rgba(0, 124, 186, 0.35) !important;
 }
 
 /* Order data */
@@ -1266,7 +1565,10 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 #woocommerce-product-data ul.wc-tabs li.wc_el_inv-product_options a::before {
   font-family: "Dashicons";
-  content:     "\f11d";
+  /* dashicons-randomize (swap arrows): \f11d (dashicons-admin-site-alt, a
+     globe icon) had no connection to what this tab does - reverse charge
+     swaps who's liable for VAT, which this icon actually conveys. */
+  content:     "\f503";
 }
 
 #woocommerce-product-data ul.wc-tabs li.wc_el_inv-product-gift_options a span,
@@ -1279,28 +1581,42 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   overflow: hidden;
 }
 
-#wpbody-content .inline-edit-row fieldset .inline-edit-col.column-edit-reverse_charge .label-edit-reverse_charge {
-  width:      100%;
-  background: #ddd;
-  padding:    4px 8px;
+/* Same "highlighted optional action" treatment as the Wizard setup tab
+   accent (tinted background + brand left border, dark text) instead of
+   the previous solid #0085ba WP-blue bar + gray row, which didn't match
+   any other color in the plugin. */
+#wpbody-content .inline-edit-row fieldset .inline-edit-col.column-edit-reverse_charge {
+  background:     color-mix(in srgb, var(--pop-color-primary) 8%, white);
+  border-left:    3px solid var(--pop-color-primary);
+  border-radius:  var(--pop-radius-input);
+  padding:        10px 12px;
+  margin:         14px 0;
+  max-width:      90%;
+  height:         60px;
 }
 
-#wpbody-content .inline-edit-row fieldset .inline-edit-col.column-edit-reverse_charge {
-  padding: 0;
+#wpbody-content .inline-edit-row fieldset .inline-edit-col.column-edit-reverse_charge .label-edit-reverse_charge {
+  width:      100%;
+  background: transparent;
+  padding:    0;
 }
 
 #wpbody-content .inline-edit-row fieldset .inline-edit-col.column-edit-reverse_charge h4 {
-  margin:     0;
-  background: #0085ba;
-  color:      #fff;
-  padding:    4px 8px;
+  margin:      0 0 8px;
+  background:  transparent;
+  color:       var(--pop-color-ink);
+  padding:     0;
+  font-size:   13px;
+  font-weight: 600;
 }
 
 #reverse_charge-product-data .panel_title {
-  padding:    0.7rem;
-  background: #0085ba;
-  color:      #fff;
-  margin:     0;
+  padding:     0.7rem;
+  background:  color-mix(in srgb, var(--pop-color-primary) 8%, white);
+  border-left: 3px solid var(--pop-color-primary);
+  color:       var(--pop-color-ink);
+  font-weight: 600;
+  margin:      0;
 }
 
 /* wc order table */
@@ -1367,13 +1683,20 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   text-align: center;
 }
 
-.wp-list-table #the-list .column-reverse_charge img {
-  width: 20px;
+.wp-list-table #the-list .column-reverse_charge .pop-action-icon {
+  width:  20px;
+  height: 20px;
+  color:  #8c8f94;
 }
 
-.wp-list-table #reverse_charge .wc-reverse_charge img {
-  width:  12px;
-  filter: invert(0) saturate(0) brightness(0);
+.wp-list-table #the-list .column-reverse_charge .wc-reverse_charge-state.is-active .pop-action-icon {
+  color: var(--pop-color-accent);
+}
+
+.wp-list-table #reverse_charge .wc-reverse_charge .pop-action-icon {
+  width:  14px;
+  height: 14px;
+  color:  var(--pop-color-ink);
 }
 
 #reverse_charge_invoice-description + table.form-table {
@@ -1577,14 +1900,21 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   border: none !important;
 }
 
+/* Canonical notice card - same shell as the wizard card (border, radius,
+   shadow), consolidating what used to be 5 unreconciled visual systems
+   (.pop-notice, .pop-inline-notice, .pop_notifications, SweetAlert2,
+   .pop-deactivate-modal) onto one look. .pop-inline-notice below is a
+   layout modifier on this same base, not a separate box. */
 .pop-notice {
   position:          relative;
   background:        #fff;
-  border:            1px solid #c3c4c7;
+  text-align:        left;
+  border:            1px solid #dcdcde;
   border-left-color: rgb(195, 196, 199);
   border-left-width: 4px;
-  box-shadow:        0 1px 1px rgba(0, 0, 0, .04);
-  padding:           1px 12px;
+  border-radius:     var(--pop-radius-card);
+  box-shadow:        0 1px 2px rgba(0, 0, 0, .04);
+  padding:           8px 14px;
   margin:            0 20px 20px 0;
 }
 
@@ -1596,7 +1926,8 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   border-left-color: #ffb900;
 }
 
-.pop-notice.notice-warning .dashicons {
+.pop-notice.notice-warning .dashicons,
+.pop-notice.notice-warning .pop-action-icon {
   color: #ffb900;
 }
 
@@ -1604,7 +1935,8 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   border-left-color: #00a0d2;
 }
 
-.pop-notice.notice-info .dashicons {
+.pop-notice.notice-info .dashicons,
+.pop-notice.notice-info .pop-action-icon {
   color: #00a0d2;
 }
 
@@ -1612,7 +1944,8 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   border-left-color: #00a32a;
 }
 
-.pop-notice.notice-success .dashicons {
+.pop-notice.notice-success .dashicons,
+.pop-notice.notice-success .pop-action-icon {
   color: #00a32a;
 }
 
@@ -1620,46 +1953,40 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   border-left-color: #dc3232;
 }
 
-.pop-notice.notice-error .dashicons {
+.pop-notice.notice-error .dashicons,
+.pop-notice.notice-error .pop-action-icon {
   color: #dc3232;
 }
 
-/* fic addon */
-.wc_el_inv-fic-addon.current-setting_section_xml .wrap .woopop-invoices td.invoice_number input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_digits input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .reset_numerations input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_invoice input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year_format input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_invoice input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_receipt input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note_receipt input[disabled=disabled],
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note_receipt input[disabled=disabled] {
-  background-color: #eee;
+.pop-notice .pop-action-icon {
+  vertical-align: -3px;
 }
 
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_digits th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .reset_numerations th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_invoice th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year_format th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_invoice th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_receipt th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note_receipt th,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note_receipt th {
-  color: #999;
+/* Two-column layout modifier (text left, actions right) for a .pop-notice,
+   used by the review notice and the free-plan credit banner - no border/
+   background of its own, relies entirely on .pop-notice for the shell. */
+.pop-inline-notice {
+  display:         flex;
+  align-items:     center;
+  justify-content: space-between;
+  flex-wrap:       wrap;
+  gap:             12px 20px;
 }
 
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_invoice_next_number,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_receipt_next_number,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_credit_note_next_number,
-.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_credit_note_receipt_next_number {
-  pointer-events: none !important;
-  cursor:         not-allowed !important;
+.pop-inline-notice p {
+  margin: 0.5em 0 !important;
+}
+
+.pop-inline-notice__text {
+  flex: 1 1 320px;
+}
+
+.pop-inline-notice__actions {
+  display:    flex;
+  flex:       0 0 auto;
+  gap:        8px;
+  flex-wrap:  nowrap;
+  margin:     0.5em 0;
 }
 
 /* Collections */
@@ -1670,7 +1997,8 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 .wc_el_inv-form .form-table .export_collections textarea#wc_el_inv-settings-export_collections,
 .wc_el_inv-form .form-table .import_collections textarea#wc_el_inv-settings-import_collections {
-  max-width: 100% !important;
+  max-width:  100% !important;
+  min-height: 150px;
 }
 
 .wc_el_inv-form .form-table .export_collections textarea#wc_el_inv-settings-export_collections {
@@ -1880,7 +2208,31 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 /* integration */
 .pop-integration-wrapper h1 {
-  line-height: 20px;
+  display:      flex;
+  align-items:  center;
+  gap:          8px;
+  font-size:    1.2rem;
+  line-height:  20px;
+}
+
+.pop-integration-wrapper h1 .pop-action-icon {
+  width:  20px;
+  height: 20px;
+}
+
+.help-center h3 a {
+  display:     flex;
+  align-items: center;
+  gap:         6px;
+}
+
+.help-center h3 .pop-action-icon {
+  width:  18px;
+  height: 18px;
+}
+
+.pop_to_fic_title {
+  margin-top: 10px !important;
 }
 
 .integration-wrapper {
@@ -1932,28 +2284,6 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   margin: 10px 0 !important;
 }
 
-.integration .d-flex .card a[class*="button-"] {
-  background:     #ff5c35;
-  color:          #fff;
-  text-transform: uppercase;
-  font-weight:    700;
-  border:         2px solid #ff5c35;
-  transition:     all 350ms ease-in-out;
-}
-
-.integration .d-flex .card a[class*="button-"]:hover {
-  background: #fff;
-  color:      #ff5c35;
-}
-
-.integration .d-flex .card a[class*="button-"]:hover .dashicons::before {
-  color: #ff5c35;
-}
-
-.integration .d-flex .card a[class*="button-"] .dashicons {
-  vertical-align: middle;
-}
-
 .integration .d-flex .col-3 {
   padding:  10px;
   overflow: hidden;
@@ -1962,7 +2292,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 .integration .d-flex .col-3 .card {
   border:           1px solid #ddd;
   transition:       all 350ms ease-in-out;
-  box-shadow:       0 1px 2px rgba(0, 0, 0, .4);
+  box-shadow:       0 1px 2px rgba(0, 0, 0, .04);
   aspect-ratio:     auto;
   object-fit:       contain;
   object-position:  center;
@@ -1970,14 +2300,14 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   min-height:       285px;
   margin:           0;
   padding:          10px;
-  border-radius:    10px;
+  border-radius:    var(--pop-radius-card);
   background-color: #fff;
   position:         relative;
   display:          block;
 }
 
 .integration .d-flex .col-3 .card:hover {
-  border:     1px solid #87ca5f;
+  border:     1px solid var(--pop-color-accent);
   box-shadow: none;
   opacity:    1;
 }
@@ -2026,7 +2356,6 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 .integration .d-flex .col-3 > .card .integration_button {
   transition:     all 350ms ease-in-out;
-  content:        attr(data-enable);
   position:       absolute;
   left:           5px;
   right:          auto;
@@ -2034,10 +2363,10 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   margin:         0 auto;
   text-align:     center;
   z-index:        10;
-  background:     #87ca5f;
+  background:     var(--pop-color-accent);
   padding:        6px;
   max-width:      fit-content;
-  color:          #fff;
+  color:          var(--pop-color-ink);
   font-size:      12px;
   font-weight:    700;
   text-transform: uppercase;
@@ -2045,38 +2374,15 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   cursor:         pointer;
 }
 
-.integration .d-flex .col-3 > .card .integration_button::before {
-  content: attr(data-enable);
-}
-
 .integration .d-flex .col-3 .card.plugin-active .integration_button {
-  background: #ff5f5e;
-  content:    attr(data-disable);
-}
-
-.integration .d-flex .col-3 .card.plugin-active .integration_button:before {
-  content: attr(data-disable);
+  background: var(--pop-color-primary-dark);
+  color:      #fff;
 }
 
 .integration .d-flex .col-3 .card.plugin-active {
-  border:     1px solid #87ca5f;
+  border:     1px solid var(--pop-color-accent);
   box-shadow: none;
   opacity:    1;
-}
-
-.integration .d-flex .col-3 .card .active {
-  position:       absolute;
-  top:            -15px;
-  right:          5px;
-  padding:        4px;
-  background:     #87ca5f;
-  color:          #fff;
-  border-radius:  5px;
-  width:          auto;
-  text-align:     center;
-  font-weight:    700;
-  text-transform: uppercase;
-  z-index:        999;
 }
 
 @media screen and (max-width: 800px) {
@@ -2145,6 +2451,7 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
 
 #button_pop_cloud_disconnect .dashicons {
   margin-right: 10px;
+  line-height:  1;
 }
 
 /* pop_account_panel */
@@ -2230,64 +2537,6 @@ body.toplevel_page_wc_el_inv-options-page .wc_el_inv-wrapper.current-setting_sec
   box-shadow: none !important;
 }
 
-
-/* toast */
-.toast {
-  position:         fixed;
-  top:              45px;
-  right:            20px;
-  background-color: #0f90b2;
-  border-color:     #0f90b2;
-  color:            white;
-  padding:          12px 12px 12px 12px !important;
-  border-radius:    6px;
-  box-shadow:       0 4px 8px rgba(0, 0, 0, 0.1) !important;
-  font-size:        16px;
-  z-index:          9999;
-  opacity:          0;
-  margin:           0 !important;
-  animation:        fadein 0.3s forwards, fadeout 0.5s 5s forwards;
-}
-
-.toast .close {
-  position:     absolute;
-  right:        5px;
-  top:          5px;
-  font-stretch: expanded;
-  font-size:    12px;
-  cursor:       pointer;
-}
-
-.toast.success {
-  background-color: #28a745;
-  border-color:     #28a745;
-  box-shadow:       0 4px 8px rgba(40, 167, 69, 0.1) !important;
-  animation:        fadein 0.3s forwards, fadeout 0.5s 8s forwards;
-}
-
-.toast.notify {
-  background-color: #d9920f;
-  border-color:     #d9920f;
-  box-shadow:       0 4px 8px rgba(217, 146, 15, 0.1) !important;
-  animation:        fadein 0.3s forwards, fadeout 0.5s 10s forwards;
-}
-
-.toast.preserve {
-  background-color: #0095ff;
-  border-color:     #0095ff;
-  box-shadow:       0 4px 8px rgba(0, 93, 136, 0.1) !important;
-  animation:        fadein 0.3s forwards, fadeout 0.5s 10s forwards;
-}
-
-.toast.delete,
-.toast.error {
-  padding:          12px 35px 12px 12px !important;
-  background-color: #e50000;
-  border-color:     #e50000;
-  box-shadow:       0 4px 8px rgba(229, 0, 0, 0.1) !important;
-  animation:        fadein 0.3s forwards;
-}
-
 @keyframes fadein {
   to {
     opacity: 1;
@@ -2347,6 +2596,9 @@ form#business_registry p {
 }
 
 .wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .sdi_pop_actions,
+.wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .peppol_pop_actions,
+.wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .ksef_pop_actions,
+.wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .zoho_pop_actions,
 .wc_el_inv__refund-invoice.pop_sdi_and_webhook_actions.refund .pop_to_webhook_actions {
   display:        flex;
   align-items:    center;
@@ -2354,7 +2606,7 @@ form#business_registry p {
   flex-direction: row;
   flex-wrap:      wrap;
   width:          100%;
-  margin-top:     10px;
+  margin:         10px 0;
 }
 
 /* pop to webhook */
@@ -2371,122 +2623,150 @@ form#business_registry p {
   padding: 0 10px !important;
 }
 
+.pop_to_webhook_actions .send-webhook[disabled="disabled"],
 .pop_to_webhook_actions .send-webhook.disabled {
-  background-color: #87ca5f !important;
-  border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
-  color:            #fff !important;
+  pointer-events: none !important;
+  opacity:        0.6;
+}
+
+.pop_to_webhook_actions .send-webhook.disabled {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   text-transform:   uppercase;
 }
 
 .pop_to_webhook_actions .api-action.send-webhook {
-  background-color: #87ca5f !important;
-  border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
-  color:            #fff !important;
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   text-transform:   uppercase;
+  min-height:       30px !important;
+  max-height:       30px !important;
+  line-height:      30px !important;
+}
+
+.pop_to_webhook_actions .api-action.send-webhook:hover {
+  filter: brightness(92%);
 }
 
 .pop_to_webhook_actions .send-webhook.disabled {
-  background-color: #87ca5f !important;
-  border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
-  color:            #fff !important;
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   text-transform:   uppercase;
   opacity:          0.6;
 }
 
 /* pop to sdi */
-.sdi_pop_actions h4 {
+.sdi_pop_actions h4,
+.peppol_pop_actions h4,
+.ksef_pop_actions h4,
+.zoho_pop_actions h4 {
   margin: 0 !important;
   width:  100%;
 }
 
-.sdi_pop_actions hr {
+.sdi_pop_actions hr,
+.peppol_pop_actions hr,
+.ksef_pop_actions hr,
+.zoho_pop_actions hr {
   width: 100% !important;
 }
 
-.sdi_pop_actions .api-action {
-  padding: 0 10px !important;
+.sdi_pop_actions a[disabled="disabled"],
+.peppol_pop_actions a[disabled="disabled"],
+.ksef_pop_actions a[disabled="disabled"],
+.zoho_pop_actions a[disabled="disabled"],
+.sdi_pop_actions a.disabled,
+.peppol_pop_actions a.disabled,
+.ksef_pop_actions a.disabled,
+.zoho_pop_actions a.disabled {
+  pointer-events: none !important;
+  opacity:        0.6;
 }
 
-.sdi_pop_actions .api-action.create {
-  background-color: #87ca5f !important;
-  border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+/* Icon-only, colored square buttons: label moved to the title attribute
+   (native tooltip) to match the local action buttons above. */
+.sdi_pop_actions .api-action.create,
+.peppol_pop_actions .api-action.create,
+.ksef_pop_actions .api-action.create,
+.zoho_pop_actions .api-action.create {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
 }
 
-.sdi_pop_actions .create.disabled {
-  background-color: #87ca5f !important;
-  border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+.sdi_pop_actions .create.disabled,
+.peppol_pop_actions .create.disabled,
+.ksef_pop_actions .create.disabled,
+.zoho_pop_actions .create.disabled {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   opacity:          0.6;
 }
 
-.sdi_pop_actions .button.created {
-  background-color: #87ca5f !important;
-  border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+.sdi_pop_actions .button.created,
+.peppol_pop_actions .button.created,
+.ksef_pop_actions .button.created,
+.zoho_pop_actions .button.created {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   pointer-events:   none;
   opacity:          0.6;
 }
 
-.sdi_pop_actions .api-action.create:hover {
-  background-color: #428f19 !important;
-  border-color:     #428f19 !important;
-  box-shadow:       0 2px 1px #428f19 !important;
+.sdi_pop_actions .api-action.create:hover,
+.peppol_pop_actions .api-action.create:hover,
+.ksef_pop_actions .api-action.create:hover,
+.zoho_pop_actions .api-action.create:hover {
+  filter: brightness(92%);
 }
 
 .sdi_pop_actions .api-action.notifications {
-  background-color: #ff7d20 !important;
-  border-color:     #ff7d20 !important;
-  box-shadow:       0 2px 1px #ab5112 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
 }
 
 .sdi_pop_actions .notifications.disabled {
-  background-color: #ff7d20 !important;
-  border-color:     #ff7d20 !important;
-  box-shadow:       0 2px 1px #ab5112 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   opacity:          0.6;
 }
 
 .sdi_pop_actions .api-action.notifications:hover {
-  background-color: #ab5112 !important;
-  border-color:     #ab5112 !important;
-  box-shadow:       0 2px 1px #ab5112 !important;
+  filter: brightness(92%);
 }
 
 .sdi_pop_actions .api-action.preserve {
-  background-color: #0095ff !important;
-  border-color:     #0095ff !important;
-  box-shadow:       0 2px 1px #005d88 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
 }
 
 .sdi_pop_actions .preserve.disabled {
-  background-color: #0095ff !important;
-  border-color:     #0095ff !important;
-  box-shadow:       0 2px 1px #005d88 !important;
-  color:            #fff !important;
-  text-transform:   uppercase;
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
   opacity:          0.6;
 }
 
 .sdi_pop_actions .api-action.preserve:hover {
-  background-color: #005d88;
-  border-color:     #005d88;
-  box-shadow:       0 2px 1px #005d88 !important;
+  filter: brightness(92%);
 }
 
 .sdi_pop_notifications {
@@ -2508,39 +2788,895 @@ form#business_registry p {
   border: none !important;
 }
 
-.sdi_pop_api_info {
+.pop_api_info {
   font-size:     12px;
   font-style:    italic;
   margin-bottom: 35px;
 }
 
-#sdi_via_pop_data-description + .form-table tbody tr th.titledesc {
-  margin:  0 !important;
-  padding: 5px 0 !important;
-  width:   500px !important;
-}
-
-#sdi_via_pop_data-description + .form-table tbody tr td {
-  display: none !important;
-}
-
-label[for="wc_el_inv-active_sdipop_integration"],
-label[for="wc_el_inv-business_apply_signature"],
-label[for="wc_el_inv-business_apply_legal_storage"] {
-  display:     flex;
-  align-items: center;
-  font-size:   16px;
-  line-height: 20px;
-}
-
-label[for="wc_el_inv-active_sdipop_integration"] .dashicons,
-label[for="wc_el_inv-business_apply_signature"] .dashicons,
-label[for="wc_el_inv-business_apply_legal_storage"] .dashicons {
-  font-size: 22px;
+.form-table td p.pop_doc_links {
+  margin-bottom: 20px !important;
 }
 
 /* disable clicks > mark_trigger */
 body.disable-clicks .mark_trigger {
   pointer-events: none;
   opacity:        0.5;
+}
+
+/* tooltip */
+.custom-tooltip {
+  position:         absolute;
+  top:              16px;
+  left:             0;
+  right:            0;
+  max-width:        80%;
+  height:           auto;
+  margin:           0 auto;
+  background-color: red;
+  color:            white;
+  padding:          12px;
+  border-radius:    2px;
+  font-size:        13px;
+  opacity:          0;
+  transition:       opacity 0.2s ease;
+  z-index:          9999;
+  /* Stays out of hit-testing while invisible - otherwise its own box (which
+     can extend well past the visible trigger, e.g. below a small icon)
+     silently intercepts hover/tap before the user ever touches the trigger. */
+  pointer-events:   none;
+}
+
+.custom-tooltip a {
+  text-decoration: underline;
+}
+
+.custom-tooltip * {
+  color: #fff !important;
+}
+
+.tooltip-trigger:hover .custom-tooltip,
+.tooltip-trigger:focus-within .custom-tooltip,
+.tooltip-trigger.tooltip-open .custom-tooltip {
+  opacity:        1;
+  pointer-events: all;
+}
+
+/* "why is this field disabled" hint (settings form fields, not integration
+   cards) - same .tooltip-trigger/.custom-tooltip engine, positioned as a
+   small popover under an inline icon instead of a full-width card overlay. */
+.tooltip-trigger.field-hint {
+  position:      relative;
+  display:       inline-flex;
+  align-items:   center;
+  vertical-align: middle;
+  margin-left:   4px;
+  cursor:        help;
+  color:         #787c82;
+}
+
+.tooltip-trigger.field-hint .dashicons {
+  width:     16px;
+  height:    16px;
+  font-size: 16px;
+  line-height: 16px;
+}
+
+.tooltip-trigger.field-hint .custom-tooltip {
+  top:       100%;
+  left:      0;
+  right:     auto;
+  margin:    4px 0 0;
+  width:     max-content;
+  max-width: 260px;
+}
+
+/* progress */
+.pop-progress#progress-container {
+  background:    #f2f2f2;
+  border:        1px solid #ccc;
+  border-radius: 5px;
+  width:         100%;
+  height:        20px;
+  margin:        5px 0;
+  max-width:     420px;
+  display:       flex;
+  flex-wrap:     wrap;
+  padding:       2px;
+}
+
+.pop-progress#progress-container span {
+  display:     inline-flex;
+  align-items: center;
+  gap:         4px;
+  padding:     0 5px
+}
+
+.pop-progress#progress-container #progress-bar {
+  width:         0%;
+  background:    green;
+  height:        100%;
+  color:         #fff;
+  text-align:    center;
+  border-radius: 4px;
+}
+
+
+.pop-progress#progress-container.is-busy > span {
+  display: none;
+}
+
+.pop-progress#progress-container.is-busy #progress-bar {
+  width:     40%;
+  animation: pop-progress-indeterminate 1.2s ease-in-out infinite;
+}
+
+@keyframes pop-progress-indeterminate {
+  0%, 100% { margin-left: 0; }
+  50%      { margin-left: 60%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-progress#progress-container.is-busy #progress-bar {
+    width:     100%;
+    animation: none;
+    opacity:   .6;
+  }
+}
+
+/* POP block */
+.pop-checkout-fields.pop_fields_pos_top {
+  margin-bottom: 48px;
+}
+
+.pop-checkout-fields.pop_fields_pos_bottom {
+  margin-top: 48px;
+}
+
+.pop-checkout-fields .components-input-control__container {
+  border-radius: 4px;
+}
+
+.pop-checkout-fields input.components-text-control__input,
+.pop-checkout-fields select.components-select-control__input {
+  box-sizing:       border-box !important;
+  width:            100% !important;
+  padding:          1.2em !important;
+  border:           1px solid hsla(0, 0%, 7%, .8) !important;
+  border-radius:    4px !important;
+  background-color: #fff !important;
+  color:            #2e2e2e !important;
+  font-size:        16px !important;
+  line-height:      1.4 !important;
+  height:           100% !important;
+  transition:       border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out !important;
+  pointer-events:   none !important; /* not event in block editor */
+}
+
+.pop-checkout-fields .components-text-control__input:hover,
+.pop-checkout-fields .components-select-control__input:hover {
+  border-color: #999;
+}
+
+.pop-checkout-fields .components-text-control__input:focus,
+.pop-checkout-fields .components-select-control__input:focus {
+  border-color: #007cba;
+  box-shadow:   0 0 0 1px #007cba;
+  outline:      none;
+}
+
+.pop-checkout-fields .components-text-control__input:disabled,
+.pop-checkout-fields .components-select-control__input:disabled {
+  background-color: #f3f3f3;
+  color:            #777;
+  cursor:           not-allowed;
+}
+
+.pop-checkout-fields .components-base-control {
+  margin-bottom: 15px !important;
+}
+
+.pop-checkout-fields label {
+  color:         hsla(0, 0%, 7%, .7);
+  cursor:        text;
+  margin-bottom: 0;
+  font-size:     1em !important;
+}
+
+/* actions global style */
+.api-action.state,
+.api-action.verify {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
+  text-transform:   uppercase;
+  min-height:       30px !important;
+  max-height:       30px !important;
+  line-height:      2 !important;
+}
+
+.api-action.send_pdf {
+  background-color: var(--pop-color-primary-dark) !important;
+  border-color:     var(--pop-color-primary-dark) !important;
+  box-shadow:       none !important;
+  color:            #fff !important;
+  text-transform:   uppercase;
+  min-height:       30px !important;
+  max-height:       30px !important;
+  line-height:      2 !important;
+}
+
+.api-action.send_pdf:hover {
+  filter: brightness(88%);
+}
+
+.api-action.notify {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
+  text-transform:   uppercase;
+  min-height:       30px !important;
+  max-height:       30px !important;
+  line-height:      2 !important;
+}
+
+.api-action.notify:hover {
+  filter: brightness(92%);
+}
+
+.api-action.state:hover,
+.api-action.verify:hover {
+  filter: brightness(92%);
+}
+
+.button-primary.upload.api-action {
+  background-color: var(--pop-color-accent) !important;
+  border-color:     var(--pop-color-accent) !important;
+  box-shadow:       none !important;
+  color:            var(--pop-color-ink) !important;
+  text-transform:   uppercase;
+  min-height:       30px !important;
+  max-height:       30px !important;
+  line-height:      2 !important;
+}
+
+.button-primary.upload.api-action:hover {
+  filter: brightness(92%);
+}
+
+.button-primary.uploaded.api-action,
+.actions .api-action[disabled="disabled"] {
+  pointer-events: none;
+  opacity:        0.6;
+}
+
+.actions .api-action {
+  vertical-align: middle;
+  min-height:     30px !important;
+  max-height:     30px !important;
+  line-height:    2 !important;
+}
+
+/* environment */
+.wc_el_inv_environment_div {
+  margin-bottom: 15px !important;
+  font-size:     13px;
+}
+
+select#wc_el_inv_environment {
+  max-width: 250px;
+}
+
+.wc_el_inv_environment_button_wrap {
+  margin-left:    5px;
+  display:        inline-block;
+  vertical-align: middle;
+}
+
+#environment_save_msg {
+  margin-left: 8px;
+  color:       green;
+  display:     none;
+}
+
+button#save_environment {
+  min-width: 118px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Deactivation survey modal                                           */
+/* ------------------------------------------------------------------ */
+
+.pop-deactivate-overlay {
+  position:        fixed;
+  inset:           0;
+  background:      rgba(0, 0, 0, 0.55);
+  z-index:         100000;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+}
+
+.pop-deactivate-overlay.pop-deactivate-overlay--hidden {
+  display: none;
+}
+
+.pop-deactivate-modal {
+  background:    #fff;
+  border:        1px solid #dcdcde;
+  border-radius: var(--pop-radius-card);
+  box-shadow:    0 4px 12px rgba(0, 0, 0, .12);
+  padding:       32px 36px 28px;
+  max-width:     480px;
+  width:         90%;
+  position:      relative;
+  font-family:   -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-sizing:    border-box;
+}
+
+.pop-deactivate-modal__close {
+  position:    absolute;
+  top:         12px;
+  right:       14px;
+  background:  none;
+  border:      none;
+  font-size:   20px;
+  cursor:      pointer;
+  color:       #50575e;
+  line-height: 1;
+  padding:     0;
+}
+
+.pop-deactivate-modal__close:hover {
+  color: #1d2327;
+}
+
+.pop-deactivate-modal__logo {
+  text-align:    center;
+  margin-bottom: 18px;
+}
+
+.pop-deactivate-modal__logo img {
+  width:  90px;
+  height: auto;
+}
+
+.pop-deactivate-modal__title {
+  font-size:   20px;
+  font-weight: 700;
+  color:       #1d2327;
+  margin:      0 0 6px;
+  text-align:  center;
+}
+
+.pop-deactivate-modal__desc {
+  font-size:  13px;
+  color:      #50575e;
+  margin:     0 0 22px;
+  text-align: center;
+}
+
+.pop-deactivate-modal__field {
+  margin-bottom: 16px;
+}
+
+.pop-deactivate-modal__field label {
+  display:       block;
+  font-size:     13px;
+  font-weight:   600;
+  margin-bottom: 5px;
+  color:         #1d2327;
+}
+
+.pop-deactivate-modal__field select,
+.pop-deactivate-modal__field textarea {
+  width:         100%;
+  box-sizing:    border-box;
+  border:        1px solid #c3c4c7;
+  border-radius: var(--pop-radius-input);
+  padding:       7px 10px;
+  font-size:     13px;
+  color:         #1d2327;
+}
+
+.pop-deactivate-modal__field textarea {
+  resize:     vertical;
+  min-height: 72px;
+}
+
+.pop-deactivate-modal__actions {
+  display:         flex;
+  align-items:     center;
+  justify-content: flex-end;
+  margin-top:      24px;
+}
+
+.pop-deactivate-modal__btn-submit {
+  background:    var(--pop-color-primary-dark);
+  color:         #fff;
+  border:        none;
+  border-radius: var(--pop-radius-card);
+  font-size:     14px;
+  font-weight:   600;
+  padding:       10px 22px;
+  cursor:        pointer;
+  line-height:   1.4;
+  transition:    filter 150ms ease-in-out;
+}
+
+.pop-deactivate-modal__btn-submit:hover,
+.pop-deactivate-modal__btn-submit:focus {
+  filter: brightness(1.1);
+}
+
+.pop-deactivate-modal__btn-submit:disabled {
+  opacity:    0.6;
+  cursor:     not-allowed;
+  box-shadow: none;
+}
+
+/* Native in-plugin wizard (Fase 4) */
+.pop-native-wizard {
+  max-width:     960px;
+  margin:        24px 0;
+  padding:       32px;
+  background:    #fff;
+  border:        1px solid #dcdcde;
+  border-radius: var(--pop-radius-card);
+  box-shadow:    0 1px 2px rgba(0, 0, 0, .04);
+}
+
+.pop-native-wizard__logo {
+  display:        flex;
+  justify-content: center;
+  margin:         0 0 24px;
+}
+
+.pop-native-wizard__logo img {
+  max-width: 220px;
+  height:    auto;
+}
+
+.pop-native-wizard__layout {
+  display: flex;
+  gap:     40px;
+  align-items: flex-start;
+}
+
+.pop-native-wizard__main {
+  flex:     1 1 auto;
+  min-width: 0;
+}
+
+.pop-native-wizard__sidebar {
+  flex:      0 0 300px;
+  width:     300px;
+}
+
+@media screen and (max-width: 782px) {
+  .pop-native-wizard__layout {
+    flex-direction: column;
+  }
+
+  .pop-native-wizard__sidebar {
+    flex:  1 1 auto;
+    width: 100%;
+  }
+}
+
+.pop-native-wizard__steps {
+  display:               grid;
+  grid-template-columns: repeat(5, 1fr);
+  list-style:            none;
+  margin:                0 0 32px;
+  padding:               20px 0;
+}
+
+.pop-native-wizard__step {
+  display:        flex;
+  flex-direction: column;
+  align-items:    center;
+  gap:            8px;
+  position:       relative;
+}
+
+/* Connector line between steps: a fixed-position pseudo-element anchored to the
+   circle's own vertical center (half of its 30px height), so it lines up exactly
+   regardless of label length or wrapping instead of relying on separate flex items. */
+.pop-native-wizard__step:not(:first-child)::before {
+  content:    '';
+  position:   absolute;
+  top:        15px;
+  right:      50%;
+  width:      100%;
+  height:     2px;
+  background: #ddd;
+  z-index:    0;
+  transition: background-color .2s ease;
+}
+
+.pop-native-wizard__step.is-done:not(:first-child)::before {
+  background: var(--pop-color-primary);
+}
+
+.pop-native-wizard__circle {
+  position:        relative;
+  z-index:         1;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           30px;
+  height:          30px;
+  border-radius:   50%;
+  background:      #ddd;
+  color:           #fff;
+  font-size:       14px;
+  font-weight:     700;
+  transition:      background-color .2s ease;
+}
+
+.pop-native-wizard__flag {
+  position:        relative;
+  z-index:         1;
+  display:         flex;
+  align-items:     center;
+  justify-content: center;
+  width:           30px;
+  height:          30px;
+  font-size:       26px;
+  line-height:     1;
+  color:           #ddd;
+  transition:      color .2s ease;
+}
+
+.pop-native-wizard__step.is-active .pop-native-wizard__circle,
+.pop-native-wizard__step.is-done .pop-native-wizard__circle {
+  background: var(--pop-color-primary);
+}
+
+.pop-native-wizard__step.is-active .pop-native-wizard__flag,
+.pop-native-wizard__step.is-done .pop-native-wizard__flag {
+  color: var(--pop-color-primary);
+}
+
+.pop-native-wizard__step-label {
+  font-size: 12px;
+  color:     #666;
+}
+
+.pop-native-wizard__step.is-active .pop-native-wizard__step-label {
+  color:       var(--pop-color-ink);
+  font-weight: 600;
+}
+
+.pop-native-wizard__intro {
+  margin:      0 0 20px;
+  color:       #3c434a;
+  line-height: 1.5;
+}
+
+.pop-native-wizard__label {
+  display:      block;
+  margin:       0 0 6px;
+  font-weight:  600;
+  color:        #1d2327;
+}
+
+.pop-native-wizard__input {
+  display:       block;
+  width:         100%;
+  box-sizing:    border-box;
+  padding:       8px 10px;
+  margin:        0 0 4px;
+  border:        1px solid #8c8f94;
+  border-radius: var(--pop-radius-input);
+  font-size:     14px;
+}
+
+.pop-native-wizard__input--otp {
+  max-width:      160px;
+  margin-left:    auto;
+  margin-right:   auto;
+  letter-spacing: 4px;
+  font-size:      18px;
+  text-align:     center;
+}
+
+.pop-native-wizard__hint {
+  display:     block;
+  margin:      0 0 4px;
+  color:       #646970;
+  font-size:   11px;
+  line-height: 1.5;
+}
+
+.pop-native-wizard__input:focus {
+  border-color: var(--pop-color-primary);
+  box-shadow:   0 0 0 1px var(--pop-color-primary);
+  outline:      none;
+}
+
+.pop-native-wizard__field {
+  margin-bottom: 16px;
+}
+
+.pop-native-wizard__optional-details {
+  margin:      24px 0 16px;
+  padding-top: 16px;
+  border-top:  1px solid #dcdcde;
+}
+
+.pop-native-wizard__optional-details #pop-wizard-optional-fields {
+  margin-top: 16px;
+}
+
+.pop-native-wizard__optional-heading {
+  display:        flex;
+  align-items:    center;
+  justify-content: space-between;
+  color:          #646970;
+  font-size:      12px;
+  font-weight:    600;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  cursor:         pointer;
+  list-style:     none;
+}
+
+.pop-native-wizard__optional-heading::-webkit-details-marker {
+  display: none;
+}
+
+.pop-native-wizard__optional-heading::after {
+  content:    '\25BE';
+  font-size:  14px;
+  transition: transform .2s ease;
+}
+
+.pop-native-wizard__optional-details[open] .pop-native-wizard__optional-heading::after {
+  transform: rotate(180deg);
+}
+
+.pop-native-wizard__field--checkbox {
+  margin-bottom: 10px;
+}
+
+.pop-native-wizard__field--indent {
+  margin-left: 24px;
+}
+
+.pop-native-wizard__checkbox-label {
+  display:     flex;
+  align-items: center;
+  gap:         8px;
+  font-weight: 400;
+  color:       #1d2327;
+  cursor:      pointer;
+}
+
+.pop-native-wizard__checkbox-label input[type="checkbox"] {
+  margin: 0;
+}
+
+.pop-native-wizard__error {
+  margin:      8px 0;
+  color:       #d63638;
+  font-size:   13px;
+}
+
+.pop-native-wizard__actions {
+  display:    flex;
+  gap:        8px;
+  margin-top: 20px;
+}
+
+.pop-native-wizard__link {
+  display:         block;
+  width:           fit-content;
+  margin:          14px auto 0;
+  background:      none;
+  border:          none;
+  padding:         0;
+  color:           var(--pop-color-ink);
+  text-decoration: underline;
+  cursor:          pointer;
+  font-size:       13px;
+}
+
+.pop-native-wizard__link:disabled {
+  color:           #a7aaad;
+  cursor:          not-allowed;
+  text-decoration: none;
+}
+
+.pop-native-wizard__spinner {
+  width:         32px;
+  height:        32px;
+  margin:        0 auto 16px;
+  border:        3px solid #eee;
+  border-top-color: var(--pop-color-primary);
+  border-radius: 50%;
+  animation:     pop-native-wizard-spin 0.8s linear infinite;
+}
+
+@keyframes pop-native-wizard-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+[data-panel="done"] {
+  text-align: center;
+}
+
+[data-panel="account"],
+[data-panel="verify"] {
+  max-width: 400px;
+  margin:    0 auto;
+  text-align: center;
+}
+
+[data-panel="account"] .pop-native-wizard__label {
+  text-align: left;
+}
+
+[data-panel="verify"] .pop-native-wizard__label {
+  text-align: center;
+}
+
+[data-panel="account"] .pop-native-wizard__actions,
+[data-panel="verify"] .pop-native-wizard__actions,
+[data-panel="done"] .pop-native-wizard__actions {
+  justify-content: center;
+}
+
+[data-panel="done"] .pop-native-wizard__intro {
+  text-align: center;
+}
+
+.pop-native-wizard__confetti {
+  position:       fixed;
+  inset:          0;
+  pointer-events: none;
+  overflow:       hidden;
+  z-index:        999999;
+}
+
+.pop-native-wizard__confetti-piece {
+  position: absolute;
+  top:      -10px;
+  width:    8px;
+  height:   14px;
+  opacity:  .9;
+  animation: pop-native-wizard-confetti-fall linear forwards;
+}
+
+@keyframes pop-native-wizard-confetti-fall {
+  to {
+    transform: translateY(100vh) rotate(720deg);
+    opacity:   0;
+  }
+}
+
+.pop-native-wizard__sidebar-summary {
+  padding:       16px;
+  margin-bottom: 20px;
+  background:    #faf9f7;
+  border:        1px solid #dcdcde;
+  border-radius: var(--pop-radius-card);
+}
+
+.pop-native-wizard__sidebar-summary h4 {
+  margin:    0 0 10px;
+  font-size: 13px;
+}
+
+.pop-native-wizard__sidebar-summary ul {
+  margin:  0;
+  padding: 0;
+  list-style: none;
+}
+
+.pop-native-wizard__sidebar-summary li {
+  margin-bottom: 6px;
+  font-size:     12px;
+  line-height:   1.4;
+  color:         #3c434a;
+}
+
+.pop-native-wizard__sidebar-summary li strong {
+  display: block;
+  color:   #1d2327;
+}
+
+.pop-native-wizard__sidebar-context {
+  padding:       16px;
+  background:    #fff;
+  border:        1px solid #dcdcde;
+  border-left:   4px solid var(--pop-color-primary);
+  border-radius: var(--pop-radius-card);
+}
+
+.pop-native-wizard__sidebar-context h4 {
+  margin:    0 0 8px;
+  font-size: 14px;
+}
+
+.pop-native-wizard__sidebar-context p {
+  margin:      0 0 10px;
+  font-size:   13px;
+  line-height: 1.5;
+  color:       #3c434a;
+}
+
+.pop-native-wizard__sidebar-context ol {
+  margin:      0 0 10px;
+  padding-left: 18px;
+  font-size:   13px;
+  line-height: 1.6;
+  color:       #3c434a;
+}
+
+.pop-native-wizard__sidebar-context p.pop-native-wizard__sidebar-note {
+  font-size: 12px;
+}
+
+/* Anonymous usage data setting (General tab) */
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-usage-consent {
+  max-width: 640px;
+  margin: 0 8px 15px;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-usage-consent .description {
+  margin: 4px 0 0 24px;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-usage-consent-status {
+  display: inline-block;
+  margin-left: 24px;
+  color: #1e4620;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-usage-consent-notice {
+  margin: 10px 8px 0;
+}
+
+/* Support link on the settings page (replaces the third-party chat widget in WordPress.org packages) */
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-contact-us {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 9999;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 16px;
+  border-radius: 24px;
+  background: #0f7a44;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .25);
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-contact-us:hover,
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-contact-us:focus {
+  background: #0b5f35;
+  color: #fff;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-contact-us:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #0b5f35;
+}
+
+body.toplevel_page_wc_el_inv-options-page .wc_el_inv-contact-us .dashicons {
+  width: 18px;
+  height: 18px;
+  font-size: 18px;
 }

@@ -47,7 +47,7 @@ msgid "SdI does not manage receipts, unable to send the xml"
 msgstr ""
 
 #: inc/filtersAdmin.php:165 src/Filters.php:227 src/Filters.php:283
-msgid "Fatture SdI PEC actions"
+msgid "Fatture SdI PEC"
 msgstr ""
 
 #: inc/localizeScripts.php:40 src/Functions/Api.php:318
@@ -223,7 +223,7 @@ msgstr ""
 
 #: src/Functions/Utils.php:359
 msgid ""
-"WooPOP Addon: You do not have the permissions to manage the add-on"
+"POP Addon: You do not have the permissions to manage the add-on"
 msgstr ""
 
 #: src/Functions/Utils.php:368
@@ -367,4 +367,8 @@ msgstr ""
 
 #: src/Init.php:88 src/Init.php:100 src/Loader.php:132 src/Loader.php:144
 msgid "Cheatin&#8217; huh?"
+msgstr ""
+
+#: src/Functions/Api.php:483
+msgid "Sandbox mode: the SdI via PEC channel does not provide a test environment separate from your real PEC mailbox. To avoid sending a real PEC while in sandbox, POP verified your mailbox connection and credentials without sending the message. Switch to live mode to send the real invoice. Note: this check does not guarantee the real send will succeed, some rules only apply at send time."
 msgstr ""

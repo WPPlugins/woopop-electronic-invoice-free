@@ -1,8 +1,9 @@
 <?php
+
 /**
  * CreatePaymentAccountResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -93,9 +94,7 @@ class CreatePaymentAccountResponseTest extends TestCase
      */
     public function testCreatePaymentAccountResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\CreatePaymentAccountResponse', $this->object);
     }
 
     /**
@@ -103,8 +102,18 @@ class CreatePaymentAccountResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\PaymentAccount', $this->object->getData());
+    }
+
+    /**
+     * Test setter for "data"
+     */
+    public function testSetData()
+    {
+        $object = new \FattureInCloud\Model\CreatePaymentAccountResponse();
+        $testValue = new \FattureInCloud\Model\PaymentAccount();
+        
+        $object->setData($testValue);
+        $this->assertEquals($testValue, $object->getData());
     }
 }

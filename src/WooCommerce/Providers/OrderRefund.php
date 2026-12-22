@@ -15,6 +15,25 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 		return $this->order->get_id();
 	}
 
+	/**
+	 * The refund that set_invoice_sent(), set_invoice_sent_timestamp() and save() all work on.
+	 *
+	 * A meta set on one wc_get_order() instance is only persisted by saving that same
+	 * instance, so the three methods must share one object (as WooCommerce\Providers\Order
+	 * does), otherwise "mark as sent" on a credit note is silently lost (#223).
+	 *
+	 * @param int|string $order_id
+	 *
+	 * @return \WC_Order_Refund|\WC_Order|false|null
+	 */
+	function wc_get_order_once( $order_id ) {
+		if ( ! empty( $this->order ) && (int) $order_id === (int) $this->order->get_id() ) {
+			return $this->order;
+		}
+
+		return wc_get_order( $order_id );
+	}
+
 	function set_id() {
 		$this->id = $this->order->get_id();
 	}
@@ -50,6 +69,26 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 		return wc_get_order( $this->get_id() )->get_status();
 	}
 
+	/**
+	 * Read the meta of the refund again from the database (WooCommerce caches it), so a value written by another
+	 * request after this one loaded the refund is seen (#454).
+	 *
+	 * Every method of this class gets the refund again with wc_get_order(). With HPOS that returns a copy of the
+	 * object kept in the orders cache, with the meta it had when it was cached: the refund is dropped from that cache
+	 * first, so the next wc_get_order() loads it again and the meta read here is the one the other methods see.
+	 */
+	function refresh_meta_data(): void {
+		$orderCacheClass = '\Automattic\WooCommerce\Caches\OrderCache';
+		if ( function_exists( 'wc_get_container' ) && class_exists( $orderCacheClass ) ) {
+			wc_get_container()->get( $orderCacheClass )->remove( $this->get_id() );
+		}
+
+		$order = wc_get_order( $this->get_id() );
+		if ( $order ) {
+			$order->read_meta_data( true );
+		}
+	}
+
 	function get_meta( $key, $default = '' ) {
         $order = wc_get_order($this->get_id());
         return $order->get_meta( $key, true );
@@ -72,11 +111,13 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 	}
 
 	function get_total_refunded() {
-		return wc_get_order( $this->get_id() )->get_total_refunded();
+		$parentOrder = wc_get_order( $this->get_parent_id() );
+
+		return $parentOrder ? $parentOrder->get_total_refunded() : 0;
 	}
 
 	function get_refunds() {
-		return wc_get_order( $this->get_id() )->get_refunds();
+		return [];
 	}
 
 	function get_payment_method() {
@@ -161,13 +202,13 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
 	function set_invoice_sent( $sent, $order_id = '' ) {
 		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
-		return wc_get_order( $order_id )->update_meta_data( '_invoice_sent', $sent );
+		return $this->wc_get_order_once( $order_id )->update_meta_data( '_invoice_sent', $sent );
 	}
 
 	function set_invoice_sent_timestamp( $timestamp, $order_id = '' ) {
 		$order_id = empty( $order_id ) ? $this->get_id() : $order_id;
 
-		wc_get_order( $order_id )->update_meta_data( '_invoice_sent_timestamp', $timestamp );
+		$this->wc_get_order_once( $order_id )->update_meta_data( '_invoice_sent_timestamp', $timestamp );
 	}
 
 	function get_vat_number() {
@@ -343,6 +384,6 @@ class OrderRefund extends \WcElectronInvoice\Providers\OrderRefund {
     }
 
 	function save() {
-		return wc_get_order( $this->get_id() )->save();
+		return $this->wc_get_order_once( $this->get_id() )->save();
 	}
 }

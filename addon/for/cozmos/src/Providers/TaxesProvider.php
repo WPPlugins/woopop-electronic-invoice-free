@@ -29,7 +29,7 @@ class TaxesProvider extends TaxProviderAbstract {
 
 		return [
 			'rate'     => (float) self::get_default_rate(),
-			'label'    => esc_attr__( 'Imposte', WC_EL_INV_TEXTDOMAIN ),
+			'label'    => esc_attr__( 'Taxes', WC_EL_INV_TEXTDOMAIN ),
 			'shipping' => 'no',
 			'compound' => 'no',
 		];
@@ -51,7 +51,7 @@ class TaxesProvider extends TaxProviderAbstract {
 			'tax_rate_country'  => self::get_default_billing_country(),
 			'tax_rate_state'    => '',
 			'tax_rate'          => (float) self::get_default_rate(),
-			'tax_rate_name'     => esc_attr__( 'Imposte', WC_EL_INV_TEXTDOMAIN ),
+			'tax_rate_name'     => esc_attr__( 'Taxes', WC_EL_INV_TEXTDOMAIN ),
 			'tax_rate_priority' => 1,
 			'tax_rate_compound' => 0,
 			'tax_rate_shipping' => 0,
@@ -70,6 +70,31 @@ class TaxesProvider extends TaxProviderAbstract {
 	function get_shipping_tax_rates() {
 		// no shipping rates in PMS
 		return array();
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	function get_shipping_item_tax_rate($item) {
+		// Cozmos doesn't handle shipping items with tax_class
+		// Try to get from tax_class as fallback
+		$tax_class = $item->get_tax_class();
+		if (!empty($tax_class)) {
+			$taxes = self::get_rates_for_tax_class($tax_class);
+			if (!empty($taxes)) {
+				return (object) reset($taxes);
+			}
+		}
+		return null;
+	}
+
+	/**
+	 * @inheritDoc
+	 */
+	function get_shipping_item_tax_rate_id($item) {
+		$taxRate = $this->get_shipping_item_tax_rate( $item );
+
+		return isset( $taxRate->tax_rate_id ) ? (int) $taxRate->tax_rate_id : null;
 	}
 
 	/**

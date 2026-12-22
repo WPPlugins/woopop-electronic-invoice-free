@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ListArchiveDocumentsResponsePageTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -101,9 +102,7 @@ class ListArchiveDocumentsResponsePageTest extends TestCase
      */
     public function testListArchiveDocumentsResponsePage()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ListArchiveDocumentsResponsePage::class, $this->object);
     }
 
     /**
@@ -111,8 +110,6 @@ class ListArchiveDocumentsResponsePageTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertIsArray($this->object->getData());
     }
 }

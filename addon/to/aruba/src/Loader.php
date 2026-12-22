@@ -3,7 +3,7 @@
  * Loader.php
  *
  * @since      1.0.0
- * @package    WooPoPToFattureAruba
+ * @package    POPToFattureAruba
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -113,6 +113,11 @@ class Loader implements LoaderInterface
                     ), $func);
                 }
             } else {
+                if ('add_action' === $func && 'init' === $args['filter'] && did_action('init')) {
+                    call_user_func($args['callback']);
+                    continue;
+                }
+
                 $func($args['filter'], $args['callback'], $priority, $acceptedArgs);
             }
         }

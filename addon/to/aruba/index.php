@@ -20,7 +20,7 @@ if (! defined('WP_FATT_ARUBA_LOG')) {
 // Define global plugin constant.
 define('WP_FATT_ARUBA_NAME', 'POP to Aruba');
 define('WP_FATT_ARUBA_TEXTDOMAIN', 'waf');
-define('WP_FATT_ARUBA_VERSION', '1.4.9');
+define('WP_FATT_ARUBA_VERSION', '1.4.10');
 define('WP_FATT_ARUBA_API', get_option('waf_api_url'));
 
 if (! defined('WP_FATT_ARUBA_API_TYPE')) {
@@ -53,15 +53,17 @@ register_activation_hook(__FILE__, array('WooPoPToFattureAruba\\Activate', 'acti
 register_deactivation_hook(__FILE__, array('WooPoPToFattureAruba\\Deactivate', 'deactivate'));
 
 // Init
-add_action('init', function () {
+$bootstrap = function () {
 
     // Prevent init plugin in other ajax action
     if (! is_admin() && defined('DOING_AJAX') && DOING_AJAX) {
         return;
     }
 
-    // Load Localisation files.
-    \WooPoPToFattureAruba\Plugin::load_plugin_textdomain();
+    if (method_exists(\WooPoPToFattureAruba\Plugin::class, 'load_plugin_textdomain')) {
+        // Load Localisation files.
+        \WooPoPToFattureAruba\Plugin::load_plugin_textdomain();
+    }
 
     // Check for the dependency.
     if (\WooPoPToFattureAruba\Functions\isWooCommerceActive() &&
@@ -99,4 +101,10 @@ add_action('init', function () {
         $init = new WooPoPToFattureAruba\Init(new WooPoPToFattureAruba\Loader(), $filters);
         $init->init();
     endif;
-}, 20);
+};
+
+if (did_action('init')) {
+    $bootstrap();
+} else {
+    add_action('init', $bootstrap, 20);
+}

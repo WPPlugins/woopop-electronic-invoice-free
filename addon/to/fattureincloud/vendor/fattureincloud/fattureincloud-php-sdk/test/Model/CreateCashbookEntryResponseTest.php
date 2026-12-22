@@ -1,8 +1,9 @@
 <?php
+
 /**
  * CreateCashbookEntryResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -101,9 +102,7 @@ class CreateCashbookEntryResponseTest extends TestCase
      */
     public function testCreateCashbookEntryResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\CreateCashbookEntryResponse', $this->object);
     }
 
     /**
@@ -111,8 +110,18 @@ class CreateCashbookEntryResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\CashbookEntry', $this->object->getData());
+    }
+
+    /**
+     * Test setter for "data"
+     */
+    public function testSetData()
+    {
+        $object = new \FattureInCloud\Model\CreateCashbookEntryResponse();
+        $testValue = new \FattureInCloud\Model\CashbookEntry();
+        
+        $object->setData($testValue);
+        $this->assertEquals($testValue, $object->getData());
     }
 }

@@ -2,10 +2,7 @@
 /**
  * filters.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -29,7 +26,7 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$jobs          = new \WooPoPToSdIPec\Jobs();
+$jobs = new \WooPoPToSdIPec\Jobs();
 
 //
 //  array(
@@ -55,14 +52,28 @@ return apply_filters('woopopsdi-filters', array(
              * Cron Jobs Upload
              */
             array(
-                'filter'   => array(
+                'filter'        => array(
                     'WooPoPToSdIPecJobsScheduledUpload',
                 ),
-                'callback' => 'WooPoPToSdIPec\\Jobs::uploadInvoice',
-                'priority' => 10,
+                'callback'      => function ($id, $provider) {
+                    \WooPoPToSdIPec\Jobs::uploadInvoice($id, $provider);
+                },
+                'priority'      => 10,
+                'accepted_args' => 2,
             ),
         ),
         'filter' => array(
+            array(
+                'filter'   => 'wc_el_inv-diagnostic_logs',
+                'callback' => function ($logs) {
+                    $config                 = \WooPoPToSdIPec\Functions\getLogConfig();
+                    $logs[$config['key']] = $config;
+
+                    return $logs;
+                },
+                'priority' => 10,
+            ),
+
             /**
              * WFC Options
              */

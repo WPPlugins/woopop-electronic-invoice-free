@@ -1,8 +1,9 @@
 <?php
+
 /**
  * GetReceiptsMonthlyTotalsResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -147,9 +148,7 @@ class GetReceiptsMonthlyTotalsResponseTest extends TestCase
      */
     public function testGetReceiptsMonthlyTotalsResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\GetReceiptsMonthlyTotalsResponse', $this->object);
     }
 
     /**
@@ -157,8 +156,6 @@ class GetReceiptsMonthlyTotalsResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertIsArray($this->object->getData());
     }
 }

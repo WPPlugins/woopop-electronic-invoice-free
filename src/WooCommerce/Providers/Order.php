@@ -66,6 +66,10 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		return $this->order;
 	}
 
+	function refresh_meta_data(): void {
+        $this->order->read_meta_data(true);
+    }
+
 	function get_meta( $key, $single = true ) {
         $order = $this->wc_get_order_once($this->get_id());
 		return $order->get_meta( $key, $single );
@@ -86,6 +90,10 @@ class Order extends \WcElectronInvoice\Providers\Order {
 
 	function get_total() {
 		return $this->order->get_total();
+	}
+
+	function get_total_tax() {
+		return $this->wc_get_order_once( $this->get_id() )->get_total_tax();
 	}
 
 	function get_total_refunded() {

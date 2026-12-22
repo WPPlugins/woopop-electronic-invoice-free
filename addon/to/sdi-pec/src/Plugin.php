@@ -3,7 +3,6 @@
  * Plugin.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2

@@ -64,7 +64,7 @@ class TableFields
     }
 
     if ( $tooltip_html && in_array( $value['type'], array( 'checkbox' ), true ) ) {
-        $tooltip_html = '<p class="description ' . $error_class . '">' . $tooltip_html . '</p>';
+        $tooltip_html = '<p class="description ' . $error_class . '">' . wp_kses_post( $tooltip_html ) . '</p>';
     } elseif ( $tooltip_html ) {
         $tooltip_html = '<span class="dashicons dashicons-editor-help" data-tip="'.esc_attr($tooltip_html).'"></span>';
     }
@@ -177,6 +177,9 @@ class TableFields
 
             if ( ! empty( $value['custom_attributes'] ) && is_array( $value['custom_attributes'] ) ) {
                 foreach ( $value['custom_attributes'] as $attribute => $attribute_value ) {
+                    if ( false === $attribute_value ) {
+                        continue;
+                    }
                     $custom_attributes[] = esc_attr( $attribute ) . '="' . esc_attr( $attribute_value ) . '"';
                 }
             }
@@ -191,7 +194,9 @@ class TableFields
 
                 // Section Titles.
                 case 'title':
-                    if ( ! empty( $value['title'] ) ) {
+                    if ( ! empty( $value['title_html'] ) ) {
+                        echo '<h2>' . wp_kses_post( $value['title_html'] ) . '</h2>';
+                    } elseif ( ! empty( $value['title'] ) ) {
                         echo '<h2>' . esc_html( $value['title'] ) . '</h2>';
                     }
                     if ( ! empty( $value['desc'] ) ) {
@@ -210,7 +215,9 @@ class TableFields
                         <th scope="row" class="titledesc"><?php echo esc_html( $value['title'] ); ?></th>
                         <td style="<?php echo esc_attr( $value['css'] ); ?>">
                     <?php
-                    echo wp_kses_post( wpautop( wptexturize( $value['text'] ) ) );
+                    if(! empty($value['text'])) {
+                      echo wp_kses_post( wpautop( wptexturize( $value['text'] ) ) );
+                    }
                     echo '</td></tr>';
                     break;
 
@@ -244,12 +251,10 @@ class TableFields
                         <th scope="row" class="titledesc">
                         <?php if(isset($value['title_html'])) : ?>
                         <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo wp_kses_post( $value['title_html'] ); ?> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         <?php else : ?>
                         <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         <?php endif; ?>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">
@@ -262,11 +267,9 @@ class TableFields
                                 class="<?php echo esc_attr( $value['class'] ); ?>"
                                 placeholder="<?php echo esc_attr( $value['placeholder'] ); ?>"
                                 <?php
-                                 // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                                 /><?php echo esc_html( $value['suffix'] ); ?> <?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo $description; // WPCS: XSS ok. ?>
+                                echo wp_kses_post( $description ); ?>
                         </td>
                     </tr>
                     <?php
@@ -280,8 +283,7 @@ class TableFields
                     <tr class="<?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">&lrm;
                             <span class="colorpickpreview" style="background: <?php echo esc_attr( $option_value ); ?>">&nbsp;</span>
@@ -295,11 +297,9 @@ class TableFields
                                 class="<?php echo esc_attr( $value['class'] ); ?>colorpick"
                                 placeholder="<?php echo esc_attr( $value['placeholder'] ); ?>"
                                 <?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                                 />&lrm; <?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo $description; // WPCS: XSS ok. ?>
+                                echo wp_kses_post( $description ); ?>
                                 <div id="colorPickerDiv_<?php echo esc_attr( $value['id'] ); ?>" class="colorpickdiv" style="z-index: 100;background:#eee;border:1px solid #ccc;position:absolute;display:none;"></div>
                         </td>
                     </tr>
@@ -314,13 +314,11 @@ class TableFields
                     <tr class="<?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">
                             <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $description; // WPCS: XSS ok. ?>
+                            echo wp_kses_post( $description ); ?>
 
                             <textarea
                                 name="<?php echo esc_attr( $value['field_name'] ); ?>"
@@ -329,10 +327,8 @@ class TableFields
                                 class="<?php echo esc_attr( $value['class'] ); ?>"
                                 placeholder="<?php echo esc_attr( $value['placeholder'] ); ?>"
                                 <?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                                 ><?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 echo esc_textarea( $option_value ); // WPCS: XSS ok. ?></textarea>
                         </td>
                     </tr>
@@ -348,8 +344,7 @@ class TableFields
                     <tr class="<?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">
                             <select
@@ -358,8 +353,7 @@ class TableFields
                                 style="<?php echo esc_attr( $value['css'] ); ?>"
                                 class="<?php echo esc_attr( $value['class'] ); ?>"
                                 <?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                                 <?php echo 'multiselect' === $value['type'] ? 'multiple="multiple"' : ''; ?>
                                 >
                                 <?php
@@ -380,8 +374,7 @@ class TableFields
                                 }
                                 ?>
                             </select> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $description; // WPCS: XSS ok. ?>
+                            echo wp_kses_post( $description ); ?>
                         </td>
                     </tr>
                     <?php
@@ -397,8 +390,7 @@ class TableFields
                     <tr class="<?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">
                             <fieldset>
@@ -423,8 +415,7 @@ class TableFields
                                             style="<?php echo esc_attr( $value['css'] ); ?>"
                                             class="<?php echo esc_attr( $value['class'] ); ?>"
                                             <?php
-                                            // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                            echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                            echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                                             <?php checked( $key, $option_value ); ?>
                                             /> <?php echo esc_html( $val ); ?></label>
                                     </li>
@@ -511,14 +502,11 @@ class TableFields
                                 value="1"
                                 <?php checked( $option_value, 'yes' ); ?>
                                 <?php
-                                 // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                             /> <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $description; // WPCS: XSS ok. ?>
+                            echo wp_kses_post( $description ); ?>
                         </label> <?php
-                         // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                        echo $tooltip_html; // WPCS: XSS ok. ?>
+                        echo wp_kses_post( $tooltip_html ); ?>
                     <?php
 
                     if ( ! isset( $value['checkboxgroup'] ) || 'end' === $value['checkboxgroup'] ) {
@@ -556,16 +544,57 @@ class TableFields
                     <tr class="single_select_page <?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label><?php echo esc_html( $value['title'] ); ?> <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp">
                             <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo str_replace( ' id=', " data-placeholder='" . esc_attr__( 'Select a page&hellip;', WC_EL_INV_TEXTDOMAIN ) . "' style='" . $value['css'] . "' class='" . $value['class'] . "' id=", wp_dropdown_pages( $args ) ); // WPCS: XSS ok. ?>
+                            // The dropdown markup and the attributes injected below are all built from
+                            // esc_attr()'d pieces; this allowlist only has to keep wp_kses() from
+                            // dropping the <select>/<option> tags themselves (not in its default lists).
+                            $pageDropdownAllowedHtml = array(
+                                'select' => array( 'name' => true, 'id' => true, 'class' => true, 'style' => true, 'data-placeholder' => true ),
+                                'option' => array( 'class' => true, 'value' => true, 'selected' => true ),
+                            );
+                            // The same <select> the core page dropdown builds, assembled here from get_pages() and the core
+                            // page walker so that nothing is printed before the wp_kses() below.
+                            $pageDropdownArgs = wp_parse_args(
+                                $args,
+                                array(
+                                    'depth'                 => 0,
+                                    'child_of'              => 0,
+                                    'selected'              => 0,
+                                    'name'                  => 'page_id',
+                                    'id'                    => '',
+                                    'class'                 => '',
+                                    'show_option_none'      => '',
+                                    'show_option_no_change' => '',
+                                    'option_none_value'     => '',
+                                    'value_field'           => 'ID',
+                                )
+                            );
+                            $pageDropdownPages = get_pages( $pageDropdownArgs );
+                            $pageDropdownHtml  = '';
+                            if ( ! empty( $pageDropdownPages ) ) {
+                                $pageDropdownHtml = "<select name='" . esc_attr( $pageDropdownArgs['name'] ) . "'"
+                                    . ( ! empty( $pageDropdownArgs['class'] ) ? " class='" . esc_attr( $pageDropdownArgs['class'] ) . "'" : '' )
+                                    . " id='" . esc_attr( $pageDropdownArgs['id'] ) . "'>\n";
+                                if ( $pageDropdownArgs['show_option_no_change'] ) {
+                                    $pageDropdownHtml .= "\t<option value=\"-1\">" . esc_html( $pageDropdownArgs['show_option_no_change'] ) . "</option>\n";
+                                }
+                                if ( $pageDropdownArgs['show_option_none'] ) {
+                                    $pageDropdownHtml .= "\t<option value=\"" . esc_attr( $pageDropdownArgs['option_none_value'] ) . '">' . esc_html( $pageDropdownArgs['show_option_none'] ) . "</option>\n";
+                                }
+                                $pageDropdownHtml .= walk_page_dropdown_tree( $pageDropdownPages, $pageDropdownArgs['depth'], $pageDropdownArgs );
+                                $pageDropdownHtml .= "</select>\n";
+                            }
+                            $pageDropdown     = str_replace(
+                                ' id=',
+                                " data-placeholder='" . esc_attr__( 'Select a page&hellip;', WC_EL_INV_TEXTDOMAIN ) . "' style='" . esc_attr( $value['css'] ) . "' class='" . esc_attr( $value['class'] ) . "' id=",
+                                $pageDropdownHtml
+                            );
+                            echo wp_kses( $pageDropdown, $pageDropdownAllowedHtml ); ?>
                             <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $description; // WPCS: XSS ok. ?>
+                            echo wp_kses_post( $description ); ?>
                         </td>
                     </tr>
                     <?php
@@ -588,8 +617,7 @@ class TableFields
                     <tr class="single_select_page <?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp forminp-<?php echo esc_attr( sanitize_title( $value['type'] ) ); ?>">
                             <select
@@ -598,25 +626,21 @@ class TableFields
                                 style="<?php echo esc_attr( $value['css'] ); ?>"
                                 class="<?php echo esc_attr( $value['class'] ); ?>"
                                 <?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                                 data-placeholder="<?php esc_attr_e( 'Search for a page&hellip;', WC_EL_INV_TEXTDOMAIN ); ?>"
                                 data-allow_clear="true"
                                 data-exclude="<?php
-                                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
                                 echo esc_js( wp_json_encode( $value['args']['exclude'] ) ); ?>"
                                 >
                                 <option value=""></option>
                                 <?php if ( ! is_null( $page ) ) { ?>
                                     <option value="<?php echo esc_attr( $option_value ); ?>" selected="selected">
                                     <?php
-                                     // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                    echo wp_strip_all_tags( $option_display_name ); ?>
+                                    echo esc_html( wp_strip_all_tags( $option_display_name ) ); ?>
                                     </option>
                                 <?php } ?>
                             </select> <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $description; ?>
+                            echo wp_kses_post( $description ); ?>
                         </td>
                     </tr>
                     <?php
@@ -635,8 +659,7 @@ class TableFields
                     <tr class="<?php echo esc_attr( $value['row_class'] ); ?>">
                         <th scope="row" class="titledesc">
                             <label for="<?php echo esc_attr( $value['id'] ); ?>"><?php echo esc_html( $value['title'] ); ?> <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo $tooltip_html; // WPCS: XSS ok. ?></label>
+                            echo wp_kses_post( $tooltip_html ); ?></label>
                         </th>
                         <td class="forminp">
                         <input
@@ -650,8 +673,7 @@ class TableFields
                                 step="1"
                                 min="1"
                                 <?php
-                                 // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                                echo implode( ' ', $custom_attributes ); // WPCS: XSS ok. ?>
+                                echo wp_kses( implode( ' ', $custom_attributes ), array() ); ?>
                             />&nbsp;
                             <select name="<?php echo esc_attr( $value['field_name'] ); ?>[unit]" style="width: auto;">
                                 <?php
@@ -660,8 +682,7 @@ class TableFields
                                 }
                                 ?>
                             </select> <?php
-                             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                            echo ( $description ) ? $description : ''; // WPCS: XSS ok. ?>
+                            echo ( $description ) ? wp_kses_post( $description ) : ''; ?>
                         </td>
                     </tr>
                     <?php

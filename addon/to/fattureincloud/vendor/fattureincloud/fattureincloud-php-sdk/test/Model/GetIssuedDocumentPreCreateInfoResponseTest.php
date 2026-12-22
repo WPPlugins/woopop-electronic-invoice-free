@@ -1,8 +1,9 @@
 <?php
+
 /**
  * GetIssuedDocumentPreCreateInfoResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -142,9 +143,7 @@ class GetIssuedDocumentPreCreateInfoResponseTest extends TestCase
      */
     public function testGetIssuedDocumentPreCreateInfoResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\GetIssuedDocumentPreCreateInfoResponse', $this->object);
     }
 
     /**
@@ -152,8 +151,6 @@ class GetIssuedDocumentPreCreateInfoResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\IssuedDocumentPreCreateInfo', $this->object->getData());
     }
 }

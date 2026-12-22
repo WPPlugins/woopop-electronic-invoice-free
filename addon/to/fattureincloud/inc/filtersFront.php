@@ -2,8 +2,6 @@
 /**
  * filtersFront.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -44,15 +42,10 @@ return apply_filters('wfc-filters_front', array(
              * Cron Jobs on order auto completed
              */
             array(
-                'filter'        => array(
-                    'woocommerce_payment_complete',
-                    'woocommerce_payment_complete_order_status_completed',
-                    'woocommerce_payment_complete_order_status_processing',
-                    'woocommerce_order_status_completed',
-                    'woocommerce_order_status_processing',
-                ),
-                'callback'      => 'WooPoPToFattureInCloud\\Jobs::autoCompleted',
+                'filter'        => \WooPoPToFattureInCloud\Functions\autoCompleteHooks(),
+                'callback'      => 'WooPoPToFattureInCloud\\Functions\\onOrderAutoComplete',
                 'priority'      => 10,
+                'accepted_args' => 1,
             ),
         ),
         'filter' => array(),

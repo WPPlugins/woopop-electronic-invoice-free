@@ -69,6 +69,75 @@ final class Resources
     }
 
     /**
+     * Resolve local asset path when available.
+     *
+     * @since 1.0.0
+     *
+     * @param array  $args
+     * @param string $ext
+     *
+     * @return string|null
+     */
+    private function getLocalFilePath($args, $ext)
+    {
+        if (! empty($args['path']) && file_exists($args['path'])) {
+            return $args['path'];
+        }
+
+        $pathInfo  = pathinfo($args['file']);
+        $extension = $pathInfo['extension'] ?? $ext;
+
+        if ('dev' !== WC_EL_INV_ENV) {
+            $dirPath = isset($args['dir']) ? "{$args['dir']}/" : '';
+            $minPath = Plugin::getPluginDirPath("/assets/{$ext}") . "/{$dirPath}" . $pathInfo['filename'] . '.min.' . $extension;
+            if (file_exists($minPath)) {
+                return $minPath;
+            }
+        }
+
+        $fileUrl = $args['file'] ?? '';
+        $pluginUrlPath = wp_parse_url(Plugin::getPluginDirUrl('/'), PHP_URL_PATH);
+        $fileUrlPath = wp_parse_url($fileUrl, PHP_URL_PATH);
+
+        if (! $pluginUrlPath || ! $fileUrlPath || 0 !== strpos($fileUrlPath, $pluginUrlPath)) {
+            return null;
+        }
+
+        $relativePath = ltrim(substr($fileUrlPath, strlen($pluginUrlPath)), '/');
+        if ('' === $relativePath) {
+            return null;
+        }
+
+        $localPath = Plugin::getPluginDirPath('/' . $relativePath);
+
+        return file_exists($localPath) ? $localPath : null;
+    }
+
+    /**
+     * Resolve version for local assets using filemtime.
+     *
+     * @since 1.0.0
+     *
+     * @param array  $args
+     * @param string $ext
+     *
+     * @return int|string
+     */
+    private function getVersion($args, $ext)
+    {
+        if ('dev' === WC_EL_INV_ENV) {
+            return time();
+        }
+
+        $localPath = $this->getLocalFilePath($args, $ext);
+        if ($localPath && file_exists($localPath)) {
+            return filemtime($localPath);
+        }
+
+        return $args['ver'];
+    }
+
+    /**
      * Register
      *
      * @since 1.0.0
@@ -86,7 +155,7 @@ final class Resources
                         $style['handle'],
                         $this->getFile($style, 'css'),
                         $style['deps'],
-                        $style['ver'],
+                        $this->getVersion($style, 'css'),
                         $style['media']
                     );
                 }
@@ -104,7 +173,7 @@ final class Resources
                         $script['handle'],
                         $this->getFile($script, 'js'),
                         $script['deps'],
-                        $script['ver'],
+                        $this->getVersion($script, 'js'),
                         $script['in_footer']
                     );
                 }
@@ -129,7 +198,7 @@ final class Resources
                         $style['handle'],
                         $this->getFile($style, 'css'),
                         $style['deps'],
-                        $style['ver'],
+                        $this->getVersion($style, 'css'),
                         $style['media']
                     );
                 } elseif (! isset($style['enqueue']) && ! isset($style['register'])) {
@@ -137,7 +206,7 @@ final class Resources
                         $style['handle'],
                         $this->getFile($style, 'css'),
                         $style['deps'],
-                        $style['ver'],
+                        $this->getVersion($style, 'css'),
                         $style['media']
                     );
                 }
@@ -154,7 +223,7 @@ final class Resources
                         $script['handle'],
                         $this->getFile($script, 'js'),
                         $script['deps'],
-                        $script['ver'],
+                        $this->getVersion($script, 'js'),
                         $script['in_footer']
                     );
                 } elseif (! isset($script['enqueue']) && ! isset($script['register'])) {
@@ -162,7 +231,7 @@ final class Resources
                         $script['handle'],
                         $this->getFile($script, 'js'),
                         $script['deps'],
-                        $script['ver'],
+                        $this->getVersion($script, 'js'),
                         $script['in_footer']
                     );
                 }

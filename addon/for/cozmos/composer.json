@@ -1,0 +1,14 @@
+{
+  "config": {
+    "platform": {
+      "php": "7.4"
+    },
+    "autoloader-suffix": "WooPoPCozmosLabsPMS"
+  },
+  "require": {},
+  "autoload": {
+    "psr-4": {
+      "WooPoPCozmosLabsPMS\\": "src/"
+    }
+  }
+}

@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ModifyPaymentMethodResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -101,9 +102,7 @@ class ModifyPaymentMethodResponseTest extends TestCase
      */
     public function testModifyPaymentMethodResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ModifyPaymentMethodResponse::class, $this->object);
     }
 
     /**
@@ -111,8 +110,6 @@ class ModifyPaymentMethodResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\PaymentMethod::class, $this->object->getData());
     }
 }

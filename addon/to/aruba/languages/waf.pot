@@ -31,7 +31,7 @@ msgid "Aruba does not manage receipts, unable to send the xml"
 msgstr ""
 
 #: inc/filtersAdmin.php:124 src/Filters.php:369 src/Filters.php:425
-msgid "Fatture Aruba actions"
+msgid "Fatture Aruba"
 msgstr ""
 
 #: inc/localizeScripts.php:40 src/Functions/Api.php:507
@@ -238,7 +238,7 @@ msgstr ""
 
 #: src/Functions/Utils.php:258
 msgid ""
-"WooPOP Addon: You do not have the permissions to manage the add-on"
+"POP Addon: You do not have the permissions to manage the add-on"
 msgstr ""
 
 #: src/Functions/Utils.php:267
@@ -363,4 +363,8 @@ msgstr ""
 
 #: src/Jobs.php:590
 msgid "The PDF invoice has already been sent manually"
+msgstr ""
+
+#: src/Functions/Api.php:577
+msgid "Sandbox mode: Aruba does not provide a test environment separate from your real account. To avoid creating a real invoice while in sandbox, POP validated everything it could (order data, XML) without sending it. Switch to live mode to send the real invoice. Note: this check does not guarantee the real send will succeed, some rules only apply at send time."
 msgstr ""

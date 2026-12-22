@@ -1,8 +1,6 @@
 /**
  * datePicker.js
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @copyright  Copyright (c) 2018, alfiopiccione
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2

@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ListUserCompaniesResponseDataTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -129,9 +130,7 @@ class ListUserCompaniesResponseDataTest extends TestCase
      */
     public function testListUserCompaniesResponseData()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ListUserCompaniesResponseData::class, $this->object);
     }
 
     /**
@@ -139,8 +138,6 @@ class ListUserCompaniesResponseDataTest extends TestCase
      */
     public function testPropertyCompanies()
     {
-        foreach ($this->array['companies'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['companies']);
-        }
+        $this->assertIsArray($this->object->getCompanies());
     }
 }

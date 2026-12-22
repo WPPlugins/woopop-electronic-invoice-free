@@ -1,0 +1,14 @@
+{
+  "config": {
+    "platform": {
+      "php": "7.4"
+    },
+    "autoloader-suffix": "WooPoPToFattureInCloudStock"
+  },
+  "require": {},
+  "autoload": {
+    "psr-4": {
+      "WooPoPToFattureInCloudStock\\": "src/"
+    }
+  }
+}

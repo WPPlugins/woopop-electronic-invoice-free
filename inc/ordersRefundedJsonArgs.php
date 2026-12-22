@@ -3,7 +3,6 @@
  * ordersRefundedJsonArgs.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -28,11 +27,25 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
+/**
+ * @var \WcElectronInvoice\Providers\OrderAbstract $parentOrder
+ */
+
+$wc_el_inv_provider      = null;
+$wc_el_inv_providerLabel = null;
+if (is_subclass_of($parentOrder, '\WcElectronInvoice\Providers\OrderRefund')) {
+    $wc_el_inv_provider      = $parentOrder->get_provider();
+    $wc_el_inv_providerLabel = $parentOrder->get_provider_label();
+} elseif (! empty($orderData)) {
+    $wc_el_inv_provider      = $orderData['provider'];
+    $wc_el_inv_providerLabel = $orderData['provider_label'];
+}
+
 if (! isset($orderType) &&
     ! isset($customerID) &&
     empty($orderData) &&
-    empty($itemsRefundedData) &&
-    empty($itemsData) &&
+    empty($wc_el_inv_itemsRefundedData) &&
+    empty($wc_el_inv_itemsData) &&
     empty($invoiceMeta) &&
     empty($billingParentData)
 ) {
@@ -40,23 +53,23 @@ if (! isset($orderType) &&
 }
 
 // Set meta data
-if (! empty($itemsRefundedData)) {
-    foreach ($itemsRefundedData as $index => $data) {
-        $itemsData[$index]['provider'] = $orderData['provider'];
+if (! empty($wc_el_inv_itemsRefundedData)) {
+    foreach ($wc_el_inv_itemsRefundedData as $wc_el_inv_index => $wc_el_inv_data) {
+        $wc_el_inv_itemsData[$wc_el_inv_index]['provider'] = $orderData['provider'];
         if ('woocommerce' === $orderData['provider']) {
-            $productID                       = isset($data['variation_id']) && 0 !== intval($data['variation_id']) ? intval($data['variation_id']) : intval($data['product_id']);
-            $product                         = wc_get_product($productID);
-            $itemsData[$index]['is_virtual'] = ($product && $product->is_virtual()) ? 'true' : 'false';
+            $wc_el_inv_productID                       = isset($wc_el_inv_data['variation_id']) && 0 !== intval($wc_el_inv_data['variation_id']) ? intval($wc_el_inv_data['variation_id']) : intval($wc_el_inv_data['product_id']);
+            $wc_el_inv_product                         = wc_get_product($wc_el_inv_productID);
+            $wc_el_inv_itemsData[$wc_el_inv_index]['is_virtual'] = ($wc_el_inv_product && $wc_el_inv_product->is_virtual()) ? 'true' : 'false';
         } else {
             // @todo membership virtual default
             // membership
-            $itemsData[$index]['is_virtual'] = 'true';
+            $wc_el_inv_itemsData[$wc_el_inv_index]['is_virtual'] = 'true';
         }
-        if (! empty($data['meta_data'])) {
-            $itemsRefundedData[$index]['meta_data'] = array();
-            foreach ($data['meta_data'] as $meta) {
-                if ($meta instanceof WC_Meta_Data) {
-                    $itemsRefundedData[$index]['meta_data'][] = $meta->get_data();
+        if (! empty($wc_el_inv_data['meta_data'])) {
+            $wc_el_inv_itemsRefundedData[$wc_el_inv_index]['meta_data'] = array();
+            foreach ($wc_el_inv_data['meta_data'] as $wc_el_inv_meta) {
+                if ($wc_el_inv_meta instanceof WC_Meta_Data) {
+                    $wc_el_inv_itemsRefundedData[$wc_el_inv_index]['meta_data'][] = $wc_el_inv_meta->get_data();
                 }
             }
         }
@@ -64,7 +77,7 @@ if (! empty($itemsRefundedData)) {
 }
 
 // Initialized data array
-$data = array(
+$wc_el_inv_data = array(
     'order_type'       => $orderType,
     'id'               => $orderData['id'],
     'parent_id'        => $orderData['parent_id'],
@@ -81,7 +94,7 @@ $data = array(
             return $value;
         }
 
-        return \WcElectronInvoice\Functions\stripTags($value);
+        return \WcElectronInvoice\Functions\plainTextFromHtml($value);
     }, $billingParentData, array_keys($billingParentData))),
     'tax_code'         => $invoiceMeta['tax_code'],
     'vat_number'       => $invoiceMeta['vat_number'],
@@ -97,46 +110,46 @@ $data = array(
     'reason'           => $orderData['reason'],
     'refunded_by'      => $orderData['refunded_by'],
     'refunded_payment' => $orderData['refunded_payment'],
-    'items'            => $itemsRefundedData,
-    'order_provider'   => $orderData['provider'],
-    'provider'         => $orderData['provider'],
-    'provider_label'   => $orderData['provider_label'],
+    'items'            => $wc_el_inv_itemsRefundedData,
+    'order_provider'   => $wc_el_inv_provider,
+    'provider'         => $wc_el_inv_provider,
+    'provider_label'   => $wc_el_inv_providerLabel,
 );
 
 if (! empty($itemsRefundedDataTax)) {
-    $data['items_tax'] = $itemsRefundedDataTax;
+    $wc_el_inv_data['items_tax'] = $itemsRefundedDataTax;
 }
 
 if (! empty($itemsRefundedDataShipping)) {
-    $data['items_shipping'] = $itemsRefundedDataShipping;
+    $wc_el_inv_data['items_shipping'] = $itemsRefundedDataShipping;
 }
 
 if (! empty($itemsRefundedDataFee)) {
-    $data['items_fee'] = $itemsRefundedDataFee;
+    $wc_el_inv_data['items_fee'] = $itemsRefundedDataFee;
 }
 
 if (isset($invoiceNumber) && '' !== $invoiceNumber) {
-    $data['invoice_number'] = $invoiceNumber;
+    $wc_el_inv_data['invoice_number'] = $invoiceNumber;
 }
 
 if (isset($invoiceSent) && '' !== $invoiceSent) {
-    $data['invoice_sent'] = $invoiceSent;
+    $wc_el_inv_data['invoice_sent'] = $invoiceSent;
 }
 
 if (! empty($refundedData)) {
-    $data['refunded'] = $refundedData;
+    $wc_el_inv_data['refunded'] = $refundedData;
 }
 
 if (! empty($refundedItem)) {
-    $data['items_refunded'] = $refundedItem;
+    $wc_el_inv_data['items_refunded'] = $refundedItem;
 }
 
 if (! empty($currentRefund)) {
-    $data['current_refund_items'] = $currentRefund;
+    $wc_el_inv_data['current_refund_items'] = $currentRefund;
 }
 
 // Sanitize
-$args = array(
+$wc_el_inv_args = array(
     'order_type'       => FILTER_UNSAFE_RAW,
     'id'               => FILTER_VALIDATE_INT,
     'parent_id'        => FILTER_VALIDATE_INT,
@@ -184,50 +197,50 @@ $args = array(
 );
 
 if (! empty($itemsRefundedDataTax)) {
-    $args['items_tax'] = array(
+    $wc_el_inv_args['items_tax'] = array(
         'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($itemsRefundedDataShipping)) {
-    $args['items_shipping'] = array(
+    $wc_el_inv_args['items_shipping'] = array(
         'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($itemsRefundedDataFee)) {
-    $args['items_fee'] = array(
+    $wc_el_inv_args['items_fee'] = array(
         'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (isset($invoiceNumber) && '' !== $invoiceNumber) {
-    $args['invoice_number'] = FILTER_VALIDATE_INT;
+    $wc_el_inv_args['invoice_number'] = FILTER_VALIDATE_INT;
 }
 
 if (isset($invoiceSent) && '' !== $invoiceSent) {
-    $args['invoice_sent'] = FILTER_UNSAFE_RAW;
+    $wc_el_inv_args['invoice_sent'] = FILTER_UNSAFE_RAW;
 }
 
 if (! empty($refundedData)) {
-    $args['refunded'] = array(
+    $wc_el_inv_args['refunded'] = array(
         'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($refundedItem)) {
-    $args['items_refunded'] = array(
+    $wc_el_inv_args['items_refunded'] = array(
         'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
 }
 
 if (! empty($currentRefund)) {
-    $args['current_refund_items'] = array(
+    $wc_el_inv_args['current_refund_items'] = array(
         'filter' => array(FILTER_UNSAFE_RAW),
         'flags'  => FILTER_FORCE_ARRAY,
     );
@@ -238,9 +251,9 @@ if (! empty($currentRefund)) {
  *
  * @since 1.0.0
  */
-$data = apply_filters('wc_el_inv-orders_refund_json_data', $data);
-$args = apply_filters('wc_el_inv-orders_refund_json_args_filter_var', $args);
+$wc_el_inv_data = apply_filters('wc_el_inv-orders_refund_json_data', $wc_el_inv_data);
+$wc_el_inv_args = apply_filters('wc_el_inv-orders_refund_json_args_filter_var', $wc_el_inv_args);
 
-$data = filter_var_array($data, $args);
+$wc_el_inv_data = filter_var_array($wc_el_inv_data, $wc_el_inv_args);
 
-return (object)$data;
+return (object)$wc_el_inv_data;

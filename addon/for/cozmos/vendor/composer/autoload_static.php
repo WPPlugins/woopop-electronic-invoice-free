@@ -4,17 +4,17 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitde04bc60512429824b695da9e0b326d6
+class ComposerStaticInitWooPoPCozmosLabsPMS
 {
     public static $prefixLengthsPsr4 = array (
-        'W' => 
+        'W' =>
         array (
             'WooPoPCozmosLabsPMS\\' => 20,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WooPoPCozmosLabsPMS\\' => 
+        'WooPoPCozmosLabsPMS\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
@@ -22,14 +22,28 @@ class ComposerStaticInitde04bc60512429824b695da9e0b326d6
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'WooPoPCozmosLabsPMS\\Functions\\Utils' => __DIR__ . '/../..' . '/src/Functions/Utils.php',
+        'WooPoPCozmosLabsPMS\\Init' => __DIR__ . '/../..' . '/src/Init.php',
+        'WooPoPCozmosLabsPMS\\Loader' => __DIR__ . '/../..' . '/src/Loader.php',
+        'WooPoPCozmosLabsPMS\\LoaderInterface' => __DIR__ . '/../..' . '/src/LoaderInterface.php',
+        'WooPoPCozmosLabsPMS\\Plugin' => __DIR__ . '/../..' . '/src/Plugin.php',
+        'WooPoPCozmosLabsPMS\\Providers\\Order' => __DIR__ . '/../..' . '/src/Providers/Order.php',
+        'WooPoPCozmosLabsPMS\\Providers\\OrderItem' => __DIR__ . '/../..' . '/src/Providers/OrderItem.php',
+        'WooPoPCozmosLabsPMS\\Providers\\OrderRefund' => __DIR__ . '/../..' . '/src/Providers/OrderRefund.php',
+        'WooPoPCozmosLabsPMS\\Providers\\OrdersProvider' => __DIR__ . '/../..' . '/src/Providers/OrdersProvider.php',
+        'WooPoPCozmosLabsPMS\\Providers\\Product' => __DIR__ . '/../..' . '/src/Providers/Product.php',
+        'WooPoPCozmosLabsPMS\\Providers\\ProductsProvider' => __DIR__ . '/../..' . '/src/Providers/ProductsProvider.php',
+        'WooPoPCozmosLabsPMS\\Providers\\SubscriptionPlanDecorator' => __DIR__ . '/../..' . '/src/Providers/SubscriptionPlanDecorator.php',
+        'WooPoPCozmosLabsPMS\\Providers\\TaxOrderItem' => __DIR__ . '/../..' . '/src/Providers/TaxOrderItem.php',
+        'WooPoPCozmosLabsPMS\\Providers\\TaxesProvider' => __DIR__ . '/../..' . '/src/Providers/TaxesProvider.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitde04bc60512429824b695da9e0b326d6::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitde04bc60512429824b695da9e0b326d6::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitde04bc60512429824b695da9e0b326d6::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitWooPoPCozmosLabsPMS::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitWooPoPCozmosLabsPMS::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitWooPoPCozmosLabsPMS::$classMap;
 
         }, null, ClassLoader::class);
     }

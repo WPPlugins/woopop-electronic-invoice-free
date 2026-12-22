@@ -6,7 +6,7 @@ window.WooPoPToSdIPec = window.WooPoPToSdIPec || {};
         "use strict";
 
         /**
-         * WooPoPToSdIPec.api
+         * POPToSdIPec.api
          */
         WooPoPToSdIPec.api = {
 
@@ -102,6 +102,44 @@ window.WooPoPToSdIPec = window.WooPoPToSdIPec || {};
 
                 this.smtpSave();
                 this.uploadInvoice();
+                this.initSecretFields();
+            },
+
+            /**
+             * Secret fields: mask/reveal (native password type toggling) +
+             * copy to clipboard.
+             */
+            initSecretFields: function () {
+                let wraps = document.querySelectorAll('.wsdipec_secret_wrap');
+                wraps.forEach(function (wrap) {
+                    let field = wrap.querySelector('input[type="password"]');
+                    let toggleBtn = wrap.querySelector('.wsdipec_toggle_visibility');
+                    let copyBtn = wrap.querySelector('.wsdipec_copy_field');
+
+                    if (!field) {
+                        return;
+                    }
+
+                    if (toggleBtn) {
+                        toggleBtn.addEventListener('click', function () {
+                            let revealed = 'password' === field.getAttribute('type');
+                            field.setAttribute('type', revealed ? 'text' : 'password');
+                            toggleBtn.classList.toggle('is-revealed', revealed);
+                        });
+                    }
+
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', function () {
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(field.value);
+                            }
+                            copyBtn.classList.add('is-copied');
+                            setTimeout(function () {
+                                copyBtn.classList.remove('is-copied');
+                            }, 1200);
+                        });
+                    }
+                });
             },
 
             /**
@@ -223,6 +261,19 @@ window.WooPoPToSdIPec = window.WooPoPToSdIPec || {};
              */
             responseMessage: function (response, type) {
                 let message = '';
+                let overquotaPayload = typeof window.wcElInvExtractPopApiOverquotaPayload === 'function'
+                                       ? window.wcElInvExtractPopApiOverquotaPayload(response)
+                                       : null;
+
+                if (overquotaPayload && typeof window.wcElInvShowPopApiOverquotaDialog === 'function') {
+                    WooPoPToSdIPec.api.modalContainer.classList.add('close');
+                    WooPoPToSdIPec.api.modalContainer.classList.remove('open');
+                    WooPoPToSdIPec.api.modalContainer.classList.remove('success');
+                    WooPoPToSdIPec.api.modalContent.classList.add('close');
+                    WooPoPToSdIPec.api.modalContent.classList.remove('open');
+                    window.wcElInvShowPopApiOverquotaDialog(overquotaPayload);
+                    return;
+                }
 
                 // Not found
                 if (!response) {
@@ -358,6 +409,7 @@ window.WooPoPToSdIPec = window.WooPoPToSdIPec || {};
                     'responseMessage',
                     'ajaxRequest',
                     'closePoUP',
+                    'initSecretFields',
                 );
 
                 this.init();

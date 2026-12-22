@@ -48,6 +48,9 @@ class Activate
      */
     public static function activate()
     {
-        update_option('pop_plugin_wizard_redirect', true);
+        // Absent from channel-vertical packages (build/targets.json exclude_paths).
+        if (class_exists(InstallPing::class)) {
+            InstallPing::scheduleCron('activation');
+        }
     }
 }

@@ -90,10 +90,15 @@ final class Arrays implements Sanitize
         try {
             if (! empty($input)) {
                 foreach ($input as $key => $item) {
+                    if (is_array($item)) {
+                        $input[$key] = self::sanitize($item);
+                        continue;
+                    }
+
                     if (is_string($key)) {
                         // To be sure that it only works with the plugin data.
-                        if (false !== strpos('wc_el_inv-', $key)) {
-                            $input[$key] = esc_attr(strip_tags($item));
+                        if (false !== strpos($key, 'wc_el_inv-')) {
+                            $input[$key] = esc_attr(wp_strip_all_tags($item));
                         }
                     }
                 }

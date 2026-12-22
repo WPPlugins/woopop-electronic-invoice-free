@@ -3,7 +3,6 @@
  * Autoloader.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *

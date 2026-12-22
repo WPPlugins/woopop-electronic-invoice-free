@@ -2,8 +2,6 @@
 /**
  * scripts.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -39,6 +37,7 @@ if (is_admin()) {
             'deps'      => array(
                 'underscore',
                 'jquery',
+                'wc_el_inv_admin',
             ),
             'ver'       => WP_FATT_SDI_VERSION,
             'in_footer' => true,

@@ -196,13 +196,13 @@ class Text
 
         if (isset($this->args['label'])) {
             $labelBefore = sprintf('<label for="%s"><span class="label-text">%s</span>', esc_attr($this->args['id']),
-                esc_html__($this->args['label'], WC_EL_INV_TEXTDOMAIN));
+                esc_html($this->args['label']));
             $labelAfter  = '</label>';
         }
 
         if (isset($this->args['description'])) {
             $description = sprintf('<small>%s</small>',
-                esc_html__($this->args['description'], WC_EL_INV_TEXTDOMAIN));
+                esc_html($this->args['description']));
         }
 
         // Default

@@ -4,17 +4,17 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInitae024eed86e212863c7be1df6e9f74a0
+class ComposerStaticInitWooPoPToFattureAruba
 {
     public static $prefixLengthsPsr4 = array (
-        'W' => 
+        'W' =>
         array (
             'WooPoPToFattureAruba\\' => 21,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WooPoPToFattureAruba\\' => 
+        'WooPoPToFattureAruba\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
@@ -22,14 +22,25 @@ class ComposerStaticInitae024eed86e212863c7be1df6e9f74a0
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'WooPoPToFattureAruba\\Activate' => __DIR__ . '/../..' . '/src/Activate.php',
+        'WooPoPToFattureAruba\\Api' => __DIR__ . '/../..' . '/src/Api.php',
+        'WooPoPToFattureAruba\\Deactivate' => __DIR__ . '/../..' . '/src/Deactivate.php',
+        'WooPoPToFattureAruba\\Filters' => __DIR__ . '/../..' . '/src/Filters.php',
+        'WooPoPToFattureAruba\\Init' => __DIR__ . '/../..' . '/src/Init.php',
+        'WooPoPToFattureAruba\\Jobs' => __DIR__ . '/../..' . '/src/Jobs.php',
+        'WooPoPToFattureAruba\\Loader' => __DIR__ . '/../..' . '/src/Loader.php',
+        'WooPoPToFattureAruba\\LoaderInterface' => __DIR__ . '/../..' . '/src/LoaderInterface.php',
+        'WooPoPToFattureAruba\\Plugin' => __DIR__ . '/../..' . '/src/Plugin.php',
+        'WooPoPToFattureAruba\\Resources' => __DIR__ . '/../..' . '/src/Resources.php',
+        'WooPoPToFattureAruba\\TimeZone' => __DIR__ . '/../..' . '/src/TimeZone.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInitae024eed86e212863c7be1df6e9f74a0::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInitae024eed86e212863c7be1df6e9f74a0::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInitae024eed86e212863c7be1df6e9f74a0::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitWooPoPToFattureAruba::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitWooPoPToFattureAruba::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitWooPoPToFattureAruba::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -1,8 +1,6 @@
 /**
  * invoiceFields.js
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @copyright  Copyright (c) 2018, alfiopiccione
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -45,6 +43,189 @@
          */
         const vatRegex = /^(ATU[0-9]{8}|BE0[0-9]{9}|BG[0-9]{9,10}|CY[0-9]{8}L|CZ[0-9]{8,10}|DE[0-9]{9}|DK[0-9]{8}|EE[0-9]{9}|(EL|GR)[0-9]{9}|ES[0-9A-Z][0-9]{7}[0-9A-Z]|FI[0-9]{8}|FR[0-9A-Z]{2}[0-9]{9}|GB([0-9]{9}([0-9]{3})?|[A-Z]{2}[0-9]{13})|HU[0-9]{8}|IE[0-9][A-Z0-9][0-9]{5}[A-Z]{1,2}|IT[0-9]{11}|LT([0-9]{9}|[0-9]{12})|LU[0-9]{8}|LV[0-9]{11}|MT[0-9]{8}|NL[0-9]{9}B[0-9]{2}|PL[0-9]{10}|PT[0-9]{9}|RO[0-9]{2,10}|SE[0-9]{12}|SI[0-9]{8}|SK[0-9]{10})$/i;
 
+        function clearTaxCodeValidationState(taxCode)
+        {
+            if (!taxCode) {
+                return;
+            }
+
+            taxCode.setCustomValidity("");
+
+            var cfMessage = taxCode.nextElementSibling;
+            if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
+                cfMessage.remove();
+            }
+        }
+
+        /**
+         * Whether this page follows the tax code state of the server: the server localized a map (Peppol and
+         * KSeF shops). Everywhere else the rules of this script stay as they were.
+         *
+         * @returns {boolean}
+         */
+        function managedTaxCodeEnabled()
+        {
+            var taxCodeState = window.wc_el_inv_tax_code_state;
+
+            return !!taxCodeState && taxCodeState.isManaged(wc_el_inv_invoice);
+        }
+
+        /**
+         * Apply a tax code state to the field with the markup of Paid Member Subscriptions: the required asterisk
+         * (`span.pms-field-required-asterix` in the label) and the `pms-field-required` class of the wrapper, as PMS
+         * prints them for a required field (it prints nothing for an optional one), the `required` attribute, and the
+         * field itself when hidden (`hide-field`, which the other checks of this script read).
+         *
+         * @param {string}  state     "hidden", "optional" or "required".
+         * @param {boolean} keepValue Keep the value of a hidden field (a receipt and the other customer types handle
+         *                            it in their own code).
+         */
+        function applyManagedTaxCodeState(state, keepValue)
+        {
+            var taxCode = document.getElementById('pms_tax_code');
+            var taxCodeField = document.querySelector('.pms-pms-tax-code');
+            if (!taxCode || !taxCodeField) {
+                return;
+            }
+
+            var required = 'required' === state;
+
+            taxCodeField.classList.toggle('pms-field-required', required);
+            if (required) {
+                taxCode.setAttribute('required', 'required');
+            } else {
+                taxCode.removeAttribute('required');
+                // An error shown for a required field does not outlive the requirement.
+                clearTaxCodeValidationState(taxCode);
+            }
+
+            var label = taxCodeField.querySelector('label[for="pms_tax_code"]');
+            if (label) {
+                Array.prototype.slice.call(label.children).forEach(function (child) {
+                    if (child.classList.contains('pms-field-required-asterix')) {
+                        child.remove();
+                    }
+                });
+            }
+
+            if ('hidden' === state) {
+                taxCodeField.style.display = 'none';
+                taxCode.classList.add('hide-field');
+                if (!keepValue) {
+                    taxCode.value = '';
+                }
+
+                return;
+            }
+
+            taxCodeField.style.display = 'block';
+            taxCode.classList.remove('hide-field');
+
+            if (label && required) {
+                var marker = document.createElement('span');
+                marker.className = 'pms-field-required-asterix';
+                marker.setAttribute('title', wc_el_inv_invoice.required_text);
+                marker.textContent = '*';
+                label.appendChild(marker);
+            }
+        }
+
+        /**
+         * Bring the tax code field in line with the state the server enforces for the billing country, the customer
+         * type and the document type now on the form (Peppol and KSeF shops only). Runs after the switch functions
+         * and the document choice, which keep their rules for every other field and for the other shops.
+         */
+        function syncManagedTaxCode()
+        {
+            if (!managedTaxCodeEnabled()) {
+                return;
+            }
+
+            var taxCodeState = window.wc_el_inv_tax_code_state;
+            var country = document.getElementById('pms_billing_country');
+            var invoiceType = document.getElementById('pms_invoice_type');
+            var choiceType = document.getElementById('pms_choice_type');
+            var type = invoiceType ? invoiceType.value : '';
+            var choice = choiceType ? choiceType.value : '';
+
+            applyManagedTaxCodeState(
+                taxCodeState.forCustomer(type, choice, country ? country.value : '', wc_el_inv_invoice),
+                taxCodeState.notForCustomer(type, choice)
+            );
+            checkManagedTaxCodeLength();
+        }
+
+        /**
+         * The label of the tax code field without the required marker.
+         *
+         * @param {Element} taxCode Input (#pms_tax_code).
+         *
+         * @returns {string}
+         */
+        function taxCodeLabelText(taxCode)
+        {
+            var label = document.querySelector('label[for="' + taxCode.id + '"]');
+            if (!label) {
+                return taxCode.getAttribute('placeholder') || '';
+            }
+
+            var text = '';
+            Array.prototype.slice.call(label.childNodes).forEach(function (node) {
+                if (3 === node.nodeType) {
+                    text += node.textContent;
+                }
+            });
+
+            return text.trim() || taxCode.getAttribute('placeholder') || '';
+        }
+
+        /**
+         * A tax code filled in outside Italy must have the minimum length the server asks for (Peppol and KSeF shops;
+         * required or optional), as in the classic and the block checkout: the rule is the shared helper's isTooShort()
+         * and the length is the one the server localizes with the map, this script has none of its own. It runs when the
+         * field changes and at the end of syncManagedTaxCode(), so a new country, customer type or document choice
+         * recomputes it. It only ever removes the message it printed itself (class `pop-tax-length`): the one of the
+         * codice fiscale check (Italy) is not touched.
+         */
+        function checkManagedTaxCodeLength()
+        {
+            var taxCode = document.getElementById('pms_tax_code');
+            if (!taxCode || !managedTaxCodeEnabled()) {
+                return;
+            }
+
+            var taxCodeState = window.wc_el_inv_tax_code_state;
+            var country = document.getElementById('pms_billing_country');
+            var countryValue = country ? String(country.value || '').trim().toUpperCase() : '';
+
+            var previous = taxCode.nextElementSibling;
+            if (previous && previous.classList.contains('pop-tax-length')) {
+                clearTaxCodeValidationState(taxCode);
+            }
+
+            var invoiceType = document.getElementById('pms_invoice_type');
+            var choiceType = document.getElementById('pms_choice_type');
+            var type = invoiceType ? invoiceType.value : '';
+            var choice = choiceType ? choiceType.value : '';
+            if ('hidden' === taxCodeState.forCustomer(type, choice, countryValue, wc_el_inv_invoice)) {
+                return;
+            }
+
+            if (!taxCodeState.isTooShort(taxCode.value, countryValue, wc_el_inv_invoice)) {
+                return;
+            }
+
+            var messages = wc_el_inv_invoice.pop_block_message;
+            if (!messages || !messages.vat_tax__length) {
+                return;
+            }
+
+            var message = String(messages.vat_tax__length).replace('%s', taxCodeLabelText(taxCode));
+            taxCode.insertAdjacentHTML('afterend', "<p class='no-valid-cf pop-tax-length'><small>(*) </small></p>");
+            taxCode.nextElementSibling.firstChild.appendChild(document.createTextNode(message));
+            taxCode.setCustomValidity(message);
+        }
+
         /**
          * Init Select2
          *
@@ -81,7 +262,6 @@
         function cloneValueVat()
         {
             var invoiceType = document.getElementById('pms_invoice_type');
-            var country = document.getElementById('pms_billing_country');
             var invoiceVat = document.getElementById('pms_vat_number');
             var invoiceTax = document.getElementById('pms_tax_code');
 
@@ -227,14 +407,11 @@
             var cfMessage = null;
 
             if (taxCode) {
+                clearTaxCodeValidationState(taxCode);
                 cfMessage = taxCode.nextElementSibling;
-                if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
-                    cfMessage.remove();
-                }
             }
 
             var choiceType = document.getElementById('pms_choice_type');
-            var currentChoiceTypeValue = null;
 
             // Sdi not required for no IT country
             if (sdiField) {
@@ -297,6 +474,7 @@
                     vat.classList.add('hide-field')
                     vat.removeAttribute('required');
                 }
+                syncManagedTaxCode();
                 return;
             } else {
                 if (choiceTypeField) {
@@ -360,16 +538,11 @@
                 invoiceTypeField.style.display = 'block';
             }
 
-            if (currentChoiceTypeValue && 'receipt' === currentChoiceTypeValue) {
-                invoiceTypeField.style.display = 'none';
-            }
-
             if (choiceType && 'receipt' === choiceType.value) {
                 invoiceTypeField.style.display = 'none';
             }
 
-            if (currentChoiceTypeValue && 'receipt' === currentChoiceTypeValue ||
-                choiceType && 'receipt' === choiceType.value) {
+            if (choiceType && 'receipt' === choiceType.value) {
                 type = '';
             }
 
@@ -401,6 +574,7 @@
                         if (taxCode) {
                             taxCode.classList.add('hide-field')
                             taxCode.removeAttribute('required');
+                            clearTaxCodeValidationState(taxCode);
                         }
                     }
                     break;
@@ -421,13 +595,12 @@
             }
 
             if (taxCode && type !== 'private' && type !== 'company' && type !== 'freelance') {
-                if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
-                    cfMessage.remove();
-                }
+                clearTaxCodeValidationState(taxCode);
             }
 
             // Toggle billing company by custom type
             toggleBillingCompany(type);
+            syncManagedTaxCode();
         }
 
         /**
@@ -440,7 +613,6 @@
         {
             var companyFiled = document.getElementById('pms_billing_company');
             if (companyFiled) {
-                console.log('toggleBillingCompany');
                 if ('company' === type) {
                     companyFiled.setAttribute('required', 'required');
                 } else {
@@ -460,6 +632,9 @@
         function switchType(type, ev)
         {
             var country = document.getElementById('pms_billing_country');
+            if (!country) {
+                return;
+            }
             var choiceTypeField = document.querySelector('.pms-pms-choice-type');
             var invoiceTypeField = document.querySelector('.pms-pms-invoice-type');
             var choiceType = document.getElementById('pms_choice_type');
@@ -469,7 +644,9 @@
             var vatField = document.querySelector('.pms-pms-vat-number');
             var taxCode = document.getElementById('pms_tax_code');
             var taxCodeField = document.querySelector('.pms-pms-tax-code');
-            var cfMessage = taxCode.nextElementSibling;
+            if (taxCode) {
+                clearTaxCodeValidationState(taxCode);
+            }
 
             // No UE check
             if (-1 === wc_el_inv_invoice.eu_vat_country.indexOf(country.value)) {
@@ -506,11 +683,15 @@
 
             if (taxCodeField) {
                 taxCodeField.style.display = 'block';
-                taxCode.classList.remove('hide-field')
+                if (taxCode) {
+                    taxCode.classList.remove('hide-field');
+                }
             }
             if (vatField) {
                 vatField.style.display = 'block';
-                vat.classList.remove('hide-field')
+                if (vat) {
+                    vat.classList.remove('hide-field');
+                }
             }
 
             switch (type) {
@@ -527,9 +708,17 @@
                             taxCode.dispatchEvent(new Event('change'));
                         }
 
-                        taxCodeField.style.display = 'block';
+                        if (taxCodeField) {
+                            taxCodeField.style.display = 'block';
+                        }
                         taxCode.classList.remove('hide-field')
-                        taxCode.setAttribute('required', 'required');
+                        if ('optional' === wc_el_inv_invoice.tax_code_mode) {
+                            // Peppol/KSeF shop: a private customer can leave the tax code. The server
+                            // makes it required only when the shop asks for it (tax_code_mode "required").
+                            taxCode.removeAttribute('required');
+                        } else {
+                            taxCode.setAttribute('required', 'required');
+                        }
                     }
                     // SDI check
                     if (sdiField) {
@@ -592,34 +781,38 @@
                             taxCode.classList.add('hide-field')
                             taxCode.removeAttribute('required');
                         }
+                        clearTaxCodeValidationState(taxCode);
                     }
 
                     if (taxCode) {
-                        if (cfMessage) {
-                            cfMessage.remove();
-                        }
+                        clearTaxCodeValidationState(taxCode);
                     }
                     break;
                 case '':
                     if (taxCodeField) {
                         taxCodeField.style.display = 'none';
-                        taxCode.classList.add('hide-field')
+                        if (taxCode) {
+                            taxCode.classList.add('hide-field');
+                            clearTaxCodeValidationState(taxCode);
+                        }
                     }
                     if (sdiField) {
                         sdiField.style.display = 'none';
-                        sdi.classList.add('hide-field')
+                        if (sdi) {
+                            sdi.classList.add('hide-field');
+                        }
                     }
                     if (vatField) {
                         vatField.style.display = 'none';
-                        vat.classList.add('hide-field')
+                        if (vat) {
+                            vat.classList.add('hide-field');
+                        }
                     }
                     break;
             }
 
             if (taxCode && type !== 'private' && type !== 'company' && type !== 'freelance') {
-                if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
-                    cfMessage.remove();
-                }
+                clearTaxCodeValidationState(taxCode);
             }
 
             // Logic for displaying the fields if set to "receipt" at the change of state.
@@ -632,6 +825,7 @@
 
             // Toggle billing company by custom type
             toggleBillingCompany(type);
+            syncManagedTaxCode();
         }
 
         /**
@@ -640,12 +834,11 @@
          */
         function choiceType(ev)
         {
-            var editAddress = document.querySelector('body.woocommerce-edit-address');
             var choiceType = document.getElementById('pms_choice_type');
 
             initSelect2();
 
-            if (choiceType && 'load' === ev.type && !editAddress) {
+            if (choiceType && 'load' === ev.type) {
                 toggleFieldsDisplay(choiceType.options[choiceType.selectedIndex].value, ev);
             }
 
@@ -653,10 +846,6 @@
                 $(choiceType).on('change', function (evt) {
                     toggleFieldsDisplay(this.value, evt);
                 });
-            }
-
-            if (editAddress) {
-                toggleFieldsDisplay('edit-address', ev);
             }
         }
 
@@ -677,7 +866,10 @@
             var vat = document.getElementById('pms_vat_number');
             var taxCode = document.getElementById('pms_tax_code');
 
-            console.log('toggle:', type, 'event:', ev.type);
+            if (!invoiceType) {
+                return;
+            }
+
 
             switch (type) {
                 case'invoice':
@@ -692,7 +884,7 @@
                             if (taxCodeField) {
                                 taxCodeField.style.display = 'block';
                             }
-                            if (type === 'load' || taxCode.value === 'XXXXXX00L00L000X') {
+                            if (taxCode && (type === 'load' || taxCode.value === 'XXXXXX00L00L000X')) {
                                 taxCode.value = '';
                             }
 
@@ -749,6 +941,7 @@
                         taxCode.value = 'XXXXXX00L00L000X';
                         taxCodeField.style.display = 'none';
                         taxCode.classList.add('hide-field')
+                        clearTaxCodeValidationState(taxCode);
                     }
                     invoiceTypeField.style.display = 'none';
                     break;
@@ -765,26 +958,14 @@
                     }
                     if (taxCode) {
                         taxCode.value = '';
+                        clearTaxCodeValidationState(taxCode);
                     }
                     break;
-                case 'edit-address':
-                    // Support other plugin save fields
-                    if (taxCode.value !== '') {
-                        taxCodeField.style.display = 'block';
-                        taxCode.classList.remove('hide-field')
-                    }
-                    if (vat.value !== '') {
-                        vatField.style.display = 'block';
-                        vat.classList.remove('hide-field')
-                    }
-                    if (sdi.value !== '') {
-                        sdiField.style.display = 'block';
-                        sdi.classList.remove('hide-field')
-                    }
-                    break
                 default:
                     break;
             }
+
+            syncManagedTaxCode();
         }
 
         // Set required fields
@@ -814,6 +995,10 @@
             var checkCodeFinal = false;
             var computeInverse = {};
 
+            if (!taxCode || !name || !lastName || !invoiceType) {
+                return;
+            }
+
             if (taxCode.classList.contains('hide-field')) {
                 return;
             }
@@ -829,11 +1014,12 @@
             // Tax code change
             $(taxCode).on('change', function () {
                 taxCode.setCustomValidity("");
-                var checkCode = CodiceFiscale.check(this.value.toUpperCase());
+                var CF = this.value.toUpperCase();
+                var checkCode = CodiceFiscale.check(CF);
                 if ('private' === invoiceType.options[invoiceType.selectedIndex].value) {
                     // Final check
                     if (this.value.length <= 16 && true === checkCode) {
-                        computeInverse = CodiceFiscale.computeInverse(this.value.toUpperCase());
+                        computeInverse = CodiceFiscale.computeInverse(CF);
                         var args = {
                             name: document.getElementById('pms_billing_first_name').value,
                             surname: document.getElementById('pms_billing_last_name').value,
@@ -842,12 +1028,10 @@
                             birthplace: computeInverse.birthplace
                         };
                         var cfDataFinal = new CodiceFiscale(args);
-                        console.log('CodiceFiscale di ' + args.name + ' ' + args.surname, cfDataFinal);
                         checkCodeFinal = (0 === cfDataFinal.code.indexOf(computeInverse.surname + computeInverse.name));
                     } else {
                         checkCodeFinal = false;
                     }
-                    console.log('Check CF:', checkCodeFinal);
                     if (!checkCodeFinal) {
                         setTimeout(function () {
                             var cfMessage = taxCode.nextElementSibling;
@@ -855,24 +1039,19 @@
                                 cfMessage.remove();
                             }
 
-                            taxCode.value = '';
-                            console.log(wc_el_inv_invoice.pop_invalid_tax_code)
-                            taxCode.setCustomValidity(wc_el_inv_invoice.pop_invalid_tax_code);
+                            //taxCode.value = '';
                             taxCode.insertAdjacentHTML('afterend',
-                                "<p style='margin:0' class='no-valid-cf'><small>(*) " + wc_el_inv_invoice.invalid_tax_code + "</small></p>"
+                                "<p class='no-valid-cf'><small>(*) <b>" + CF + "</b> " + wc_el_inv_invoice.invalid_tax_code + "</small></p>"
                             );
+                            taxCode.setCustomValidity(wc_el_inv_invoice.pop_invalid_tax_code);
                         }, 200);
                         return false;
                     } else {
-                        var cfMessage = taxCode.nextElementSibling;
-                        if (cfMessage && cfMessage.classList.contains('no-valid-cf')) {
-                            cfMessage.remove();
-                        }
-                        taxCode.setCustomValidity("");
+                        clearTaxCodeValidationState(taxCode);
                         return true;
                     }
                 } else {
-                    taxCode.setCustomValidity("");
+                    clearTaxCodeValidationState(taxCode);
                 }
             })
         }
@@ -944,6 +1123,9 @@
         function sdiCheck()
         {
             var sdi = document.getElementById('pms_sdi_type');
+            if (!sdi) {
+                return;
+            }
             if (sdi.classList.contains('hide-field')) {
                 return;
             }
@@ -952,7 +1134,6 @@
                 if (sdiRegex.test(sdi.value) || pecRegex.test(sdi.value)) {
                     sdi.setCustomValidity("");
                 } else {
-                    console.log(wc_el_inv_invoice.pop_invalid_sdi_pec)
                     sdi.setCustomValidity(wc_el_inv_invoice.pop_invalid_sdi_pec);
                 }
                 sdi.reportValidity();
@@ -1014,14 +1195,22 @@
             }
 
             choiceType(ev);
+            syncManagedTaxCode();
             initSelect2();
             cloneValueVat();
+            if (taxCode && managedTaxCodeEnabled()) {
+                // Namespaced and re-bound with .off() first, as in the classic checkout.
+                $(taxCode).off('change.pop_tax_len blur.pop_tax_len').on('change.pop_tax_len blur.pop_tax_len', function () {
+                    checkManagedTaxCodeLength();
+                });
+            }
 
             // By activating the control of the Fiscal Code only for the "Private" customer type, the value
             // of the fiscal code will be validated through a correspondence
             // between the Fiscal Code and the Name and Surname fields
             if (country &&
                 'IT' === country.value &&
+                taxCode &&
                 !taxCode.classList.contains('hide-field') &&
                 'on' === wc_el_inv_invoice.active_js_cf_check
             ) {
@@ -1041,6 +1230,7 @@
             // Validation of the unique SDI code
             if (country &&
                 'IT' === country.value &&
+                sdi &&
                 !sdi.classList.contains('hide-field')
             ) {
                 sdiCheck();
@@ -1056,14 +1246,13 @@
                 submits.forEach(function (submit) {
                     if (submit) {
                         submit.addEventListener('submit', function (event) {
-                            console.log(event.type)
-                            if (!taxCode.classList.contains('hide-field') && 'IT' === country.value) {
+                            if (taxCode && !taxCode.classList.contains('hide-field') && 'IT' === country.value) {
                                 cfCheck();
                             }
                             if (!vat.classList.contains('hide-field')) {
                                 vatCheck();
                             }
-                            if (!sdi.classList.contains('hide-field') && 'IT' === country.value) {
+                            if (sdi && !sdi.classList.contains('hide-field') && 'IT' === country.value) {
                                 sdiCheck();
                             }
 

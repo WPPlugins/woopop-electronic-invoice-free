@@ -35,6 +35,23 @@ abstract class TaxProviderAbstract {
 	abstract function get_shipping_tax_rates();
 
 	/**
+	 * Get tax rate for a shipping item.
+	 * Uses tax_rate_id from item taxes data when tax_class is empty.
+	 *
+	 * @param $item
+	 * @return object|null
+	 */
+	abstract function get_shipping_item_tax_rate($item);
+
+	/**
+	 * Get tax rate id for a shipping item.
+	 *
+	 * @param $item
+	 * @return int|null
+	 */
+	abstract function get_shipping_item_tax_rate_id($item);
+
+	/**
 	 * Check if taxes are enabled.
 	 * @return mixed
 	 */

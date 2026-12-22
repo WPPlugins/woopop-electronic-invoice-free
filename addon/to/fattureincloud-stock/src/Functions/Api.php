@@ -2,8 +2,6 @@
 /**
  * Api.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -26,10 +24,15 @@
 
 namespace WooPoPToFattureInCloudStock\Functions;
 
+if (! defined('ABSPATH')) {
+    exit; // Exit if accessed directly.
+}
+
 use FattureInCloud\ApiException;
 use FattureInCloud\Model\ModifyProductRequest;
 use WooPoPToFattureInCloudStock\TimeZone;
 use function WooPoPToFattureInCloud\Functions\getActiveApi;
+use function WooPoPToFattureInCloud\Functions\getMaskedApi;
 use function WooPoPToFattureInCloud\Functions\refreshOAuthToken;
 
 /**
@@ -72,7 +75,7 @@ function fattureInCloudGetListProducts($page = 1, $action = '')
             refreshOAuthToken();
 
             // Log
-            \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+            \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
         }
     }
 
@@ -169,7 +172,7 @@ function fattureInCloudGetProduct($productID, $action = '')
             refreshOAuthToken();
 
             // Log
-            \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+            \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
         }
     }
 
@@ -265,7 +268,7 @@ function fattureInCloudModifyProduct($productID, $args, $action = '')
             refreshOAuthToken();
 
             // Log
-            \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getActiveApi(), true));
+            \WooPoPToFattureInCloud\Functions\log('refreshOAuthToken: ' . print_r(getMaskedApi(getActiveApi()), true));
         }
     }
 

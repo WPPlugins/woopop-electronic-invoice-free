@@ -3,7 +3,6 @@
  * Utils.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -27,6 +26,7 @@
 namespace WooPoPToFattureAruba\Functions;
 
 use WooPoPToFattureAruba\Plugin;
+use function WcElectronInvoice\Functions\popActionIcon;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -244,6 +244,24 @@ function wcOrderClassName($obj, $classname)
 }
 
 /**
+ * getLogConfig
+ *
+ * @return array
+ */
+function getLogConfig()
+{
+    $capability = property_exists(Plugin::class, 'capability') ? Plugin::$capability : 'manage_options';
+
+    return array(
+        'key'          => 'waf',
+        'enabled'      => defined('WP_FATT_ARUBA_LOG') && WP_FATT_ARUBA_LOG,
+        'plugin_name'  => WP_FATT_ARUBA_NAME,
+        'capability'   => $capability,
+        'log_dir_slug' => 'pop-to-aruba-log',
+    );
+}
+
+/**
  * Check
  */
 function addonOptions()
@@ -255,7 +273,7 @@ function addonOptions()
         add_action('wc_el_inv-before_closing_settings_form', function () {
             if (! current_user_can(Plugin::$capability)) {
                 echo sprintf('<p style="color:red">%s</p>',
-                    esc_html__('WooPOP Addon: You do not have the permissions to manage the add-on', WP_FATT_ARUBA_TEXTDOMAIN)
+                    esc_html__('POP Addon: You do not have the permissions to manage the add-on', WP_FATT_ARUBA_TEXTDOMAIN)
                 );
 
                 return;
@@ -348,21 +366,30 @@ function addonOptions()
             $out .= '<!-- info --><div class="info">';
 
             if (WP_FATT_ARUBA_LOG) {
+                $logConfig = getLogConfig();
+                $logStatus = \WcElectronInvoice\Functions\prepareDiagnosticLog($logConfig, true);
                 $out     .= sprintf('<h4>%s: <span style="color:#46b450">%s</span></h4>',
                     __('Event log ', WP_FATT_ARUBA_TEXTDOMAIN),
                     __('Activated', WP_FATT_ARUBA_TEXTDOMAIN)
                 );
-                $logFile = site_url() . '/wp-content/pop-to-aruba-log/debug.log';
-                if(file_exists(ABSPATH . '/wp-content/pop-to-aruba-log/debug.log')) {
-                    $out     .= sprintf('<p><a target="_blank" class="log-link" href="%s"><span class="dashicons dashicons-text-page"></span> %s</a><hr></p>',
-                        esc_url($logFile),
+
+                if (! empty($logStatus['error'])) {
+                    $out .= sprintf('<p><small style="color:#b32d2e">%s</small></p>',
+                        esc_html($logStatus['error'])
+                    );
+                }
+
+                if ($logStatus['ready']) {
+                    $out     .= sprintf('<p><a target="_blank" class="log-link" href="%s">%s %s</a><hr></p>',
+                        esc_url(\WcElectronInvoice\Functions\getDiagnosticLogViewerUrl($logConfig['key'])),
+                        popActionIcon('document'),
                         __('View the event log ', WP_FATT_ARUBA_TEXTDOMAIN)
                     );
                 }
             } else {
                 $out .= sprintf('<h4>%s:</h4>',
                     __('Event log ', WP_FATT_ARUBA_TEXTDOMAIN));
-                $out .= sprintf('<p><code> define("WP_FATT_ARUBA_LOG", true) </code></p>');
+                $out .= sprintf('<p><code style="word-break: break-all;">define("WP_FATT_ARUBA_LOG", true);</code></p>');
                 $out .= sprintf('<p><small>%s</small></p>',
                     __('Enter this code in wp-config.php to activate the event log.', WP_FATT_ARUBA_TEXTDOMAIN)
                 );
@@ -386,8 +413,14 @@ function addonOptions()
                 __('Enable slack integration notify', WP_FATT_ARUBA_TEXTDOMAIN));
 
             $out .= sprintf('<p><label for="wc_el_inv-settings-waf_slack_integration_token">%s<br>' .
-                            '<input id="wc_el_inv-settings-waf_slack_integration_token" type="text" name="wc_el_inv_options[wc_el_inv-settings-waf_slack_integration_token]" value="%s">' .
-                            '</label></p>', __('Slack API Token', WP_FATT_ARUBA_TEXTDOMAIN), $valueToken);
+                            '<span class="waf_secret_wrap">' .
+                            '<input id="wc_el_inv-settings-waf_slack_integration_token" type="password" autocomplete="off" name="wc_el_inv_options[wc_el_inv-settings-waf_slack_integration_token]" value="%s">' .
+                            '<button type="button" class="waf_toggle_visibility" title="%s">%s</button>' .
+                            '<button type="button" class="waf_copy_field" title="%s">%s</button>' .
+                            '</span>' .
+                            '</label></p>', __('Slack API Token', WP_FATT_ARUBA_TEXTDOMAIN), $valueToken,
+                __('Show/Hide', WP_FATT_ARUBA_TEXTDOMAIN), popActionIcon('eye') . popActionIcon('eye-off'),
+                __('Copy', WP_FATT_ARUBA_TEXTDOMAIN), popActionIcon('copy') . popActionIcon('check'));
 
             $out .= sprintf('<p><label for="wc_el_inv-settings-waf_slack_integration_channel">%s<br>' .
                             '<input id="wc_el_inv-settings-waf_slack_integration_channel" type="text" name="wc_el_inv_options[wc_el_inv-settings-waf_slack_integration_channel]" value="%s">' .
@@ -409,24 +442,9 @@ function addonOptions()
  */
 function log($message)
 {
-    if (defined('WP_FATT_ARUBA_LOG') && WP_FATT_ARUBA_LOG) {
-        $logDir = trailingslashit(WP_CONTENT_DIR) . 'pop-to-aruba-log/';
-        if (!is_dir($logDir)) {
-            $created = wp_mkdir_p($logDir);
-            if (!$created) {
-                error_log("Impossibile creare la cartella log: $logDir");
-                return;
-            }
-        }
-
-        $logFile = $logDir . 'debug.log';
-
-        $fullMessage = WP_FATT_ARUBA_NAME . "\n" . trim($message) . "\n# ------------------------------------------- #\n";
-        $logEntry = '[' . date_i18n('d/m/Y H:i') . '] - ' . $fullMessage . PHP_EOL;
-
-        error_log($logEntry, 3, $logFile);
-
-        \WooPoPToFattureAruba\Functions\slack("DEBUG: " . trim($message));
+    if (\WcElectronInvoice\Functions\writeDiagnosticLog($message, getLogConfig())) {
+        $text = is_array($message) ? wp_json_encode($message) : (string) $message;
+        \WooPoPToFattureAruba\Functions\slack("DEBUG: " . trim($text));
     }
 }
 
@@ -443,7 +461,7 @@ function log($message)
  * 2. chat:write.customize
  * 3. incoming-webhook
  *
- * Use: \WooPoPToFattureAruba\Functions\slack('message ....', 'channel_name');
+ * Use: \POPToFattureAruba\Functions\slack('message ....', 'channel_name');
  *
  * @param string $message      The message
  * @param string $slackChannel The Slack channel (debug is a developer channel)
@@ -468,25 +486,27 @@ function slack($message, $slackChannel = 'debug', $emoji = ':robot_face:', $debu
     $siteUrl = site_url('/');
 
     if ('on' === $active && '' !== $token) {
-        $ch   = curl_init("https://slack.com/api/chat.postMessage");
-        $data = http_build_query([
-            "username"   => WP_FATT_ARUBA_NAME . " Bot",
-            "token"      => $token,
-            // "#mychannel" channel ID,
-            "channel"    => $channel,
-            "text"       => $emoji . " WebSite: {$siteUrl} - " . date_i18n('d/m/Y H:i') . "\n" . $message,
-            // :robot_face: - :warning: - :no_entry_sign: - :dart: - :boom: - :white_check_mark:
-            "icon_emoji" => ":robot_face:",
-        ]);
+        $response = wp_remote_post(
+            'https://slack.com/api/chat.postMessage',
+            [
+                'timeout' => 5,
+                'headers' => ['Authorization' => 'Bearer ' . $token],
+                'body'    => [
+                    "username"   => WP_FATT_ARUBA_NAME . " Bot",
+                    // "#mychannel" channel ID,
+                    "channel"    => $channel,
+                    "text"       => $emoji . " WebSite: {$siteUrl} - " . date_i18n('d/m/Y H:i') . "\n" . $message,
+                    // :robot_face: - :warning: - :no_entry_sign: - :dart: - :boom: - :white_check_mark:
+                    "icon_emoji" => ":robot_face:",
+                ],
+            ]
+        );
 
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        $result = curl_exec($ch);
-        curl_close($ch);
+        if (is_wp_error($response)) {
+            return false;
+        }
 
-        return $result;
+        return wp_remote_retrieve_body($response);
     }
 
     return false;
@@ -601,6 +621,7 @@ function sendEmailToAdminForInvoiceCreateError($emailBody, $orderID)
     $adminEmail      = get_bloginfo('admin_email');
     if ('on' === $sendErrorsEmail && function_exists('wp_mail')) {
         wp_mail($adminEmail,
+            // translators: %s: the order ID.
             sprintf(__('Error creating invoice for order: #%s', WP_FATT_ARUBA_TEXTDOMAIN), $orderID),
             $emailBody
         );

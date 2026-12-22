@@ -3,7 +3,6 @@
  * filtersFront.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -33,7 +32,7 @@ if (! defined('ABSPATH')) {
 include_once \WcElectronInvoice\Plugin::getPluginDirPath('/inc/wc/filtersFront.php');
 
 //$endPointApi   = new \WcElectronInvoice\EndPoint\Endpoints();
-$resources     = new \WcElectronInvoice\Resources();
+$wc_el_inv_resources     = new \WcElectronInvoice\Resources();
 
 //
 //  array(
@@ -43,7 +42,7 @@ $resources     = new \WcElectronInvoice\Resources();
 //      'accepted_args' => ''
 //  )
 //
-$filtersFront = array(
+$wc_el_inv_filtersFront = array(
     'front' => array(
         'action' => array(
             /**
@@ -51,12 +50,12 @@ $filtersFront = array(
              */
             array(
                 'filter'   => 'wp_enqueue_scripts',
-                'callback' => array($resources, 'enqueue'),
+                'callback' => array($wc_el_inv_resources, 'enqueue'),
                 'priority' => 20,
             ),
             array(
                 'filter'   => 'wp_enqueue_scripts',
-                'callback' => array($resources, 'localizeScript'),
+                'callback' => array($wc_el_inv_resources, 'localizeScript'),
                 'priority' => 30,
             ),
         ),
@@ -64,4 +63,4 @@ $filtersFront = array(
     ),
 );
 
-return apply_filters('wc_el_inv-filters_front', $filtersFront);
+return apply_filters('wc_el_inv-filters_front', $wc_el_inv_filtersFront);

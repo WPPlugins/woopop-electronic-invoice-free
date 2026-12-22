@@ -4,17 +4,17 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit5f3fb0fab283fb33f774d46404314bf7
+class ComposerStaticInitWooPoPToSdIPec
 {
     public static $prefixLengthsPsr4 = array (
-        'W' => 
+        'W' =>
         array (
             'WooPoPToSdIPec\\' => 15,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WooPoPToSdIPec\\' => 
+        'WooPoPToSdIPec\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
@@ -22,14 +22,25 @@ class ComposerStaticInit5f3fb0fab283fb33f774d46404314bf7
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'WooPoPToSdIPec\\Activate' => __DIR__ . '/../..' . '/src/Activate.php',
+        'WooPoPToSdIPec\\Api' => __DIR__ . '/../..' . '/src/Api.php',
+        'WooPoPToSdIPec\\Deactivate' => __DIR__ . '/../..' . '/src/Deactivate.php',
+        'WooPoPToSdIPec\\Filters' => __DIR__ . '/../..' . '/src/Filters.php',
+        'WooPoPToSdIPec\\Init' => __DIR__ . '/../..' . '/src/Init.php',
+        'WooPoPToSdIPec\\Jobs' => __DIR__ . '/../..' . '/src/Jobs.php',
+        'WooPoPToSdIPec\\Loader' => __DIR__ . '/../..' . '/src/Loader.php',
+        'WooPoPToSdIPec\\LoaderInterface' => __DIR__ . '/../..' . '/src/LoaderInterface.php',
+        'WooPoPToSdIPec\\Plugin' => __DIR__ . '/../..' . '/src/Plugin.php',
+        'WooPoPToSdIPec\\Resources' => __DIR__ . '/../..' . '/src/Resources.php',
+        'WooPoPToSdIPec\\TimeZone' => __DIR__ . '/../..' . '/src/TimeZone.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit5f3fb0fab283fb33f774d46404314bf7::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit5f3fb0fab283fb33f774d46404314bf7::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit5f3fb0fab283fb33f774d46404314bf7::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitWooPoPToSdIPec::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitWooPoPToSdIPec::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitWooPoPToSdIPec::$classMap;
 
         }, null, ClassLoader::class);
     }

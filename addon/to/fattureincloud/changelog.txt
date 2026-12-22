@@ -1,3 +1,12 @@
+== 2.6.10 - 18/03/2026 ==
+Added: Shared diagnostic log bootstrap and protected admin viewer via core helpers.
+Fixed: Event log directory/file is now prepared in advance and reports path or permission problems directly in addon settings.
+Changed: Removed direct public log-file links under `/wp-content`, reducing false 404s caused by cache, rewrite rules or WAF policies.
+
+== 2.6.9 - 11/02/2026 ==
+Change: document date now always uses emission time (now); od_date uses operation date for invoices or linked document date for credit notes; invoice_date for credit notes uses the linked invoice date.
+Removed: hook 'wfc-create-invoice_datetime-invoice' to prevent external overrides on od_date.
+
 == 2.6.8 - 28/10/2024 ==
 Fixed: sendInvoice order check
 Update: change domain woopop.it to wp-pop.com

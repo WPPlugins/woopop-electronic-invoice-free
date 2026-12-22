@@ -82,13 +82,36 @@
   color:           #007cba;
   margin:          10px 0 0 0;
   width:           calc(100% - 10px);
+  box-sizing:      border-box;
 }
 
+.wfc_order_actions_wrapper .actions .invoices-view .pop-action-icon,
+#order_data .order_data_column .actions .invoices-view .pop-action-icon,
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions .invoices-view .pop-action-icon {
+  width:       16px;
+  height:      16px;
+  flex-shrink: 0;
+  margin-top:  1px;
+}
+
+.wfc_order_actions_wrapper .actions .invoices-view a,
 #order_data .order_data_column .actions .invoices-view a,
 .toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions .invoices-view a {
   margin:          0 0 0 5px;
   padding:         0;
   text-decoration: none;
+}
+
+/* The invoice list table's generic .column-actions a rule forces every link
+   there to a 32px icon square, which also caught this text link since it's
+   just an <a> in that column; restore normal inline sizing for it here. */
+.toplevel_page_wc_el_inv-options-page .wp-list-table .column-actions .invoices-view a {
+  display:    inline !important;
+  width:      auto !important;
+  height:     auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  text-align: left;
 }
 
 /* modal */
@@ -114,7 +137,7 @@
 .wfc_ajax_modal::after {
   content:          "";
   position:         fixed;
-  background-color: rgba(0, 124, 186, 0.5);
+  background-color: rgba(0, 0, 0, 0.5);
   top:              0;
   bottom:           0;
   left:             0;
@@ -165,10 +188,11 @@
   display:          flex;
   align-items:      flex-start;
   flex-direction:   column;
-  overflow:         scroll;
+  overflow-y:       auto;
+  overflow-x:       hidden;
   word-break:       break-word;
-  border:           5px solid #007cba;
-  border-radius:    20px;
+  border:           1px solid #c3c4c7;
+  border-radius:    4px;
 }
 
 .wfc_ajax_modal .modal_content .modal_card .user_code_wrapper {
@@ -181,8 +205,8 @@
 .wfc_ajax_modal .modal_content .modal_card #user_code {
   text-align:    center;
   max-width:     130px;
-  color:         #007cba;
-  background:    rgba(0, 124, 186, 0.1);
+  color:         #1d2327;
+  background:    #f6f7f7;
   border-radius: 0;
 }
 
@@ -199,10 +223,10 @@
   margin-top:      15px;
   text-align:      center;
   width:           95%;
-  color:           #007cba;
+  color:           #1d2327;
   background:      #f2f2f2;
   padding:         2.5%;
-  border:          1px dashed #007cba;
+  border:          1px dashed #c3c4c7;
 }
 
 .wfc_ajax_modal .modal_content .modal_card .wait img {
@@ -231,19 +255,31 @@
   color:            #000;
 }
 
+.wfc_ajax_modal.success .modal_content .close {
+  position: absolute;
+  top:      8px;
+  right:    8px;
+  z-index:  1;
+}
+
 .wfc_ajax_modal.success .modal_content .close::before {
-  content:          "x";
-  position:         absolute;
-  right:            0;
-  top:              0;
-  background-color: #007cba;
-  padding:          5px 10px;
-  color:            #fff;
-  font-size:        1rem;
-  line-height:      1rem;
-  height:           18px;
-  width:            8px;
+  content:          "×";
+  display:          flex;
+  align-items:      center;
+  justify-content:  center;
+  width:            26px;
+  height:           26px;
+  background-color: #f6f7f7;
+  border:           1px solid #c3c4c7;
+  border-radius:    3px;
+  color:            #1d2327;
+  font-size:        1.1rem;
+  line-height:      1;
   cursor:           pointer;
+}
+
+.wfc_ajax_modal.success .modal_content .close:hover::before {
+  background-color: #e5e5e5;
 }
 
 .wfc_ajax_modal .modal_content .modal_card.open {
@@ -279,16 +315,16 @@
 /* login */
 .wfc_login {
   background-color: #fff;
-  border:           2px solid #007cba;
+  border:           1px solid #c3c4c7;
   padding:          1rem;
   position:         relative;
   max-width:        400px;
 }
 
 .wfc_login .connected {
-  background-color: #46b450;
-  color:            #fff;
-  border:           1px solid #007cba;
+  background-color: #f0f6e9;
+  color:            #1e4620;
+  border:           1px solid #c3c4c7;
   padding:          6px;
   text-align:       center;
   font-size:        1rem;
@@ -298,7 +334,7 @@
 
 .wfc_login .valid_access {
   background-color: #fff;
-  color:            #007cba;
+  color:            #1d2327;
   padding:          4px;
   text-align:       center;
   margin:           10px 0;
@@ -308,15 +344,71 @@
   margin: 0;
 }
 
-.wfc_login .valid_access textarea.token {
+.wfc_login .valid_access input.token {
   background-color: #fff;
-  border:           1px solid #007cba;
-  color:            #007cba;
+  border:           1px solid #c3c4c7;
+  color:            #1d2327;
   margin:           2px 0 10px;
   font-size:        12px;
-  max-height:       82px;
+  height:           28px;
   width:            100%;
   border-radius:    0;
+}
+
+.wfc_secret_wrap {
+  display:     flex;
+  align-items: center;
+  gap:         4px;
+  width:       100%;
+}
+
+.wfc_login .valid_access .wfc_secret_wrap input.token {
+  width: auto;
+  flex:  1 1 auto;
+}
+
+.wfc_toggle_visibility,
+.wfc_copy_field {
+  display:          inline-flex;
+  align-items:      center;
+  justify-content:  center;
+  flex:             0 0 auto;
+  cursor:           pointer;
+  background:       none;
+  border:           none;
+  padding:          3px;
+  line-height:      1;
+  color:            #50575e;
+}
+
+.wfc_toggle_visibility:hover,
+.wfc_copy_field:hover {
+  color: #1d2327;
+}
+
+.wfc_toggle_visibility .pop-action-icon,
+.wfc_copy_field .pop-action-icon {
+  width:  16px;
+  height: 16px;
+}
+
+.wfc_toggle_visibility .pop-action-icon:nth-child(2),
+.wfc_copy_field .pop-action-icon:nth-child(2) {
+  display: none;
+}
+
+.wfc_toggle_visibility.is-revealed .pop-action-icon:nth-child(1),
+.wfc_copy_field.is-copied .pop-action-icon:nth-child(1) {
+  display: none;
+}
+
+.wfc_toggle_visibility.is-revealed .pop-action-icon:nth-child(2),
+.wfc_copy_field.is-copied .pop-action-icon:nth-child(2) {
+  display: inline;
+}
+
+.wfc_copy_field.is-copied {
+  color: #1e4620;
 }
 
 .wfc_login .wfc_login_icon {
@@ -329,7 +421,7 @@
 }
 
 .wfc_login .wfc_login_icon::after {
-  background-image:        url("../images/fit-logo.png");
+  background-image:        url("../images/fic-logo.svg");
   content:                 '';
   /*content:                 "\f310";*/
   /*font-family:             "dashicons";*/
@@ -340,10 +432,9 @@
   text-rendering:          auto;
   -moz-osx-font-smoothing: grayscale;
   text-align:              center;
-  color:                   #007cba;
   margin:                  0 auto;
-  width:                   45px;
-  height:                  45px;
+  width:                   50px;
+  height:                  50px;
   background-size:         contain;
   background-position:     center;
   background-repeat:       no-repeat;
@@ -365,7 +456,6 @@
 }
 
 .wfc_login .wfc_login_wrap .login_title {
-  color:          #007cba !important;
   font-size:      1.1rem;
   font-weight:    700;
   text-transform: capitalize;
@@ -377,17 +467,13 @@
 .wfc_login .wfc_login_wrap input[type="pass"],
 .wfc_login .wfc_login_wrap select {
   background:    #fff;
-  border:        1px solid #007cba;
+  border:        1px solid #8c8f94;
   border-radius: 0;
   height:        25px;
   font-size:     12px;
   width:         100%;
   max-width:     350px;
   appearance:    auto;
-}
-
-.wfc_login .wfc_login_wrap select option[selected="selected"] {
-  background-color: #87ca5f !important;
 }
 
 .wfc_login .wfc_login_wrap .login_title,
@@ -400,6 +486,14 @@
   width:         100%;
 }
 
+.wfc_login .wfc_login_wrap label[for="wfc_api_uid"],
+.wfc_login .wfc_login_wrap label[for="wfc_api_key"] {
+  display:       block;
+  font-weight:   600;
+  font-size:     12px;
+  margin-bottom: 2px;
+}
+
 .wfc_login .wfc_login_wrap .expired {
   display:    block;
   font-size:  11px;
@@ -409,37 +503,11 @@
 .wfc_login .wfc_login_wrap #api_oauth_token,
 .wfc_login .wfc_login_wrap #api_oauth,
 .wfc_login .wfc_login_wrap #api_login {
-  width:            100%;
-  text-align:       center;
-  margin-top:       1em;
-  background-color: #007cba;
-  border-color:     #007cba;
-  box-shadow:       0 2px 1px #034262 !important;
-  font-size:        1rem !important;
-  text-transform:   uppercase;
-}
-
-.wfc_login .wfc_login_wrap #api_oauth_token:hover,
-.wfc_login .wfc_login_wrap #api_oauth:hover,
-.wfc_login .wfc_login_wrap #api_login:hover {
-  color: #fff;
-}
-
-.wfc_login .wfc_login_wrap #api_oauth_token {
-  margin-top: 0;
-}
-
-.wfc_login .wfc_login_wrap #api_oauth_token:hover,
-.wfc_login .wfc_login_wrap #api_oauth:hover,
-.wfc_login .wfc_login_wrap #api_login:hover {
-  background-color: #0095ff;
-  border-color:     #0095ff;
-}
-
-.wfc_login .wfc_login_wrap #api_oauth_token:focus,
-.wfc_login .wfc_login_wrap #api_oauth:focus,
-.wfc_login .wfc_login_wrap #api_login:focus {
-  box-shadow: none;
+  margin-top:  1em;
+  font-size:   13px !important;
+  line-height: 2.92308 !important;
+  min-height:  40px !important;
+  padding:     0 16px !important;
 }
 
 .wfc_login .wfc_login_wrap #api_oauth_token[disabled="disabled"],
@@ -448,27 +516,18 @@
   pointer-events: none;
 }
 
-.wfc_login .wfc_login_wrap #api_refresh_oauth_token {
-  background-color: #0095ff;
-  border-color:     #0095ff;
-  box-shadow:       0 2px 1px #005d88 !important;
-  font-size:        15px !important;
-  line-height:      20px;
-  padding:          6px;
-  font-weight:      700;
-}
-
-.wfc_login .wfc_login_wrap #api_refresh_oauth_token:hover {
-  background-color: #005d88;
-  border-color:     #005d88;
-  color:            #fff;
+.wfc_login .wfc_login_wrap .wfc_token_actions {
+  display:     flex;
+  flex-wrap:   wrap;
+  gap:         8px;
+  margin-top:  4px;
 }
 
 /* user info */
 .wfc_user_info {
   background:  #fff;
   padding:     10px;
-  border:      2px solid #007cba;
+  border:      1px solid #c3c4c7;
   max-height:  100%;
   margin-left: 10px;
 }
@@ -481,10 +540,6 @@
   text-transform: uppercase;
 }
 
-.wfc_user_info * {
-  color: #007cba;
-}
-
 .wfc_user_info .permissions p {
   margin:      4px 0;
   line-height: 1;
@@ -495,21 +550,17 @@
   display:       block;
 }
 
-.wfc_user_info .permissions .dashicons {
-  line-height:    1;
+.wfc_user_info .permissions .pop-action-icon {
   vertical-align: middle;
-  font-size:      15px;
-  height:         15px;
-  border-radius:  100%;
   width:          16px;
+  height:         16px;
 }
 
-.wfc_user_info .permissions .dashicons-sos,
-.wfc_user_info .permissions .dashicons-dismiss {
+.wfc_user_info .permissions .permission-denied {
   color: #c00c1c;
 }
 
-.wfc_user_info .permissions .dashicons-yes-alt {
+.wfc_user_info .permissions .permission-granted {
   color: #87ca5f;
 }
 
@@ -525,48 +576,32 @@
 }
 
 .wfc_user_info ul.payment_accounts,
-.wfc_user_info ul.payment_accounts li,
-.wfc_user_info ul.payment_methods,
-.wfc_user_info ul.payment_methods li {
+.wfc_user_info ul.payment_accounts li {
   margin:     0;
   list-style: decimal inside;
 }
 
-.wfc_user_info ul.payment_methods li {
-  display:        flex;
-  align-items:    flex-start;
-  margin-bottom:  15px;
-  border-bottom:  1px solid #ddd;
-  padding-bottom: 15px;
-  flex-direction: column;
+.wfc_user_info table.payment_methods {
+  width:           100%;
+  border-collapse: collapse;
+  margin-top:      10px;
 }
 
-.wfc_user_info ul.payment_methods li .desc {
-  flex:      1 0 100%;
+.wfc_user_info table.payment_methods th,
+.wfc_user_info table.payment_methods td {
+  padding:        8px;
+  text-align:     left;
+  vertical-align: middle;
+}
+
+.wfc_user_info table.payment_methods select {
   width:     100%;
   max-width: 100%;
-  display:   inline-block;
+  height:    28px;
 }
 
-.wfc_user_info ul.payment_methods li:last-of-type {
-  border-bottom: 0 !important;
-}
-
-.wfc_user_info ul.payment_methods li strong {
-  flex:           1 0 100%;
-  width:          100%;
-  max-width:      100%;
-  line-height:    1.2;
-  margin-bottom:  10px;
-  text-transform: uppercase;
-}
-
-.wfc_user_info ul.payment_methods li select[name="mapping_payment_gateways"],
-.wfc_user_info ul.payment_methods li select[name="mapping_payment_methods"] {
-  flex:      1 0 80%;
-  width:     80%;
-  max-width: 35em;
-  height:    25px;
+.wfc_user_info table.payment_methods .payment_account_missing {
+  color: #c00c1c;
 }
 
 .wfc_user_info label input,
@@ -585,7 +620,6 @@
 
 .wfc_user_info .selected_company {
   font-weight: 600;
-  color:       #007cba;
 }
 
 .wfc_user_info .no_selected_company {
@@ -603,26 +637,6 @@
   line-height: 2.15 !important;
   font-size:   11px !important;
   min-height:  20px !important;
-}
-
-.wfc_login .wfc_login_wrap .logout.button {
-  width:      100%;
-  text-align: center;
-}
-
-.wfc_login .wfc_login_wrap .logout.button {
-  font-size:   15px !important;
-  line-height: 20px;
-  padding:     6px;
-  font-weight: 700;
-  max-width:   200px;
-  margin:      1em auto;
-  text-align:  center;
-  display:     block;
-}
-
-.wfc_login .wfc_login_wrap .permissions_check * {
-  color: #007cba;
 }
 
 .wfc_login .wfc_login_wrap .permissions_check label {
@@ -652,73 +666,71 @@
   margin-bottom:    2em;
 }
 
-.wfc_login .wfc_login_wrap .logout.button,
 .api-action.delete {
   background-color: #c00c1c !important;
   border-color:     #c00c1c !important;
-  box-shadow:       0 2px 1px #59040d !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  font-size:        11px !important;
-  text-transform:   uppercase;
 }
 
 .button-primary.sended.api-action,
 .api-action.send {
   background-color: #007cba !important;
   border-color:     #007cba !important;
-  box-shadow:       0 2px 1px #034262 !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  font-size:        11px !important;
-  text-transform:   uppercase;
 }
 
 .api-action.verify {
   background-color: #ff653a !important;
   border-color:     #ff653a !important;
-  box-shadow:       0 2px 1px #c7431e !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  font-size:        11px !important;
-  text-transform:   uppercase;
 }
 
 .button-primary.upload.api-action {
   background-color: #87ca5f !important;
   border-color:     #87ca5f !important;
-  box-shadow:       0 2px 1px #428f19 !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  font-size:        11px !important;
-  text-transform:   uppercase;
 }
 
 .pdf-action.button-primary {
   padding:          0 10px !important;
-  line-height:      2.15 !important;
-  font-size:        11px !important;
   min-height:       20px !important;
   background-color: #e34a56 !important;
   border-color:     #e34a56 !important;
-  box-shadow:       0 2px 1px #bb1c2d !important;
+  box-shadow:       none !important;
   color:            #fff !important;
-  text-transform:   uppercase;
   vertical-align:   text-top;
   max-height:       32px;
 }
 
 /* sync */
-.sync_number.dashicons-hidden {
-  color: #007cba !important;
+.sync_number--pending {
+  color:           #007cba;
+  display:         inline-flex;
+  align-items:     center;
+  vertical-align:  middle;
 }
 
-.sync_number.dashicons-update {
-  color: #428f19 !important;
+.sync_number--pending .pop-action-icon {
+  width:  16px;
+  height: 16px;
 }
 
 .api-action.sync_number {
   color: #e1a40a !important;
 }
 
+.api-action.sync_number .pop-action-icon {
+  width:  16px;
+  height: 16px;
+}
+
 /* rotate icon */
-.dashicons.spin {
+.dashicons.spin,
+.pop-action-icon.spin {
   animation:                 dashicons-spin 1s infinite;
   animation-timing-function: linear;
 }
@@ -730,10 +742,6 @@
   100% {
     transform: rotate(360deg);
   }
-}
-
-.api-action.sync_number .dashicons::before {
-  font-size: 22px !important;
 }
 
 .button-primary.imported.api-action,
@@ -783,18 +791,21 @@
 .wfc_order_actions_wrapper .actions .pdf-action.button-primary,
 .wfc_order_actions_wrapper .actions .api-action {
   margin:          0 5px 5px 0;
-  display:         flex;
-  height:          100%;
+  display:         inline-flex;
+  width:           32px !important;
+  height:          32px !important;
+  min-height:      32px !important;
   max-height:      32px;
+  padding:         0 !important;
   align-items:     center;
   align-content:   center;
   justify-content: center;
 }
 
-.wfc_order_actions_wrapper .actions .api-action .dashicons::before {
-  line-height:    1.4;
-  font-size:      15px;
-  vertical-align: top;
+.wfc_order_actions_wrapper .actions .api-action .pop-action-icon,
+.wfc_order_actions_wrapper .actions .pdf-action.button-primary .pop-action-icon {
+  width:  16px;
+  height: 16px;
 }
 
 /* Addon info section */
@@ -815,8 +826,9 @@
 }
 
 .addon-header h2 {
-  background-color: #007cba;
-  color:            #fff;
+  background-color: #f6f7f7;
+  color:            #1d2327;
+  border-bottom:    1px solid #c3c4c7;
   margin:           0;
   padding:          1rem;
   width:            100%;
@@ -824,7 +836,7 @@
 }
 
 .addon .info {
-  padding:   0 2% 1rem;
+  padding:   0 10px 1rem;
   margin:    0;
   flex:      1 0 29.3333%;
   width:     29.3333%;
@@ -841,8 +853,12 @@
   font-size: 15px !important;
 }
 
+.addon .info h5 {
+  font-size: 13px !important;
+}
+
 .addon .info.config h3 {
-  color: #007cba;
+  color: #1d2327;
 }
 
 .addon * hr {
@@ -854,10 +870,17 @@
   text-decoration: none;
 }
 
+.notification_error .pop-action-icon,
+.log-link .pop-action-icon {
+  width:          16px;
+  height:         16px;
+  vertical-align: middle;
+}
+
 @media screen and (max-width: 991px) {
 }
 
-@media screen and (max-width: 1140px) {
+@media screen and (max-width: 1525px) {
   #wfc_wrapper {
     flex-direction: column;
     align-items:    unset;
@@ -875,15 +898,15 @@
     flex:      1 0 96%;
     width:     96%;
     max-width: 96%;
-    padding:   0;
+    padding:   0 10px;
   }
 
   .addon .info.config {
     flex:        1 0 96%;
     width:       96%;
     max-width:   96%;
-    border-top:  1px solid #007cba;
+    border-top:  1px solid #c3c4c7;
     border-left: none;
-    padding:     0;
+    padding:     0 10px;
   }
 }

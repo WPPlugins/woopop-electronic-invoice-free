@@ -3,7 +3,6 @@
  * filtersAdmin.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -121,7 +120,7 @@ return apply_filters('waf-filters_admin', array(
                         return $output . sprintf('<p class="waf_error">%s</p>', __('Aruba does not manage receipts, unable to send the xml', WP_FATT_ARUBA_TEXTDOMAIN));
                     }
 
-                    $text = __('Fatture Aruba actions', WP_FATT_ARUBA_TEXTDOMAIN);
+                    $text = __('Fatture Aruba', WP_FATT_ARUBA_TEXTDOMAIN);
                     return $output . "<h4>{$text}:</h4>";
                 },
                 'priority'      => 5,

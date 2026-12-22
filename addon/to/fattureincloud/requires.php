@@ -3,7 +3,6 @@
  * requires.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -31,6 +30,10 @@ if (! defined('ABSPATH')) {
 
 require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/vendor/autoload.php');
 require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/src/Functions/Utils.php');
+require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/src/Functions/Language.php');
+require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/src/Functions/SandboxDryRun.php');
+require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/src/Functions/StampDuty.php');
+require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/src/Functions/JobFlow.php');
 require_once \WooPoPToFattureInCloud\Plugin::getPluginDirPath('/src/Functions/Api.php');
 
 // plugin options

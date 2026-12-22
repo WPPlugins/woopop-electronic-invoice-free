@@ -2,10 +2,7 @@
 /**
  * filters.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -58,8 +55,11 @@ return apply_filters('waf-filters', array(
                 'filter'   => array(
                     'WooPoPToFattureArubaJobsScheduledUpload',
                 ),
-                'callback' => 'WooPoPToFattureAruba\\Jobs::uploadInvoice',
+                'callback' => function ($id, $provider) {
+                    \WooPoPToFattureAruba\Jobs::uploadInvoice($id, $provider);
+                },
                 'priority' => 10,
+                'accepted_args' => 2,
             ),
 
             /**
@@ -69,9 +69,11 @@ return apply_filters('waf-filters', array(
                 'filter'        => array(
                     'WooPoPToFattureArubaJobsScheduledNotify',
                 ),
-                'callback'      => 'WooPoPToFattureAruba\\Jobs::getDocumentNotify',
+                'callback' => function ($id, $fileName, $provider) {
+                    \WooPoPToFattureAruba\Jobs::getDocumentNotify($id, $fileName, $provider);
+                },
                 'priority'      => 10,
-                'accepted_args' => 2,
+                'accepted_args' => 3,
             ),
 
             /**
@@ -81,12 +83,25 @@ return apply_filters('waf-filters', array(
                 'filter'        => array(
                     'WooPoPToFattureArubaJobsScheduledSendProformaInvoicePdf',
                 ),
-                'callback'      => 'WooPoPToFattureAruba\\Jobs::sendProformaInvoicePdf',
+                'callback' => function ($id, $fileName, $provider) {
+                    \WooPoPToFattureAruba\Jobs::sendProformaInvoicePdf($id, $fileName, $provider);
+                },
                 'priority'      => 10,
                 'accepted_args' => 3,
             ),
         ),
         'filter' => array(
+            array(
+                'filter'   => 'wc_el_inv-diagnostic_logs',
+                'callback' => function ($logs) {
+                    $config                 = \WooPoPToFattureAruba\Functions\getLogConfig();
+                    $logs[$config['key']] = $config;
+
+                    return $logs;
+                },
+                'priority' => 10,
+            ),
+
             /**
              * WFC Options
              */

@@ -3,7 +3,7 @@
  * Api.php
  *
  * @since      1.0.0
- * @package    WooPoPToSdIPec
+ * @package    POPToSdIPec
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -34,7 +34,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Api
  *
- * @since  ${SINCE}
  * @author POP <info@popapi.io>
  */
 final class Api

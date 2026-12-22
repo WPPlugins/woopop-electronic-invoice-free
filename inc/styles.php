@@ -3,7 +3,6 @@
  * style.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -29,38 +28,71 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$styles = array();
+$wc_el_inv_styles = array();
 
 // Get the Environment.
-$dev = ! ! ('dev' === WC_EL_INV_ENV);
+$wc_el_inv_dev = ! ! ('dev' === WC_EL_INV_ENV);
 
 if (! is_admin()) {
-    $styles = array_merge($styles, array(
+    $wc_el_inv_styles = array_merge($wc_el_inv_styles, array(
         array(
             'handle' => 'wc_el_inv-front_style',
             'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/wc-inv-front.css'),
             'deps'   => array(),
-            'ver'    => $dev ? time() : WC_EL_INV_VERSION,
+            'ver'    => $wc_el_inv_dev ? time() : WC_EL_INV_VERSION,
             'media'  => 'all',
         ),
     ));
 } else {
-    $styles = array_merge($styles, array(
-        array(
-            'handle' => 'jquery-ui',
-            'file'   => '//code.jquery.com/ui/1.12.1/themes/smoothness/jquery-ui.css',
-            'deps'   => array(),
-            'ver'    => $dev ? time() : WC_EL_INV_VERSION,
-            'media'  => 'all',
-        ),
-        array(
-            'handle' => 'wc_el_inv-admin_style',
-            'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/wc-inv-admin.css'),
-            'deps'   => array(),
-            'ver'    => $dev ? time() : WC_EL_INV_VERSION,
-            'media'  => 'all',
-        ),
-    ));
+    $wc_el_inv_isPopPluginPage = \WcElectronInvoice\Admin\AdminRoute::isOptionsPage();
+
+    // Admin bar item and menu entry: on every admin screen, they touch only POP's own nodes.
+    $wc_el_inv_styles[] = array(
+        'handle' => 'wc_el_inv-admin_menu_style',
+        'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/wc-inv-admin-menu.css'),
+        'deps'   => array(),
+        'ver'    => $wc_el_inv_dev ? time() : WC_EL_INV_VERSION,
+        'media'  => 'all',
+    );
+
+    // The rest only where POP's screens are (see isPopAdminScreen()).
+    if (\WcElectronInvoice\Functions\isPopAdminScreen()) {
+        $wc_el_inv_styles = array_merge($wc_el_inv_styles, array(
+            array(
+                'handle' => 'wc_el_inv-swal2',
+                'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/vendor/sweetalert2/sweetalert2.min.css'),
+                'deps'   => array(),
+                'ver'    => WC_EL_INV_VERSION,
+                'media'  => 'all',
+                'enqueue' => $wc_el_inv_isPopPluginPage,
+            ),
+            array(
+                'handle' => 'wc_el_inv-jquery-ui',
+                'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/vendor/jquery-ui/jquery-ui.min.css'),
+                'deps'   => array(),
+                'ver'    => $wc_el_inv_dev ? time() : WC_EL_INV_VERSION,
+                'media'  => 'all',
+            ),
+            array(
+                'handle' => 'wc_el_inv-admin_style',
+                'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/wc-inv-admin.css'),
+                'deps'   => array(),
+                'ver'    => $wc_el_inv_dev ? time() : WC_EL_INV_VERSION,
+                'media'  => 'all',
+            ),
+        ));
+
+        // Styles of the invoice channels a channel-vertical package does not target: left out of such a package.
+        if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+            $wc_el_inv_styles[] = array(
+                'handle' => 'wc_el_inv-other_channels_admin_style',
+                'file'   => \WcElectronInvoice\Plugin::getPluginDirUrl('assets/css/other-channels-admin.css'),
+                'deps'   => array('wc_el_inv-admin_style'),
+                'ver'    => $wc_el_inv_dev ? time() : WC_EL_INV_VERSION,
+                'media'  => 'all',
+            );
+        }
+    }
 }
 
-return apply_filters('wc_el_inv-styles_list', $styles);
+return apply_filters('wc_el_inv-styles_list', $wc_el_inv_styles);

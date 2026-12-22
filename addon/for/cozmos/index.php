@@ -10,7 +10,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 require_once plugin_dir_path( __FILE__ ) . 'vendor/autoload.php';
 
-add_action( 'init', function () {
+$wc_el_inv_bootstrap = function () {
 	// Prevent init plugin in other ajax action
 	if ( ! is_admin() && defined( 'DOING_AJAX' ) && DOING_AJAX ) {
 		return;
@@ -20,7 +20,16 @@ add_action( 'init', function () {
 		return;
 	}
 
+	// Settle now whether this request is a submission of a PMS form that carries this plugin's nonce: PMS logs a
+	// new customer in while it processes the form, and a guest's nonce no longer matches after that (see
+	// MembershipCheckout).
+	\WcElectronInvoice\MembershipCheckout::posted( \WcElectronInvoice\MembershipCheckout::PMS );
+
 	$filters = array();
+
+	// What must hold on every checkout, normal POST or AJAX (PMS processes the form through AJAX only with some
+	// gateways), so it cannot depend on the context files below.
+	include_once \WooPoPCozmosLabsPMS\Plugin::getPluginDirPath( '/inc/filtersAlways.php' );
 
 	if ( ! is_admin() ) {
 		include_once \WooPoPCozmosLabsPMS\Plugin::getPluginDirPath( '/inc/filtersFront.php' );
@@ -34,5 +43,10 @@ add_action( 'init', function () {
 
 	$init = new WooPoPCozmosLabsPMS\Init( new WooPoPCozmosLabsPMS\Loader(), $filters );
 	$init->init();
-}, 9 );
+};
 
+if (did_action('init')) {
+	$wc_el_inv_bootstrap();
+} else {
+	add_action('init', $wc_el_inv_bootstrap, 9);
+}

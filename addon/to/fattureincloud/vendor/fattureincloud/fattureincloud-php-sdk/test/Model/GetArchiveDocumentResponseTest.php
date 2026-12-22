@@ -1,8 +1,9 @@
 <?php
+
 /**
  * GetArchiveDocumentResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -92,9 +93,7 @@ class GetArchiveDocumentResponseTest extends TestCase
      */
     public function testGetArchiveDocumentResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\GetArchiveDocumentResponse', $this->object);
     }
 
     /**
@@ -102,8 +101,6 @@ class GetArchiveDocumentResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\ArchiveDocument', $this->object->getData());
     }
 }

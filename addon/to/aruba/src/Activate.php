@@ -3,7 +3,7 @@
  * Activate.php
  *
  * @since      1.0.0
- * @package    WooPoPToFattureAruba
+ * @package    POPToFattureAruba
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -48,6 +48,13 @@ class Activate
      */
     public static function activate()
     {
-
+        if (function_exists('WcElectronInvoice\\Functions\\prepareDiagnosticLog') &&
+            function_exists('WooPoPToFattureAruba\\Functions\\getLogConfig')
+        ) {
+            \WcElectronInvoice\Functions\prepareDiagnosticLog(
+                \WooPoPToFattureAruba\Functions\getLogConfig(),
+                true
+            );
+        }
     }
 }

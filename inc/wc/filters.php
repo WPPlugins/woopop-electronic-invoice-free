@@ -3,7 +3,6 @@
  * filters.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -33,9 +32,12 @@ if (! \WcElectronInvoice\Functions\isWooCommerceActive()) {
     return;
 }
 
-$ordersProvider   = new \WcElectronInvoice\WooCommerce\Providers\OrdersProvider();
-$productsProvider = new \WcElectronInvoice\WooCommerce\Providers\ProductsProvider();
-$taxesProvider    = new \WcElectronInvoice\WooCommerce\Providers\TaxesProvider();
+$wc_el_inv_ordersProvider   = new \WcElectronInvoice\WooCommerce\Providers\OrdersProvider();
+$wc_el_inv_productsProvider = new \WcElectronInvoice\WooCommerce\Providers\ProductsProvider();
+$wc_el_inv_taxesProvider    = new \WcElectronInvoice\WooCommerce\Providers\TaxesProvider();
+$wc_el_inv_billingFields    = include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/billingFields.php');
+$wc_el_inv_invoiceFields    = new \WcElectronInvoice\WooCommerce\Fields\InvoiceFields((array)$wc_el_inv_billingFields,
+    \WcElectronInvoice\Admin\Settings\OptionPage::init());
 
 //
 //  array(
@@ -45,7 +47,7 @@ $taxesProvider    = new \WcElectronInvoice\WooCommerce\Providers\TaxesProvider()
 //      'accepted_args' => ''
 //  )
 //
-$wcFilters = array(
+$wc_el_inv_wcFilters = array(
     'inc' => array(
         'action' => array(
             /**
@@ -53,6 +55,21 @@ $wcFilters = array(
              */
             array(
                 'filter'   => 'woocommerce_checkout_update_order_review',
+                'callback' => 'WcElectronInvoice\\WooCommerce\\Fields\\InvoiceFields::removeTaxFromOrder',
+                'priority' => 100,
+            ),
+            // Store Api
+            array(
+                'filter'   => 'woocommerce_before_calculate_totals',
+                'callback' => function ($postData) {
+                    if (\WcElectronInvoice\Functions\isStoreApiRequest()) {
+                        \WcElectronInvoice\WooCommerce\Fields\InvoiceFields::removeTaxFromOrder($postData);
+                    }
+                },
+                'priority' => 100,
+            ),
+            array(
+                'filter'   => 'woocommerce_store_api_checkout_update_order_from_request',
                 'callback' => 'WcElectronInvoice\\WooCommerce\\Fields\\InvoiceFields::removeTaxFromOrder',
                 'priority' => 100,
             ),
@@ -88,7 +105,7 @@ $wcFilters = array(
             // registering orders provider for WooCommerce
             array(
                 'filter'        => 'wc_el_inv-enqueue_orders_provider',
-                'callback'      => array($ordersProvider, 'enqueue'),
+                'callback'      => array($wc_el_inv_ordersProvider, 'enqueue'),
                 'priority'      => 11,
                 'accepted_args' => 1,
             ),
@@ -96,7 +113,7 @@ $wcFilters = array(
             // registering product provider for WooCommerce
             array(
                 'filter'        => 'wc_el_inv-enqueue_products_provider',
-                'callback'      => array($productsProvider, 'enqueue'),
+                'callback'      => array($wc_el_inv_productsProvider, 'enqueue'),
                 'priority'      => 10,
                 'accepted_args' => 1,
             ),
@@ -104,7 +121,7 @@ $wcFilters = array(
             // registering product provider for WooCommerce
             array(
                 'filter'        => 'wc_el_inv-enqueue_taxes_provider',
-                'callback'      => array($taxesProvider, 'enqueue'),
+                'callback'      => array($wc_el_inv_taxesProvider, 'enqueue'),
                 'priority'      => 10,
                 'accepted_args' => 1,
             ),
@@ -119,47 +136,39 @@ $wcFilters = array(
                 'priority'      => PHP_INT_MAX,
                 'accepted_args' => 3,
             ),
+            array(
+                'filter'        => 'woocommerce_email_customer_details',
+                'callback'      => array($wc_el_inv_invoiceFields, 'renderTaxInformationInEmail'),
+                'priority'      => 30,
+                'accepted_args' => 4,
+            ),
 
             /**
-             * Cron Jobs Import
+             * Cron Jobs Import UBL (PEPPOL)
              */
             array(
                 'filter'        => array(
-                    'PoPToSDIJobsScheduledImport',
+                    'PoPToPEPPOLJobsScheduledImport',
                 ),
                 'callback'      => function ($orderID, $provider) {
-                    $_POST = [
+                    \WcElectronInvoice\Functions\runInternalRequest([
                         'id'       => $orderID,
                         'provider' => $provider,
-                        'action'   => 'createAndSendInvoice',
+                        'action'   => 'createAndSendUblInvoice',
                         'method'   => 'cronjob',
-                    ];
-                    \WcElectronInvoice\InvoiceApi::createAndSendInvoice();
+                    ], function ($request) {
+                        \WcElectronInvoice\PeppolApi::createAndSendUblInvoice($request);
+                    });
                 },
                 'priority'      => 10,
                 'accepted_args' => 2,
             ),
 
-            /**
-             * Cron Jobs Notify
-             */
-            array(
-                'filter'        => array(
-                    'PoPToSDIJobsScheduledNotify',
-                ),
-                'callback'      => function ($orderID, $uuid, $provider) {
-                    $_POST = [
-                        'id'       => $orderID,
-                        'uuid'     => $uuid,
-                        'provider' => $provider,
-                        'action'   => 'notificationsInvoice',
-                        'method'   => 'cronjob',
-                    ];
-                    \WcElectronInvoice\InvoiceApi::notificationsInvoice();
-                },
-                'priority'      => 10,
-                'accepted_args' => 3,
-            ),
+            // Cron jobs of the invoice channels this package does not target (KSeF, Zoho, SdI): see
+            // inc/other-channels/hooks.php, which a channel-vertical package leaves out.
+            ...(\WcElectronInvoice\Functions\packageShips('other-channels')
+                ? include \WcElectronInvoice\Plugin::getPluginDirPath('/inc/other-channels/hooks.php')
+                : []),
 
             /**
              * Webhook Cron Jobs Import
@@ -169,23 +178,57 @@ $wcFilters = array(
                     'PoPToWebhookJobsScheduledImport',
                 ),
                 'callback'      => function ($orderID, $provider) {
-                    $_POST = [
+                    \WcElectronInvoice\Functions\runInternalRequest([
                         'id'       => $orderID,
                         'provider' => $provider,
                         'action'   => 'sendWebhook',
                         'method'   => 'cronjob',
-                    ];
-                    \WcElectronInvoice\Functions\sendWebhook();
+                    ], function ($request) {
+                        \WcElectronInvoice\Functions\sendWebhook($request);
+                    });
                 },
                 'priority'      => 10,
                 'accepted_args' => 2,
+            ),
+
+            // Vies check for checkout block
+            array(
+                'filter'   => array('wp_ajax_popCheckoutViesCheck', 'wp_ajax_nopriv_popCheckoutViesCheck'),
+                'callback' => function () {
+                    \WcElectronInvoice\Functions\popCheckoutViesCheck();
+                },
+                'priority' => 10,
+            ),
+
+            // Fix workaround - remove Duplicate Meta
+            array(
+                'filter'        => 'woocommerce_order_status_changed',
+                'callback'      => function($orderID, $from, $to) {
+                    $status1Check = apply_filters('wc_el_inv-set_invoice_number_status1_check', 'completed');
+                    $status2Check = apply_filters('wc_el_inv-set_invoice_number_status2_check', 'processing');
+
+                    if (($status1Check === $from)
+                        ||
+                        (
+                            $status1Check !== $to
+                            &&
+                            $status2Check !== $to
+                        )
+                    ) {
+                        return;
+                    }
+
+                    \WcElectronInvoice\Functions\removeDuplicateMeta($orderID);
+                },
+                'priority'      => 1000,
+                'accepted_args' => 3,
             ),
 
         ),
         'filter' => array(
 
             /**
-             * WooPOP Emails
+             * POP Emails
              */
             array(
                 'filter'   => 'woocommerce_email_classes',
@@ -194,12 +237,7 @@ $wcFilters = array(
                      * Support: Edit emails template elementor
                      * - not include custom emails whit elementor action
                      */
-                    $actionGet  = \WcElectronInvoice\Functions\filterInput($_GET, 'action');
-                    $actionPost = \WcElectronInvoice\Functions\filterInput($_POST, 'action');
-                    if ('elementor' === $actionGet ||
-                        ('elementor_ajax' === $actionPost &&
-                         defined('DOING_AJAX') && DOING_AJAX)
-                    ) {
+                    if (\WcElectronInvoice\Functions\isElementorEditorRequest()) {
                         // Default WC emails
                         return $emails;
                     }
@@ -261,10 +299,10 @@ $wcFilters = array(
     ),
 );
 
-add_filter('wc_el_inv-filters', function ($filters) use ($wcFilters) {
+add_filter('wc_el_inv-filters', function ($filters) use ($wc_el_inv_wcFilters) {
 
-    $filters['inc']['action'] = array_merge($filters['inc']['action'], $wcFilters['inc']['action']);
-    $filters['inc']['filter'] = array_merge($filters['inc']['filter'], $wcFilters['inc']['filter']);
+    $filters['inc']['action'] = array_merge($filters['inc']['action'], $wc_el_inv_wcFilters['inc']['action']);
+    $filters['inc']['filter'] = array_merge($filters['inc']['filter'], $wc_el_inv_wcFilters['inc']['filter']);
 
     return $filters;
 }, 10, 1);

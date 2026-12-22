@@ -3,7 +3,6 @@
  * CacheTransient.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -40,15 +39,6 @@ if (! defined('ABSPATH')) {
 final class CacheTransient implements CacheInterface
 {
     /**
-     * The cache key
-     *
-     * @since  2.0.0
-     *
-     * @var string The key for the caching data
-     */
-    private static $name = 'wc_inv_data_caching';
-
-    /**
      * Expiration data timing
      *
      * @since  2.0.0
@@ -64,7 +54,7 @@ final class CacheTransient implements CacheInterface
      */
     public function get($name)
     {
-        return get_transient(self::$name . "_{$name}");
+        return maybe_unserialize(get_transient('wc_el_inv_data_caching_' . $name));
     }
 
     /**
@@ -74,13 +64,15 @@ final class CacheTransient implements CacheInterface
      */
     public function set($data, $name, $expiration = 0)
     {
-        if (! is_string($data) && ! is_bool($data) && ! is_object($data)) {
+        if (! is_scalar($data) && ! is_array($data) && ! is_object($data) && null !== $data) {
             throw new \InvalidArgumentException('Invalid data value for ' . __METHOD__);
         }
 
-        if ($data) {
-            set_transient(self::$name . "_{$name}", $data, $expiration);
+        if (is_array($data) || is_object($data)) {
+            $data = maybe_serialize($data);
         }
+
+        set_transient('wc_el_inv_data_caching_' . $name, $data, $expiration);
     }
 
     /**
@@ -90,6 +82,6 @@ final class CacheTransient implements CacheInterface
      */
     public function delete($name)
     {
-        delete_transient(self::$name . "_{$name}");
+        delete_transient('wc_el_inv_data_caching_' . $name);
     }
 }

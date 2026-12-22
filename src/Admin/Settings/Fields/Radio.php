@@ -157,11 +157,11 @@ class Radio extends Text
 
         if (isset($this->args['description'])) {
             $description = sprintf('<small>%s</small>',
-                __($this->args['description'], WC_EL_INV_TEXTDOMAIN));
+                $this->args['description']);
         }
 
         foreach ($this->args['options'] as $value => $label) {
-            $labelString = __($label, WC_EL_INV_TEXTDOMAIN);
+            $labelString = $label;
             if (isset($this->args['label'])) {
                 $labelBefore = sprintf('<label for="%s">', esc_attr($this->args['id'] . '-' . $c));
                 $labelAfter  = sprintf('<span class="label-radio">%s</span></label>', $labelString);

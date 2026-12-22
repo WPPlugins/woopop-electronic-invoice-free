@@ -26,20 +26,29 @@
 
 namespace WcElectronInvoice\Xml;
 
+if (! defined('ABSPATH')) {
+    exit; // Exit if accessed directly.
+}
+
 use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\Integrations;
+use WcElectronInvoice\PeppolApi;
 use WcElectronInvoice\Plugin;
 use WcElectronInvoice\Providers\DateTimeProvider;
 use WcElectronInvoice\Providers\OrderQuery;
+use WcElectronInvoice\Providers\OrdersProviderAbstract;
 use WcElectronInvoice\Providers\ProductsQuery;
 use WcElectronInvoice\Providers\TaxesQuery;
 use WcElectronInvoice\Utils\TimeZone;
 use WcElectronInvoice\WooCommerce\Fields\GeneralFields;
 use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
+use WcElectronInvoice\WooCommerce\Fields\TaxCodePolicy;
 use WcElectronInvoice\WooCommerce\Fields\TaxFields;
-use WcElectronInvoice\WooCommerce\Providers\OrdersProvider;
 use WcElectronInvoice\WooCommerce\Providers\TaxesProvider;
 use function WcElectronInvoice\Functions\containsNumber;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoice\Functions\ensureHtaccessProtection;
+use function WcElectronInvoice\Functions\getOrderInvoiceFileProgressiveNumber;
 use function WcElectronInvoice\Functions\getN5RefNormative;
 use function WcElectronInvoice\Functions\getNoTaxProductItemsTotals;
 use function WcElectronInvoice\Functions\getPaymentMethodInvoiceCode;
@@ -49,6 +58,9 @@ use function WcElectronInvoice\Functions\getXmlFromOrder;
 use function WcElectronInvoice\Functions\isWooCommerceActive;
 use function WcElectronInvoice\Functions\isXml;
 use function WcElectronInvoice\Functions\multiCurrencyConversion;
+use function WcElectronInvoice\Functions\normalizePeppolText;
+use function WcElectronInvoice\Functions\normalizeSdiText;
+use function WcElectronInvoice\Functions\plainTextFromHtml;
 use function WcElectronInvoice\Functions\popApi;
 use function WcElectronInvoice\Functions\returnLocalFile;
 use function WcElectronInvoice\Functions\setFormattedInvoiceNumber;
@@ -109,6 +121,27 @@ final class CreateXml
      * @since 1.0.0
      */
     const NO_IT_SDI_CODE = 'XXXXXXX';
+
+    /**
+     * Detect whether the current request is already the internal XML generation request
+     * for the same order/provider pair. This prevents PMPro save hooks triggered during
+     * XML generation from re-entering auto-save recursively.
+     *
+     * @param int|string $orderID
+     * @param string     $provider
+     *
+     * @return bool
+     */
+    private static function isCurrentXmlGenerationRequestForOrder($orderID, string $provider): bool
+    {
+        $format            = ExportRequest::get('format');
+        $requestedOrder    = ExportRequest::get(self::LIST_TYPE);
+        $requestedProvider = sanitize_key((string)(ExportRequest::get('provider') ?: 'woocommerce'));
+
+        return 'xml' === $format
+               && (string)$requestedOrder === (string)$orderID
+               && $requestedProvider === sanitize_key($provider);
+    }
 
     /**
      * Sent increment number
@@ -174,6 +207,108 @@ final class CreateXml
     public $regexVAT = "/^(ATU[0-9]{8}|BE0[0-9]{9}|BG[0-9]{9,10}|CY[0-9]{8}L|CZ[0-9]{8,10}|DE[0-9]{9}|DK[0-9]{8}|EE[0-9]{9}|(EL|GR)[0-9]{9}|ES[0-9A-Z][0-9]{7}[0-9A-Z]|FI[0-9]{8}|FR[0-9A-Z]{2}[0-9]{9}|GB([0-9]{9}([0-9]{3})?|[A-Z]{2}[0-9]{13})|HU[0-9]{8}|IE[0-9][A-Z0-9][0-9]{5}[A-Z]{1,2}|IT[0-9]{11}|LT([0-9]{9}|[0-9]{12})|LU[0-9]{8}|LV[0-9]{11}|MT[0-9]{8}|NL[0-9]{9}B[0-9]{2}|PL[0-9]{10}|PT[0-9]{9}|RO[0-9]{2,10}|SE[0-9]{12}|SI[0-9]{8}|SK[0-9]{10})$/i";
 
     /**
+     * @var string[]
+     */
+    public static array $allowedUBLZone = WC_EL_INV_UBL_COUNTRIES;
+
+    /**
+     * Resolve POP XML API route for the provided shop country.
+     *
+     * @param string $country
+     *
+     * @return string|null
+     */
+    public static function resolveXmlApiRouteForCountry(string $country): ?string
+    {
+        $country = strtoupper(trim($country));
+
+        // Germany with the document bundle corridor has its own route.
+        if ('DE' === $country && Integrations::isGermanyBundleContext()) {
+            return \WcElectronInvoice\GermanyBundle::apiRoute($country);
+        }
+
+        // Italy (SdI), Spain (FacturAE) and Poland (KSeF) have their own route, from the channels this
+        // package does not target.
+        if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+            $route = \WcElectronInvoice\OtherChannels::xmlApiRoute($country);
+            if (null !== $route) {
+                return $route;
+            }
+        }
+
+        if (in_array($country, self::$allowedUBLZone, true) && defined('XML_UBL_API_ROUTE') && XML_UBL_API_ROUTE) {
+            return XML_UBL_API_ROUTE;
+        }
+
+        return null;
+    }
+
+    /**
+     * Resolve a dedicated integration route for background native actions that
+     * do not use the XML-generation endpoints directly.
+     *
+     * @param string|null $action
+     * @param string|null $method
+     *
+     * @return string|null
+     */
+    public static function resolveBackgroundIntegrationRoute(?string $action, ?string $method = null): ?string
+    {
+        // The channels this package does not target (Zoho) have their own background route.
+        if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+            return \WcElectronInvoice\OtherChannels::backgroundIntegrationRoute($action, $method);
+        }
+
+        return null;
+    }
+
+    /**
+     * Whether this request sends the document (#467): the background route of a channel, or a send flow that adds
+     * its `integration` to the request (SdI, PEPPOL, KSeF and Zoho via POP, webhooks). For these the call to the API
+     * is the send itself, so the saved file of the document is never used in its place.
+     *
+     * @return bool
+     */
+    private static function isDocumentSendRequest(): bool
+    {
+        $action = \WcElectronInvoice\Functions\requestParam('action', 'text', null);
+        $method = \WcElectronInvoice\Functions\requestParam('method', 'text', null);
+        if (null !== self::resolveBackgroundIntegrationRoute($action, $method)) {
+            return true;
+        }
+
+        return \WcElectronInvoice\Functions\requestSendsDocument();
+    }
+
+    /**
+     * Whether this request is a batch of the asynchronous ZIP (processFileBatch()), which collects file paths.
+     *
+     * @return bool
+     */
+    private static function isFileBatchRequest(): bool
+    {
+        return defined('DOING_AJAX') && DOING_AJAX
+               && 'processFileBatch' === \WcElectronInvoice\Functions\requestParam('action', 'text', null);
+    }
+
+    private function isPeppolDocumentContext(): bool
+    {
+        return in_array(GeneralFields::getGeneralInvoiceOptionCountryState(), self::$allowedUBLZone, true);
+    }
+
+    private function normalizeDocumentBusinessText(
+        $value,
+        bool $removeBreaks = false,
+        bool $preserveDashes = false
+    ): string {
+        if ($this->isPeppolDocumentContext()) {
+            return normalizePeppolText($value, $removeBreaks);
+        }
+
+        return normalizeSdiText($value, $removeBreaks, $preserveDashes);
+    }
+
+    /**
      * /**
      * CreateXml constructor.
      *
@@ -185,6 +320,21 @@ final class CreateXml
     public function __construct(\SimpleXMLElement $element)
     {
         $this->xml = $element;
+    }
+
+    /**
+     * URL of the FatturaPA XSL stylesheet used to display an SdI XML in the browser, or '' when
+     * this package does not ship it (a channel-vertical package without SdI leaves it out).
+     *
+     * @return string
+     */
+    private static function xmlStyleUrl(): string
+    {
+        if (! \WcElectronInvoice\Functions\packageShips('fatturapa-xsl')) {
+            return '';
+        }
+
+        return (string) Plugin::getPluginDirUrl('/assets/css/invoice/fatturaPA_v1.2.2.xsl');
     }
 
     /**
@@ -272,10 +422,12 @@ final class CreateXml
      * Date invoice
      *
      * @param $order
+     * @param $returnObj
      *
-     * @return string
+     * @return mixed|string|null
+     * @throws \Exception
      */
-    private function dateInvoice($order)
+    public static function dateInvoice($order, $returnObj = false)
     {
         if (! property_exists($order, 'id') &&
             ! property_exists($order, 'order_provider') &&
@@ -288,14 +440,24 @@ final class CreateXml
         $dateInvoice = null;
 
         if ('shop_order_refund' === $order->order_type) {
-            $order       = OrderQuery::instance()->getProviderOrder($order->id, $provider);
-            $dateInvoice = $order->get_date_created();
+            $order = OrderQuery::instance()->getProviderOrder($order->id, $provider);
+
+            // Provider eg. PMPro use Order for refund
+            if ('woocommerce' !== $provider &&
+                ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund') &&
+                method_exists($order, 'get_date_refunded')
+            ) {
+                // Typical usage for PMPro
+                $dateInvoice = $order->get_date_refunded();
+            } else {
+                $dateInvoice = $order->get_date_created();
+            }
         } elseif ('shop_order' === $order->order_type) {
             $order       = OrderQuery::instance()->getProviderOrder($order->id, $provider);
             $dateInvoice = $order->get_date_completed();
 
             $processingDate = $order->get_meta('_date_processing_set');
-            $invoiceSent = $order->get_invoice_sent();
+            $invoiceSent    = $order->get_invoice_sent();
 
             if (
                 $processingDate &&
@@ -314,6 +476,10 @@ final class CreateXml
          * Filter invoice date
          */
         $dateInvoice = apply_filters('wc_el_inv-date-invoice', $dateInvoice);
+
+        if ($returnObj) {
+            return $dateInvoice;
+        }
 
         if ($dateInvoice) {
             return $dateInvoice->date_i18n('Y-m-d');
@@ -362,40 +528,6 @@ final class CreateXml
             return $date->format('Y-m-d');
         } catch (\Exception $e) {
             echo esc_html__('Error DateTime in dateCompleted: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage());
-        }
-    }
-
-    /**
-     * Unique Progressive code
-     *
-     * @param $ordersData
-     *
-     * @return string
-     * @since 1.0.0
-     *
-     */
-    private function progressiveUniqueCode($ordersData)
-    {
-        if (! property_exists($ordersData[0], 'date_completed') &&
-            ! property_exists($ordersData[0], 'date_modified') &&
-            ! property_exists($ordersData[0], 'id')
-        ) {
-            return '';
-        }
-
-        try {
-            $completedDate = isset($ordersData[0]->date_completed) ? $ordersData[0]->date_completed : $ordersData[0]->date_modified;
-            $timeZone      = new TimeZone();
-            $timeZone      = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $date          = new \DateTime($completedDate);
-            $date->setTimezone($timeZone);
-
-            $schema = site_url('/') . $ordersData[0]->id . $date->format('y');
-
-            return wp_create_nonce($schema);
-        } catch (\Exception $e) {
-            echo esc_html__('Error DateTime in progressiveUniqueCode: ',
-                    WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage());
         }
     }
 
@@ -531,6 +663,26 @@ final class CreateXml
      */
     private function customerTaxCodeNumber($ordersData)
     {
+        return TaxCodePolicy::filterValue(
+            $this->resolveCustomerTaxCode($ordersData),
+            $this->taxCodeFilterOrder($ordersData)
+        );
+    }
+
+    /**
+     * Customer Tax Code as the document needs it, before the filter.
+     *
+     * A private customer sends the tax code whenever there is one, in any country: the API prints
+     * it on the PDF and every other channel decides on its own what to do with it. An Italian
+     * private customer keeps the codice fiscale check, any other country is only normalized
+     * (upper case, letters and digits only). Company and freelance are unchanged.
+     *
+     * @param $ordersData
+     *
+     * @return string
+     */
+    private function resolveCustomerTaxCode($ordersData): string
+    {
         if (! property_exists($ordersData[0], 'tax_code')) {
             return '';
         }
@@ -538,7 +690,7 @@ final class CreateXml
         $euVatCountry = GeneralFields::getEuCountries();
         $country      = $this->customerCountry($ordersData);
 
-        if ('private' !== $ordersData[0]->invoice_type) {
+        if (in_array($ordersData[0]->invoice_type, ['company', 'freelance'], true)) {
             // If VAT format
             if (preg_match($this->regexVAT, $country . $ordersData[0]->tax_code)) {
                 $taxCode = $ordersData[0]->tax_code;
@@ -547,14 +699,42 @@ final class CreateXml
             }
         }
 
+        if ('private' === $ordersData[0]->invoice_type && 'IT' !== $country) {
+            return TaxCodePolicy::normalize((string)($ordersData[0]->tax_code ?? ''));
+        }
+
         if ((! in_array($country, $euVatCountry, true) || $country !== 'IT') &&
-            'private' === $ordersData[0]->invoice_type
+            ! in_array($ordersData[0]->invoice_type, ['company', 'freelance'], true)
         ) {
             return '';
         }
 
-        return isset($ordersData[0]->tax_code) && preg_match($this->regexCF, $ordersData[0]->tax_code) ?
-            strtoupper($ordersData[0]->tax_code) : '';
+        if ('private' === $ordersData[0]->invoice_type) {
+            return isset($ordersData[0]->tax_code) &&
+                   preg_match($this->regexCF, $ordersData[0]->tax_code) ?
+                strtoupper($ordersData[0]->tax_code) : '';
+        }
+
+        // By default, it returns the default value without any checks: e.g. for association support
+        return isset($ordersData[0]->tax_code) ? strtoupper($ordersData[0]->tax_code) : '';
+    }
+
+    /**
+     * The order handed to the `wc_el_inv-tax_code_value` filter. Loaded only when something listens.
+     *
+     * @param $ordersData
+     *
+     * @return mixed|null
+     */
+    private function taxCodeFilterOrder($ordersData)
+    {
+        if (! has_filter('wc_el_inv-tax_code_value') || empty($ordersData[0]->id)) {
+            return null;
+        }
+
+        $provider = ! empty($ordersData[0]->order_provider) ? $ordersData[0]->order_provider : 'woocommerce';
+
+        return OrderQuery::instance()->getProviderOrder((int)$ordersData[0]->id, $provider) ?: null;
     }
 
     /**
@@ -580,7 +760,7 @@ final class CreateXml
             return '';
         }
 
-        return \WcElectronInvoice\Functions\stripTags($customerCompany);
+        return $this->normalizeDocumentBusinessText($customerCompany, true);
     }
 
     /**
@@ -602,7 +782,7 @@ final class CreateXml
         $name = str_replace('`', "&rsquo;", $name);
         $name = str_replace('´', "&rsquo;", $name);
 
-        return \WcElectronInvoice\Functions\stripTags($name);
+        return $this->normalizeDocumentBusinessText($name, true);
     }
 
     /**
@@ -624,7 +804,26 @@ final class CreateXml
         $lastName = str_replace('`', "&rsquo;", $lastName);
         $lastName = str_replace('´', "&rsquo;", $lastName);
 
-        return \WcElectronInvoice\Functions\stripTags($lastName);
+        return $this->normalizeDocumentBusinessText($lastName, true);
+    }
+
+    /**
+     * customerEmail
+     *
+     * @param $ordersData
+     *
+     * @return string|string[]|null
+     */
+    public function customerEmail($ordersData)
+    {
+
+        if (! property_exists($ordersData[0], 'billing')) {
+            return '';
+        }
+
+        $email = $ordersData[0]->billing['email'] ?? '';
+
+        return plainTextFromHtml($email, true);
     }
 
     /**
@@ -644,7 +843,7 @@ final class CreateXml
 
         $address = $ordersData[0]->billing['address_1'] ?? '';
 
-        return \WcElectronInvoice\Functions\stripTags($address);
+        return $this->normalizeDocumentBusinessText($address, true);
     }
 
     /**
@@ -662,12 +861,16 @@ final class CreateXml
             return '';
         }
 
-        $postCode = $ordersData[0]->billing['postcode'] ?? '';
-        $country  = $this->customerCountry($ordersData);
+        $billingPostCode = $ordersData[0]->billing['postcode'] ?? '';
+        $country         = $this->customerCountry($ordersData);
 
-        if ('IT' !== $country) {
-            $postCode = '00000';
-        }
+        // `00000` is the SdI fallback for a customer abroad: a PEPPOL document carries the real post code. The context
+        // decides (the PEPPOL country of the seller), so it holds in sandbox too, where only the sandbox identifier is
+        // saved; a saved live identifier keeps marking the document as PEPPOL, as before.
+        $getPEPPOLPOPIntegrationData = PeppolApi::getPEPPOLPOPIntegrationData();
+        $isPEPPOL                    = Integrations::isPeppolContext() || ! empty($getPEPPOLPOPIntegrationData->identifier_value);
+
+        $postCode = (! $isPEPPOL && $country !== 'IT') ? '00000' : $billingPostCode;
 
         return apply_filters('wc_el_inv-customer_postcode', $postCode, $country, $ordersData);
     }
@@ -687,7 +890,7 @@ final class CreateXml
             return '';
         }
 
-        return \WcElectronInvoice\Functions\stripTags($ordersData[0]->billing['city'] ?? '');
+        return $this->normalizeDocumentBusinessText($ordersData[0]->billing['city'] ?? '', true);
     }
 
     /**
@@ -705,7 +908,7 @@ final class CreateXml
             return '';
         }
 
-        return \WcElectronInvoice\Functions\stripTags($ordersData[0]->billing['state'] ?? '', true, true);
+        return plainTextFromHtml($ordersData[0]->billing['state'] ?? '', true);
     }
 
     /**
@@ -768,6 +971,26 @@ final class CreateXml
     }
 
     /**
+     * Whether the invoice follows the refunds of its order: only while it is not sent (#386).
+     *
+     * @param object $obj      Document data.
+     * @param string $provider Order provider.
+     *
+     * @return bool
+     */
+    private function invoiceFollowsRefunds($obj, string $provider): bool
+    {
+        if ('shop_order' !== ($obj->order_type ?? '')) {
+            return false;
+        }
+
+        $order = OrderQuery::instance()->getProviderOrder($obj->id, $provider);
+        $sent  = is_object($order) ? (string)$order->get_invoice_sent($obj->id) : '';
+
+        return \WcElectronInvoice\Functions\invoiceReflectsRefunds('shop_order', $sent);
+    }
+
+    /**
      * Product Description
      *
      * @param      $item
@@ -779,71 +1002,86 @@ final class CreateXml
      */
     private function productDescription($item, $type = null)
     {
-		// non-WooCommerce logic.
-	    if ( empty( $item['product_id'] ) ) {
-		    return \WcElectronInvoice\Functions\stripTags( $item['name'], true );
-	    }
+        // non-WooCommerce logic.
+        if (empty($item['product_id'])) {
+            return $this->normalizeDocumentBusinessText($item['name'], true);
+        }
 
-		// WooCommerce logic.
-        $post = get_post(intval($item['product_id']));
+        $post = null;
+        if ('woocommerce' === $item['provider']) {
+            // WooCommerce logic.
+            $post = get_post(intval($item['product_id']));
+        }
 
         $productViewDesc = OptionPage::init()->getOptions('invoice_description_type');
         $productViewMeta = OptionPage::init()->getOptions('invoice_product_meta');
 
+        $description = esc_html__('Unknown item', WC_EL_INV_TEXTDOMAIN);
+        if (isset($item['description'])) {
+            $description = $item['description'];
+        } elseif (isset($item['name'])) {
+            $description = $item['name'];
+        }
+
         /**
          * Filter - description excerpt + title or only title
          */
-        if ('on' === $productViewDesc && $post->post_excerpt ||
-            true === apply_filters('wc_el_inv-product_excerpt_description_xml_invoice', false) && $post->post_excerpt
-        ) {
-            $description = $post->post_title . ' ' . $post->post_excerpt;
-        } else {
-            $description = $post->post_title;
+        if ($post) {
+            if ('on' === $productViewDesc && $post->post_excerpt ||
+                true === apply_filters('wc_el_inv-product_excerpt_description_xml_invoice',
+                    false) && $post->post_excerpt
+            ) {
+                $description = $post->post_title . ' ' . $post->post_excerpt;
+            } else {
+                $description = $post->post_title;
+            }
         }
 
         /**
          * Filter - Product Meta data
          */
-        if ('on' === $productViewMeta ||
-            true === apply_filters('wc_el_inv-product_meta_description_xml_invoice', false)
-        ) {
+        if ('woocommerce' === $item['provider']) {
+            if ('on' === $productViewMeta ||
+                true === apply_filters('wc_el_inv-product_meta_description_xml_invoice', false)
+            ) {
 
-            /**
-             * Filter hidden meta list
-             */
-            $hiddenMetaData = apply_filters('wc_el_inv-product_meta_hidden_list', array(
-                '_qty',
-                '_tax_class',
-                '_product_id',
-                '_variation_id',
-                '_line_subtotal',
-                '_line_subtotal_tax',
-                '_line_total',
-                '_line_tax',
-                'method_id',
-                'cost',
-                '_reduced_stock',
-                '_restock_refunded_items',
-            ));
+                /**
+                 * Filter hidden meta list
+                 */
+                $hiddenMetaData = apply_filters('wc_el_inv-product_meta_hidden_list', array(
+                    '_qty',
+                    '_tax_class',
+                    '_product_id',
+                    '_variation_id',
+                    '_line_subtotal',
+                    '_line_subtotal_tax',
+                    '_line_total',
+                    '_line_tax',
+                    'method_id',
+                    'cost',
+                    '_reduced_stock',
+                    '_restock_refunded_items',
+                ));
 
-            $metaString = '';
-            if (! empty($item['meta_data'])) {
-                foreach ($item['meta_data'] as $index => $meta) {
-                    $sep = $index === count($item['meta_data']) - 1 ? '' : ', ';
-                    // Remove pa_ from meta key
-                    $key = str_replace(array('pa_'), '', $meta['key']);
-                    // Remove hidden check '_'
-                    $sub = substr($key, 0, 1);
-                    if (in_array($key, $hiddenMetaData, true) || '_' === $sub) {
-                        continue;
+                $metaString = '';
+                if (! empty($item['meta_data'])) {
+                    foreach ($item['meta_data'] as $index => $meta) {
+                        $sep = $index === count($item['meta_data']) - 1 ? '' : ', ';
+                        // Remove pa_ from meta key
+                        $key = str_replace(array('pa_'), '', $meta['key']);
+                        // Remove hidden check '_'
+                        $sub = substr($key, 0, 1);
+                        if (in_array($key, $hiddenMetaData, true) || '_' === $sub) {
+                            continue;
+                        }
+                        if (is_array($meta['value'])) {
+                            continue;
+                        }
+                        $metaString = $metaString . "{$key}: {$meta['value']}{$sep}";
                     }
-                    if (is_array($meta['value'])) {
-                        continue;
-                    }
-                    $metaString = $metaString . "{$key}: {$meta['value']}{$sep}";
+
+                    $description = "{$description} {$metaString}";
                 }
-
-                $description = "{$description} {$metaString}";
             }
         }
 
@@ -858,7 +1096,7 @@ final class CreateXml
 
         $description = mb_strimwidth($description, 0, 500, '');
 
-        return \WcElectronInvoice\Functions\stripTags($description, true);
+        return $this->normalizeDocumentBusinessText($description, true);
     }
 
     /**
@@ -897,6 +1135,21 @@ final class CreateXml
     }
 
     /**
+     * Whether an entry of the current refund items is a product line.
+     *
+     * Shipping and fee entries have no product id. A product line always has one, also when the product
+     * no longer exists (deleted, or product id 0), so it must not be dropped from the credit note.
+     *
+     * @param array $item Entry of the current refund items.
+     *
+     * @return bool
+     */
+    private function isRefundProductLine(array $item): bool
+    {
+        return isset($item['product_id']);
+    }
+
+    /**
      * Tax Rate
      *
      * @param        $item
@@ -917,7 +1170,7 @@ final class CreateXml
         // Default product exist
         $productExist = true;
 
-	    if (! isset($item['product_id']) && ! isset($item['variation_id']) ||
+        if (! isset($item['product_id']) && ! isset($item['variation_id']) ||
             0 === (int)$item['product_id'] && 0 === (int)$item['variation_id']
         ) {
             $productExist = false;
@@ -925,22 +1178,26 @@ final class CreateXml
             $taxRates = $taxProvider->get_base_tax_rates();
         }
 
-	    $taxEnabled = $taxProvider->is_tax_enabled();
+        $taxEnabled = $taxProvider->is_tax_enabled();
         if ('yes' !== $taxEnabled || 0.00 === floatval($item['total_tax'])) {
             return $this->numberFormat(0.00, 0);
         }
 
-	    $id = isset( $item['variation_id'] ) && 0 !== intval( $item['variation_id'] ) ? intval( $item['variation_id'] ) : intval( $item['product_id'] );
+        $id = isset($item['variation_id']) && 0 !== intval($item['variation_id']) ? intval($item['variation_id']) : intval($item['product_id']);
 
-	    $product = null;
-	    if ( $id ) {
-		    $product = ProductsQuery::instance()->getProduct( $id, $provider );
-	    }
+        $product = null;
+        if ($id) {
+            $product = ProductsQuery::instance()->getProduct($id, $provider);
+            // Product id set but the product is gone: same as a line without a product, base tax rates
+            if (! $product) {
+                $productExist = false;
+            }
+        }
 
         if (is_subclass_of($product, 'WcElectronInvoice\Providers\ProductAbstract') || is_subclass_of($product,
                 'WC_Abstract_Legacy_Product')) {
 
-	        $productExist = true;
+            $productExist = true;
             // Get rates by order tax class
             $orderTaxRates = isset($item['tax_class']) ? $taxProvider->get_rates($item['tax_class']) : null;
             // Get rates by product tax class
@@ -996,12 +1253,19 @@ final class CreateXml
         switch ($get) {
             case 'rate':
                 if ('' === $taxStatus && ! $productExist) {
-                    return 0.00 !== floatval($item['total_tax']) ? $this->numberFormat($taxRate[$get],
-                        0) : $this->numberFormat(0.00, 0);
+                    $rate = 0.00 !== floatval($item['total_tax']) ? floatval($taxRate[$get] ?? 0) : 0.00;
                 } else {
-                    return $taxStatus === 'taxable' && 0.00 !== floatval($item['total_tax']) ? $this->numberFormat($taxRate[$get],
-                        0) : $this->numberFormat(0.00, 0);
+                    $rate = $taxStatus === 'taxable' && 0.00 !== floatval($item['total_tax']) ? floatval($taxRate[$get] ?? 0) : 0.00;
                 }
+                // Fallback for non-WC providers: infer rate from item totals when provider lookup returns 0
+                if (0.0 === $rate && 'woocommerce' !== $provider && 0.0 < floatval($item['total_tax'])) {
+                    $subtotal = abs(floatval($item['subtotal'] ?? 0)) ?: abs(floatval($item['total'] ?? 0));
+                    if ($subtotal > 0) {
+                        $rate = round(floatval($item['total_tax']) / $subtotal * 100);
+                    }
+                }
+
+                return $this->numberFormat($rate, 0);
             default:
                 return '';
         }
@@ -1021,7 +1285,7 @@ final class CreateXml
         // UE valid VIES rate or Extra UE
         if ($vies &&
             in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true) &&
-            'IT' !== $this->customerCountry($ordersData)
+            GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
         ) {
             return 0;
         } elseif (! in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true)) {
@@ -1061,6 +1325,100 @@ final class CreateXml
     }
 
     /**
+     * Resolve tax rate for a shipping item, including plugins that do not persist tax_class.
+     *
+     * @param mixed  $taxesProvider
+     * @param mixed  $item
+     * @param string $country
+     * @param string $city
+     *
+     * @return object|null
+     */
+    private function resolveShippingItemTaxRate($taxesProvider, $item, string $country, string $city)
+    {
+        $taxRate = $taxesProvider->get_shipping_item_tax_rate($item);
+        if (! empty($taxRate) && is_object($taxRate)) {
+            return $taxRate;
+        }
+
+        if (! is_object($item) || ! method_exists($item, 'get_tax_class')) {
+            return null;
+        }
+
+        $taxes = $taxesProvider->get_rates_for_tax_class($item->get_tax_class());
+        if (empty($taxes)) {
+            return null;
+        }
+
+        $matchedTaxRate = null;
+        $countryTaxRate = null;
+        foreach ($taxes as $tax) {
+            if (! is_object($tax)) {
+                continue;
+            }
+
+            $matchedTaxRate = $tax;
+
+            if ($tax->tax_rate_country === $country &&
+                0 < (int)$tax->city_count &&
+                isset($tax->city) &&
+                is_array($tax->city) &&
+                in_array($city, $tax->city, true)
+            ) {
+                return $tax;
+            }
+
+            if ($tax->tax_rate_country === $country &&
+                0 === (int)$tax->city_count
+            ) {
+                $countryTaxRate = $tax;
+            }
+        }
+
+        return $countryTaxRate ?: $matchedTaxRate;
+    }
+
+    /**
+     * Extract the tax rate id for a shipping item without assuming array-like access on the id.
+     *
+     * @param mixed  $taxesProvider
+     * @param mixed  $item
+     * @param object $taxRate
+     *
+     * @return int|null
+     */
+    private function resolveShippingItemTaxRateId($taxesProvider, $item, $taxRate)
+    {
+        $taxRateId = $taxesProvider->get_shipping_item_tax_rate_id($item);
+        if (null !== $taxRateId) {
+            return (int)$taxRateId;
+        }
+
+        if (is_object($taxRate) && isset($taxRate->tax_rate_id) && is_numeric($taxRate->tax_rate_id)) {
+            return (int)$taxRate->tax_rate_id;
+        }
+
+        return null;
+    }
+
+    /**
+     * Provider slug of a document. `$order->provider` is a provider object (WooCommerce,
+     * PMPro, Cozmos: all extend OrdersProviderAbstract) or already a slug.
+     *
+     * @param object $order
+     *
+     * @return string
+     */
+    private static function providerName($order): string
+    {
+        if ($order->provider instanceof OrdersProviderAbstract) {
+            return (string)$order->provider->name();
+        }
+
+        return ! empty($order->provider) ? (string)$order->provider : 'woocommerce';
+    }
+
+    /**
      * Invoice Number
      *
      * @param $order
@@ -1069,21 +1427,19 @@ final class CreateXml
      * @since 1.0.0
      *
      */
-    private function invoiceNumber($order, $parent = false)
+    private function invoiceNumber($order)
     {
-        if ($order->provider instanceof OrdersProvider) {
-            $provider = $order->provider->name();
-        } else {
-            $provider = ! empty($order->provider) ? $order->provider : 'woocommerce';
-        }
+        $provider = self::providerName($order);
 
         if (
             is_subclass_of($order, '\WcElectronInvoice\Providers\Order') ||
             is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')
         ) {
-            $id = $order->get_id();
+            $id   = $order->get_id();
+            $type = $order->get_type();
         } else {
-            $id = $order->id;
+            $id   = $order->id;
+            $type = $order->order_type;
         }
 
         $order = OrderQuery::instance()->getProviderOrder($id, $provider);
@@ -1093,23 +1449,18 @@ final class CreateXml
         }
 
         $options = OptionPage::init();
-        $number  = 0;
-        $prefix  = '';
-        $number  = $order->get_meta('order_number_invoice');
-        if (is_subclass_of($order, 'WcElectronInvoice\Providers\OrderRefund')) {
+        if (is_subclass_of($order, 'WcElectronInvoice\Providers\OrderRefund') || 'shop_order_refund' === $type) {
             $orderParent    = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
             $numerationType = $orderParent->get_billing_choice_type() ?: 'invoice';
-            $number         = $order->get_meta("refund_number_invoice-{$order->get_id()}");
             if ('receipt' === $numerationType) {
                 $numerationType = 'credit_note_receipt';
             } else {
                 $numerationType = 'credit_note';
             }
         } else {
-            $orderParent = OrderQuery::instance()->getProviderOrder($order->get_id(), $provider);
             // Numeration type
-            $numerationType = $orderParent->get_billing_choice_type() ?: 'invoice';
-            $choiceType     = \WcElectronInvoice\Functions\filterInput($_GET, 'choice_type', FILTER_UNSAFE_RAW);
+            $numerationType = $order->get_billing_choice_type() ?: 'invoice';
+            $choiceType     = ExportRequest::get('choice_type');
 
             if ($numerationType === 'invoice' && 'receipt' === $choiceType) {
                 $numerationType = 'receipt';
@@ -1118,9 +1469,6 @@ final class CreateXml
             }
         }
 
-        // Number of digits
-        $digits = $options->getOptions('number_digits_in_invoice');
-        $digits = isset($digits) && '' !== $digits ? $digits : 2;
         // Prefix
         $prefix = $options->getOptions("prefix_{$numerationType}_number");
 
@@ -1134,7 +1482,7 @@ final class CreateXml
         $suffixYear       = $options->getOptions('suffix_year_invoice_number');
         $suffixYearFormat = $options->getOptions('suffix_year_format_invoice_number') ?: 'Y';
         if ('on' === $suffixYear) {
-            if ('shop_order' === $order->get_type()) {
+            if ('shop_order' === $type) {
                 $created = $order->has_status('completed') ? $order->get_date_completed() : $order->get_date_created();
             } else {
                 $created = $order->get_date_created();
@@ -1149,35 +1497,62 @@ final class CreateXml
          */
         $suffix = apply_filters('wc_el_inv-suffix_number', $suffix, $order);
 
-        $formattedNumber = $order->get_meta("{$order->get_type()}_formatted_number_{$order->get_id()}") ?? null;
+        $formattedNumber = $order->get_meta("{$type}_formatted_number_{$order->get_id()}") ?? null;
+        $resolvedNumber  = \WcElectronInvoice\Functions\getStoredInvoiceNumberValue($order, $numerationType);
+        if ($resolvedNumber < 1) {
+            $resolvedNumber = \WcElectronInvoice\Functions\recoverOrderInvoiceNumberFromFormatted($order,
+                $numerationType);
+            if ($resolvedNumber > 0) {
+                if ('shop_order_refund' === $type) {
+                    $order->update_meta("refund_number_invoice-{$order->get_id()}", $resolvedNumber);
+                } else {
+                    $order->update_meta('order_number_invoice', $resolvedNumber);
+                }
+                $order->save();
+            }
+        }
 
-        // Fix formatted number (contain order number)
-        if ($formattedNumber && ! containsNumber($formattedNumber, $number)) {
-            $order->update_meta('order_number_invoice', $number);
-            setFormattedInvoiceNumber($order, $numerationType, $number);
+        // Patch formatted number (contain order number)
+        if ($formattedNumber && $resolvedNumber > 0 && ! containsNumber($formattedNumber, $resolvedNumber)) {
+            if ('shop_order_refund' === $type) {
+                $order->update_meta("refund_number_invoice-{$order->get_id()}", $resolvedNumber);
+            } else {
+                $order->update_meta('order_number_invoice', $resolvedNumber);
+            }
+            setFormattedInvoiceNumber($order, $numerationType, true);
             // Save
             $order->save();
+            $formattedNumber = $order->get_meta("{$type}_formatted_number_{$order->get_id()}") ?? null;
         }
 
         if ($formattedNumber) {
-            $number = apply_filters('wc_el_inv-normalize_formatted_number', $formattedNumber, $order);
+            $numberNormalize = apply_filters('wc_el_inv-normalize_formatted_number', $formattedNumber, $order);
+            if ($resolvedNumber > 0 && ! containsNumber((string)$numberNormalize, $resolvedNumber)) {
+                $number = \WcElectronInvoice\Functions\buildFormattedInvoiceNumberValue($order, $numerationType,
+                    $resolvedNumber);
+                $order->update_meta("{$type}_formatted_number_{$order->get_id()}", $number);
+                $order->save();
+
+                return apply_filters('wc_el_inv-create-xml-invoice-number', $number, $order, $prefix);
+            }
             // Update formatted if number invoice is numeric value
-            if (is_numeric($number) && ($prefix || $number)) {
-                $number = "{$prefix}{$number}{$suffix}";
-                $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
+            if (is_numeric($numberNormalize) && ($prefix || $numberNormalize)) {
+                $number = "{$prefix}{$numberNormalize}{$suffix}";
+                $order->update_meta("{$type}_formatted_number_{$order->get_id()}", $number);
                 $order->save();
             }
-
-            return $number;
         }
 
-        // Invoice number
-        $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
+        $number = \WcElectronInvoice\Functions\buildFormattedInvoiceNumberValue($order, $numerationType,
+            $resolvedNumber);
+        if ('' === $number) {
+            // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
+            error_log("[WcElectronInvoice] Missing invoice number while building XML number for order #{$order->get_id()} ({$provider})");
 
-        // Invoice number
-        $number = isset($number) && 0 !== $number && '' !== $number ? "{$prefix}{$invNumber}{$suffix}" : $order->get_id();
+            return '';
+        }
 
-        $order->update_meta("{$order->get_type()}_formatted_number_{$order->get_id()}", $number);
+        $order->update_meta("{$type}_formatted_number_{$order->get_id()}", $number);
         $order->save();
 
         return apply_filters('wc_el_inv-create-xml-invoice-number', $number, $order, $prefix);
@@ -1192,40 +1567,31 @@ final class CreateXml
      * @since 1.0.0
      *
      */
-    public static function progressiveFileNumber($ordersData)
+    public static function progressiveFileNumber($ordersData, bool $reserveNew = false)
     {
-        if (! property_exists($ordersData[0], 'id')) {
+        if (empty($ordersData) || ! is_array($ordersData) || ! property_exists($ordersData[0], 'id')) {
             return '';
         }
 
-        $order = OrderQuery::instance()->getProviderOrder($ordersData[0]->id, $ordersData[0]->provider);
+        $provider = $ordersData[0]->provider ?? 'woocommerce';
+        $order    = OrderQuery::instance()->getProviderOrder($ordersData[0]->id, $provider);
 
-        $number = $order->get_meta('order_number_invoice');
-
-        if (is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
-            $number = $order->get_meta("refund_number_invoice-{$order->get_id()}");
-        }
-
-        // Fix if not increment number (used FIC addon)
-        $saveBulk = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-        $saveFile = \WcElectronInvoice\Functions\filterInput($_GET, 'save', FILTER_UNSAFE_RAW);
-        if ('true' === $saveBulk && 'true' === $saveFile && class_exists('WooPoPToFattureInCloud\Plugin')) {
-            $number = 'ORDER_' . $order->get_id();
-        } else {
-            if ($number >= 1) {
-                $number = base_convert($number, 10, 36);
-                $number = str_pad($number, 5, '0', STR_PAD_LEFT);
-            } else {
-                $number = 'ORDER_' . $order->get_id();
+        // A credit note of a provider with no refund record of its own (PMPro) is the same order id
+        // as its invoice: ask for the refund document, so it gets its own filename progressive.
+        $documentType = (string)($ordersData[0]->document_type ?? $ordersData[0]->order_type ?? 'shop_order');
+        if ('shop_order_refund' === $documentType) {
+            $refund = \WcElectronInvoice\Functions\resolveProviderDocument(
+                $ordersData[0]->id,
+                $provider,
+                $documentType,
+                $ordersData[0]->parent_id ?? 0
+            );
+            if (\WcElectronInvoice\Functions\isRefundSharingParentStorage($refund)) {
+                $order = $refund;
             }
         }
 
-        /**
-         * Filter number
-         */
-        $number = apply_filters('wc_el_inv-invoice_progressive_file_number', $number, $order->get_id());
-
-        return strtoupper($number);
+        return getOrderInvoiceFileProgressiveNumber($order, $reserveNew);
     }
 
     /**
@@ -1245,8 +1611,6 @@ final class CreateXml
     /**
      * createXMLOnOrderCompleted
      *
-     * TODO. make this method provider-based, or move it into Woo filters. It's woo only atm.
-     * 
      * @param $orderID
      * @param $from
      * @param $to
@@ -1255,11 +1619,25 @@ final class CreateXml
      */
     public static function createXMLOnOrderCompleted($orderID, $from = null, $to = null)
     {
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-        if (! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
-            return;
-        }
+        self::createXMLOnProviderOrderCompleted($orderID, 'woocommerce', $from, $to);
+    }
 
+    /**
+     * Save the generated XML when an order reaches the configured completed state.
+     *
+     * @param int|string  $orderID
+     * @param string|null $provider
+     * @param string|null $from
+     * @param string|null $to
+     *
+     * @return void
+     */
+    public static function createXMLOnProviderOrderCompleted(
+        $orderID,
+        $provider = 'woocommerce',
+        $from = null,
+        $to = null
+    ) {
         $enableSaving = OptionPage::init()->getOptions('invoice_saving_directory_xml_enable');
         $xmlDir       = OptionPage::init()->getOptions('invoice_saving_directory_xml');
 
@@ -1267,15 +1645,29 @@ final class CreateXml
             return;
         }
 
-        $provider = 'woocommerce';
+        $provider = sanitize_key((string)$provider);
+        if (! $provider) {
+            $provider = 'woocommerce';
+        }
+
+        if (self::isCurrentXmlGenerationRequestForOrder($orderID, $provider)) {
+            return;
+        }
 
         $order = OrderQuery::instance()->getProviderOrder($orderID, $provider);
+        if (! $order) {
+            return;
+        }
 
         // Check if refund
         $docTypeCode = "TD01";
         $docType     = "order";
         if ('shop_order_refund' === $order->get_type()) {
-            $order       = wc_get_order($order->get_parent_id());
+            $parentOrder = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $provider);
+            if (! $parentOrder) {
+                return;
+            }
+            $order       = $parentOrder;
             $docTypeCode = "TD04";
             $docType     = "refund";
         }
@@ -1325,13 +1717,15 @@ final class CreateXml
                 'key'           => $key,
                 'format'        => 'xml',
                 'choice_type'   => $type,
+                '_wpnonce'      => ExportRequest::nonce(),
             ],
                 site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
-            $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
+            $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml', 'admin', $url));
             $bodyXml = wp_remote_retrieve_body($xml);
 
-            // Fallback for get XML
-            if (! $bodyXml) {
+            // Fallback for get XML: also when the loopback answered with something that is not XML
+            // (e.g. an HTML 404 page), not only when it answered with nothing.
+            if (! $bodyXml || ! isXml($bodyXml)->valid) {
                 if ('shop_order_refund' === $order->get_type()) {
                     // Get xml from order
                     $bodyXml = getXmlFromOrder($orderRefund);
@@ -1361,7 +1755,17 @@ final class CreateXml
                     '/') . '/',
                 '', GeneralFields::getGeneralInvoiceOptionVatNumber()
             );
-            $fileName  = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($dataForFileName);
+            // The loopback above has already reserved and saved the code of the document: progressiveFileNumber()
+            // reads it again from the database instead of reserving a second one (#454). A failed reservation must
+            // not break the change of status of the order: the file is not saved and the reason is logged.
+            try {
+                $progressive = self::progressiveFileNumber($dataForFileName);
+            } catch (ProgressiveLockException $e) {
+                \WcElectronInvoice\Functions\log('POP [createXMLOnProviderOrderCompleted] ' . $e->getMessage());
+
+                return;
+            }
+            $fileName = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . $progressive;
 
             if (! $xmlDir) {
                 $uploadDir = trailingslashit(wp_get_upload_dir()['basedir']) . 'pop-invoice';
@@ -1379,7 +1783,8 @@ final class CreateXml
                 $docTypeCode,
                 $docType,
                 $orderID,
-                $fileName
+                $fileName,
+                $provider
             );
 
             if (! $bodyXml) {
@@ -1391,7 +1796,9 @@ final class CreateXml
                 $bodyXml = preg_replace('/xmlns:p:FatturaElettronica/', 'p:FatturaElettronica', $bodyXml);
             }
 
-            file_put_contents($file, $bodyXml);
+            // Add .htaccess file
+            ensureHtaccessProtection($uploadDir);
+            \WcElectronInvoice\Functions\fsPutContents($file, $bodyXml);
         }
     }
 
@@ -1399,26 +1806,30 @@ final class CreateXml
      * Doc ID
      *
      * @param $order
+     * @param $type
      *
-     * @return int The doc ID
-     * @since 1.0.0
-     *
+     * @return int|string
+     * @throws \Exception
      */
-    private function docID($order)
+    private function docID($order, $type = null)
     {
         $id = $order->id;
 
         // If Refund get id of the parent.
         if ('shop_order_refund' === $order->order_type) {
-            if ($order->provider instanceof OrdersProvider) {
-                $provider = $order->provider->name();
-            } else {
-                $provider = ! empty($order->provider) ? $order->provider : 'woocommerce';
-            }
+            $provider = self::providerName($order);
+
             $order = OrderQuery::instance()->getProviderOrder($order->parent_id, $provider);
 
-            // return parent invoice number
-            return $this->invoiceNumber($order);
+            // return invoice number
+            $number = $this->invoiceNumber($order);
+
+            // PMPro provider condition
+            if ('connected_invoice' === $type && 'woocommerce' !== $provider) {
+                return apply_filters('wc_el_inv-invoice_connected_number', $number, $order);
+            }
+
+            return $number;
         }
 
         return intval($id);
@@ -1503,7 +1914,7 @@ final class CreateXml
             if (! empty($summary)) {
                 foreach ($summary as $index => $totals) {
                     foreach ($totals as $total) {
-                        $orderTotals += ($total['total'] + $total['total_tax']);
+                        $orderTotals += ((float)$total['total'] + (float)$total['total_tax']);
                     }
                 }
 
@@ -1532,19 +1943,8 @@ final class CreateXml
      */
     private function saveXmlFiles($fileName, $isXml, $xmlString = null)
     {
-        $tempXmlDir = Plugin::getPluginDirPath('/') . "/tempXml/";
-        if (! is_dir($tempXmlDir)) {
-            wp_mkdir_p(trailingslashit($tempXmlDir));
-            if (! is_writable($tempXmlDir)) {
-                @chmod($tempXmlDir, 0755);
-                if (! is_writable($tempXmlDir)) {
-                    wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
-                            WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempXmlDir);
-                }
-            }
-        }
-
-        $file = Plugin::getPluginDirPath('/') . '/tempXml/' . $fileName . '.xml';
+        $tempXmlDir = \WcElectronInvoice\Functions\getSecureTempDir('xml');
+        $file       = $tempXmlDir . $fileName . '.xml';
 
         ob_start();
         if (! $xmlString) {
@@ -1556,7 +1956,11 @@ final class CreateXml
             $xmlString = preg_replace('/xmlns:p:FatturaElettronica/', 'p:FatturaElettronica', $xmlString);
         }
 
-        file_put_contents($file, $xmlString);
+        if (! \WcElectronInvoice\Functions\fsPutContents($file, $xmlString)) {
+            \WcElectronInvoice\Functions\sendDocumentPageHeaders();
+            wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
+                    WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . esc_html($tempXmlDir));
+        }
         ob_get_clean();
 
         return $file;
@@ -1567,37 +1971,38 @@ final class CreateXml
      *
      * @hooked wp_loaded
      *
+     * @param bool $force
+     *
      * @return bool
      * @since  1.1.0
      *
      */
-    public static function deleteTempXmlFiles()
+    public static function deleteTempXmlFiles(bool $force = false): bool
     {
-        $saveBulk = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-        $remove   = \WcElectronInvoice\Functions\filterInput($_GET, 'removeTempFile', FILTER_UNSAFE_RAW);
+        // A cleanup is asked for by the plugin itself ($force) or by a request that carries the nonce and the
+        // capability of the export links (checked in ExportRequest).
+        $cleanUp = $force || ExportRequest::cleanupRequested();
 
         // Get xml file
         $tempXml = glob(
-            Plugin::getPluginDirPath('/') . '/tempXml/*'
+            \WcElectronInvoice\Functions\getSecureTempDir('xml') . '*'
         );
 
-        if (('true' === $saveBulk || 'true' === $remove) && ! empty($tempXml)) {
-            if (! empty($tempXml)) {
-                foreach ($tempXml as $file) {
-                    $fileInfo = pathinfo($file);
-                    if ('index' === $fileInfo['filename'] && 'php' === $fileInfo['extension']) {
-                        continue;
-                    }
-                    if ('invoice' === $fileInfo['filename']) {
-                        continue;
-                    }
-                    if (file_exists($file) && is_file($file)) {
-                        unlink($file);
-                    }
+        if ($cleanUp && ! empty($tempXml)) {
+            foreach ($tempXml as $file) {
+                $fileInfo = pathinfo($file);
+                if ('index' === $fileInfo['filename'] && 'php' === $fileInfo['extension']) {
+                    continue;
                 }
-
-                return true;
+                if ('invoice' === $fileInfo['filename']) {
+                    continue;
+                }
+                if (file_exists($file) && is_file($file)) {
+                    wp_delete_file($file);
+                }
             }
+
+            return true;
         }
 
         return false;
@@ -1608,21 +2013,25 @@ final class CreateXml
      *
      * @hooked wp_loaded
      *
+     * @param bool $force
+     *
      * @return bool
      * @since  1.1.0
      *
      */
-    public static function deleteTempZipFiles()
+
+    public static function deleteTempZipFiles(bool $force = false): bool
     {
-        $saveBulk = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-        $remove   = \WcElectronInvoice\Functions\filterInput($_GET, 'removeTempFile', FILTER_UNSAFE_RAW);
+        // A cleanup is asked for by the plugin itself ($force) or by a request that carries the nonce and the
+        // capability of the export links (checked in ExportRequest).
+        $cleanUp = $force || ExportRequest::cleanupRequested();
 
         // Get zip file
         $tempZip = glob(
-            Plugin::getPluginDirPath('/') . '/tempZip/*'
+            \WcElectronInvoice\Functions\getSecureTempDir('zip') . '*'
         );
 
-        if (('true' === $saveBulk || 'true' === $remove) && ! empty($tempZip)) {
+        if ($cleanUp && ! empty($tempZip)) {
             if (! empty($tempZip)) {
                 foreach ($tempZip as $file) {
                     if (file_exists($file) && is_file($file)) {
@@ -1630,7 +2039,7 @@ final class CreateXml
                         if ('index' === $info['filename'] && 'php' === $info['extension']) {
                             continue;
                         }
-                        unlink($file);
+                        wp_delete_file($file);
                     }
                 }
 
@@ -1668,6 +2077,8 @@ final class CreateXml
                 // Make sure the file exists.
                 if (file_exists($file)) {
                     $valid_files[] = $file;
+                } else {
+                    \WcElectronInvoice\Functions\log("POP [createZip] File not found: $file");
                 }
             }
         }
@@ -1676,14 +2087,29 @@ final class CreateXml
             // Create the archive.
             $zip = new \ZipArchive();
 
-            if ($zip->open($destination, $overwrite ? \ZIPARCHIVE::OVERWRITE : \ZIPARCHIVE::CREATE) !== true) {
+            if ($zip->open($destination, $overwrite ? (\ZIPARCHIVE::OVERWRITE | \ZIPARCHIVE::CREATE) : \ZIPARCHIVE::CREATE) !== true) {
+                \WcElectronInvoice\Functions\log("POP [createZip] Unable to open archive: $destination");
+
                 return false;
             }
 
             // Add the files.
+            $usedNames = [];
+
             foreach ($valid_files as $file) {
-                $clearFile = substr($file, strrpos($file, '/') + 1);
-                $zip->addFile($file, $clearFile);
+                $clearFile = basename($file);
+                if (! isset($usedNames[$clearFile])) {
+                    $usedNames[$clearFile] = 0;
+                    $zipName               = $clearFile;
+                } else {
+                    $usedNames[$clearFile]++;
+                    $fileInfo = pathinfo($clearFile);
+                    $zipName  = $fileInfo['filename'] . '-' . $usedNames[$clearFile] . '.' . $fileInfo['extension'];
+                }
+
+                if (! $zip->addFile($file, $zipName)) {
+                    \WcElectronInvoice\Functions\log("POP [createZip] Error while addFile: $file");
+                }
             }
             // Close the zip -- done!
             $zip->close();
@@ -1691,6 +2117,8 @@ final class CreateXml
             // Check to make sure the file exists.
             return file_exists($destination);
         } else {
+            \WcElectronInvoice\Functions\log("POP [createZip] No valid files found to include in the zip.");
+
             return false;
         }
     }
@@ -1768,7 +2196,7 @@ final class CreateXml
                 $vat = $this->viesValidTaxRate($ordersData, $vat, $vies);
 
                 // Fix no woocommerce provider price no tax
-                if (0 === $vat && 'woocommerce' !== $provider) {
+                if (0.0 === floatval($vat) && 'woocommerce' !== $provider) {
                     $unitTaxedPrice = (abs($total) / $quantity);
                 }
             }
@@ -1801,9 +2229,10 @@ final class CreateXml
         $provider = 'woocommerce';
 
         // Send attachments via email ?
-        $active = OptionPage::init()->getOptions('invoice_via_email');
+        $active          = OptionPage::init()->getOptions('invoice_via_email');
+        $forceAttachment = in_array($emailID, array('custom_email_completed_order_xml_invoice'), true);
 
-        if ('on' !== $active) {
+        if ('on' !== $active && ! $forceAttachment) {
             return $attachments;
         }
 
@@ -1849,11 +2278,12 @@ final class CreateXml
                     'key'           => $key,
                     'format'        => 'xml',
                     'choice_type'   => $type,
+                    '_wpnonce'      => ExportRequest::nonce(),
                     'v'             => time(),
                 ],
                     site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
                 // The request is finalized with an api call to api
-                $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
+                $xml     = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml', 'admin', $url));
                 $bodyXml = wp_remote_retrieve_body($xml);
 
                 // Fallback for get XML
@@ -1912,22 +2342,27 @@ final class CreateXml
             return $attachments;
         }
 
-        // Get pdf data & store in temp file
+        $xmlDir      = \WcElectronInvoice\Functions\getSecureTempDir('xml');
+        $scratchPath = $xmlDir . wp_generate_uuid4() . '.xml';
+
+        // Get xml data & store in temp file
         $xmlData = $attachments;
-        $xmlPath = Plugin::getPluginDirPath('/tempXml/invoice.xml');
-        file_put_contents($xmlPath, $xmlData);
+        if (! \WcElectronInvoice\Functions\fsPutContents($scratchPath, $xmlData)) {
+            wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
+                    WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . esc_html($xmlDir));
+        }
 
         // Initialize new attachments
         $attachments = array();
 
         // Copy temp file
-        $tempFile = copy(
-            $xmlPath,
-            Plugin::getPluginDirPath('/tempXml') . '/' . $fileName
-        );
+        $finalPath = $xmlDir . $fileName;
+        $tempFile  = \WcElectronInvoice\Functions\fsCopy($scratchPath, $finalPath);
+
+        \WcElectronInvoice\Functions\fsDelete($scratchPath);
 
         if ($tempFile) {
-            $attachments[] = Plugin::getPluginDirPath('/tempXml') . '/' . $fileName;
+            $attachments[] = $finalPath;
         }
 
         return $attachments;
@@ -1972,10 +2407,12 @@ final class CreateXml
      */
     public function create($ordersData)
     {
-        $view       = \WcElectronInvoice\Functions\filterInput($_GET, 'view', FILTER_UNSAFE_RAW);
-        $saveFile   = (bool)\WcElectronInvoice\Functions\filterInput($_GET, 'save', FILTER_UNSAFE_RAW);
-        $saveBulk   = (bool)\WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-        $choiceType = \WcElectronInvoice\Functions\filterInput($_GET, 'choice_type', FILTER_UNSAFE_RAW);
+        // What the verified request asked for (see ExportRequest).
+        $requestedFormat = strtolower(trim((string)ExportRequest::get('format')));
+        $view       = ExportRequest::get('view');
+        $saveFile   = (bool)ExportRequest::get('save');
+        $saveBulk   = (bool)ExportRequest::get('all');
+        $choiceType = ExportRequest::get('choice_type');
 
         // GET variable
         $ordersData[0]->view        = $view ?: false;
@@ -1988,11 +2425,15 @@ final class CreateXml
                 '/') . '/',
             '', GeneralFields::getGeneralInvoiceOptionVatNumber()
         );
-        $fileName  = GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($ordersData);
+        // A document that cannot be built (#483) reserves no code: createFromCloud() still serves a file already
+        // saved, otherwise it stops.
+        $fileName = '' === CreditNoteSupport::blockedReason($ordersData[0])
+            ? GeneralFields::getGeneralInvoiceOptionCountryState() . $VatNumber . '_' . self::progressiveFileNumber($ordersData)
+            : '';
 
         $ordersData[0]->filename = $fileName;
 
-        $style = Plugin::getPluginDirUrl('/assets/css/invoice/fatturaPA_v1.2.2.xsl');
+        $style = self::xmlStyleUrl();
         if ($style && $ordersData[0]->view) {
             $this->addProcessingInstruction(
                 'xml-stylesheet',
@@ -2000,7 +2441,66 @@ final class CreateXml
             );
         }
 
+        if (\WcElectronInvoice\Functions\packageShips('germany-bundle') && \WcElectronInvoice\GermanyBundle::isFormat($requestedFormat)) {
+            return $this->createFromCloud($ordersData, $requestedFormat);
+        }
+
         return $this->createFromCloud($ordersData);
+    }
+
+    /**
+     * Store (or clear) the SdI via POP validation errors of a document.
+     *
+     * The stored text names each field in plain words with the value sent, the reason and, when known, a suggestion;
+     * the path and code sent by the API stay on the last line of each block (#286).
+     *
+     * The key follows the real document type (invoice or credit note), the same one the
+     * admin reads back in InvoiceApi::actions(); a credit note writing under the invoice
+     * key made its errors invisible and overwrote those of the invoice (#227).
+     *
+     * @param object|null $order          Provider document (order or refund).
+     * @param object      $integrationRes Decoded pop-api response of the SdI via POP call.
+     * @param string      $orderType      Type of the document: shop_order or shop_order_refund.
+     *
+     * @return void
+     */
+    public static function syncSdiValidationErrors($order, $integrationRes, string $orderType): void
+    {
+        if (! $order || ! is_object($integrationRes)) {
+            return;
+        }
+
+        $errorsMetaKey = \WcElectronInvoice\Functions\buildValidationErrorsMetaKey(
+            'sdi_pop',
+            \WcElectronInvoice\Functions\resolveDocumentTypeFromOrderType($orderType)
+        );
+
+        if (empty($integrationRes->success)) {
+            $violations = (array)($integrationRes->response->data->violations ?? []);
+            if (empty($violations)) {
+                return;
+            }
+
+            // The readable description of the violations lives with the SdI channel code, which a package for
+            // other channels does not ship: such a package never receives an SdI validation answer.
+            if (! \WcElectronInvoice\Functions\packageShips('other-channels')) {
+                return;
+            }
+
+            $detail = $integrationRes->response->data->detail ?? '';
+            $text   = \WcElectronInvoice\Functions\formatSdiViolationsText(
+                \WcElectronInvoice\Functions\describeSdiViolations($violations),
+                is_string($detail) ? $detail : ''
+            );
+
+            $order->update_meta($errorsMetaKey, $text);
+
+            return;
+        }
+
+        if (! empty($integrationRes->data)) {
+            $order->delete_meta($errorsMetaKey);
+        }
     }
 
     /**
@@ -2016,20 +2516,69 @@ final class CreateXml
      */
     public function createFromCloud($ordersData, $returnFile = 'xml')
     {
-        $paramArgs = \WcElectronInvoice\Functions\filterInput($_GET, 'param_args', FILTER_UNSAFE_RAW);
+        $paramArgs = \WcElectronInvoice\Functions\isParamArgsPreviewRequested();
         $obj       = (object)$ordersData[0];
 
         if (! $paramArgs) {
+            $localFileData = [
+                'id'             => $obj->id,
+                'order_provider' => $obj->order_provider,
+                'document_type'  => $obj->document_type ?? $obj->order_type ?? 'shop_order',
+                'parent_id'      => $obj->parent_id ?? 0,
+                'view'           => $obj->view ?? false,
+                'save'           => $obj->save ?? false,
+                'save_bulk'      => $obj->save_bulk ?? false,
+            ];
+
+            // The saved file of the document is used instead of building it again (#467), except when the request
+            // sends the document: the call to the API is the send itself, so it always goes on.
+            // A file saved before the merchant chose the nature of the lines without VAT is not used (#532).
+            $outdated = \WcElectronInvoice\Functions\packageShips('other-channels') &&
+                        \WcElectronInvoice\ItalianZeroRate::savedFileIsOutdated($obj);
+
+            if ('xml' === $returnFile && ! $outdated && ! self::isDocumentSendRequest()) {
+                $savedFile = \WcElectronInvoice\Functions\savedDocumentXmlPath($localFileData);
+                if ('' !== $savedFile) {
+                    // The ZIP of the documents takes the file (as processFileBatch() does).
+                    if (! empty($obj->save_bulk) || self::isFileBatchRequest()) {
+                        return $savedFile;
+                    }
+
+                    // A caller of the plugin (AJAX, cron, order completion, e-mail attachment, membership plugins)
+                    // reads the body, with the same answer as after a build (popApi()). A download or a view link
+                    // goes on to returnLocalFile().
+                    if (! ExportRequest::isAuthorized()) {
+                        if (! defined('WC_EL_INV_IS_XML_RESPONSE')) {
+                            define('WC_EL_INV_IS_XML_RESPONSE', true);
+                        }
+                        @header('Content-Type: application/xml; charset=' . get_option('blog_charset'));
+                        \WcElectronInvoice\Functions\emitDocumentBody(trim((string)\WcElectronInvoice\Functions\fsGetContents($savedFile)));
+
+                        return;
+                    }
+                }
+            }
+
             // Return local file if exist
-            returnLocalFile(
-                [
-                    'id'             => $obj->id,
-                    'order_provider' => $obj->order_provider,
-                    'view'           => $obj->view ?? false,
-                    'save'           => $obj->save ?? false,
-                    'save_bulk'      => $obj->save_bulk ?? false,
-                ], $returnFile);
+            if (! $outdated) {
+                returnLocalFile($localFileData, $returnFile);
+            }
         }
+
+        // No invalid credit note for a refund without items (#483): after the saved files, before any call.
+        CreditNoteSupport::assertSupported($obj);
+
+        if (! \WcElectronInvoice\Functions\checkOptions('general')) {
+            \WcElectronInvoice\Functions\flagMissingFiscalDataForNextAdminView();
+            \WcElectronInvoice\Functions\flagOrderMissingFiscalData($obj->id, $obj->order_provider);
+            \WcElectronInvoice\Functions\notifyAdminMissingFiscalDataByEmail();
+            \WcElectronInvoice\Functions\log('createFromCloud blocked: minimal fiscal data (General tab) is incomplete');
+
+            return __("This document could not be generated: complete your company's fiscal data in the General settings tab first.",
+                WC_EL_INV_TEXTDOMAIN);
+        }
+
+        \WcElectronInvoice\Functions\clearOrderMissingFiscalData($obj->id, $obj->order_provider);
 
         // If receipt invoice_type is private
         if ('receipt' === $obj->choice_type) {
@@ -2070,9 +2619,8 @@ final class CreateXml
          */
         $ordersProviderQuery = \WcElectronInvoice\Providers\OrderQuery::instance();
         $providers           = $ordersProviderQuery->get_providers();
-        // Default vies check is active
-        $invoiceViesCheck = isWooCommerceActive() && count($providers) === 1 ? TaxFields::getViesCheck() : 'yes';
-        $vies             = false;
+        $invoiceViesCheck    = isWooCommerceActive() && count($providers) === 1 ? TaxFields::getViesCheck() : 'yes';
+        $vies                = false;
         if ('yes' === $invoiceViesCheck) {
             // Return vies meta data
             if ('yes' === $viesCheckOrderMeta || 1 === (int)$viesCheckOrderMeta || true === $viesCheckOrderMeta) {
@@ -2082,12 +2630,11 @@ final class CreateXml
                 $customerCountry   = $this->customerCountry($ordersData);
                 if ($customerVatNumber && $customerCountry) {
                     $vies = InvoiceFields::viesCheck($customerVatNumber, $customerCountry, true);
-                    if (! is_bool($vies)) {
-                        $vies = (is_object($vies) && $vies->valid);
-                    }
                 }
             }
         }
+
+        $transfereeCountryId = (string)$this->customerCountry($ordersData);
 
         // Prefix
         $prefix = OptionPage::init()->getOptions("prefix_{$docType}_number");
@@ -2097,15 +2644,14 @@ final class CreateXml
         $suffixYear       = OptionPage::init()->getOptions('suffix_year_invoice_number');
         $suffixYearFormat = OptionPage::init()->getOptions('suffix_year_format_invoice_number') ?: 'Y';
         if ('on' === $suffixYear) {
-            $suffix = date($suffixYearFormat);
+            // Site-local year, consistent with the numeration series context.
+            $suffix = current_time($suffixYearFormat);
         } else {
             $suffix = isset($suffix) && '' !== $suffix ? $suffix : '';
         }
 
-        $level = \WcElectronInvoice\Wizard::popGetUserLevel();
-        if ('credit_note' === $docType && ! \WcElectronInvoice\Wizard::isUserLevelGte($level, 'growth')) {
-            wp_die(esc_html__('Error: The free plan does not allow credit note creation.', WC_EL_INV_TEXTDOMAIN));
-        }
+        $shopCountry = GeneralFields::getGeneralInvoiceOptionCountryState();
+        $isSdiCountryContext = Integrations::isSdiCountryContext($shopCountry);
 
         /**
          * Init params data
@@ -2118,15 +2664,16 @@ final class CreateXml
         $params['user_agent']         = 'wordpress';
         $params['data']               = array(
             'id'                     => $obj->id,
+            'parent_id'              => 'credit_note' === $docType ? $obj->parent_id : null,
             'order_provider'         => $obj->order_provider,
-            'xml_style'              => Plugin::getPluginDirUrl('/assets/css/invoice/fatturaPA_v1.2.2.xsl'),
+            'xml_style'              => self::xmlStyleUrl(),
             'view'                   => $obj->view ?? false,
             'save'                   => $obj->save ?? false,
             'save_bulk'              => $obj->save_bulk ?? false,
             'filename'               => $obj->filename, // File name
             'type'                   => $docType, // Invoice, Receipt or Credit note
             'version'                => $this->version($ordersData),
-            'sdi_type'               => $obj->sdi_type,
+            'sdi_type'               => (string) ($obj->sdi_type ?? ''),
             'customer_type'          => $obj->invoice_type,
             'nature'                 => apply_filters('wc_el_inv-nature', $nature),
             'ref_normative'          => apply_filters('wc_el_inv-ref_normative', $refNorm),
@@ -2138,7 +2685,6 @@ final class CreateXml
                     'country_id' => GeneralFields::getGeneralInvoiceOptionCountryState(),
                     'id_code'    => GeneralFields::getGeneralInvoiceTransmitterOptionVatNumber() ?: GeneralFields::getGeneralInvoiceOptionVatNumber(),
                 ),
-                'progressive'         => $this->progressiveUniqueCode($ordersData),
                 'transmitter_format'  => $this->formatTransmission($ordersData),
                 'sdi_code'            => $this->codeOrPec($ordersData, 'code'),
                 'transmitter_contact' => array(
@@ -2160,9 +2706,11 @@ final class CreateXml
                     //'last_name' => '',
                 ),
                 'place'            => array(
-                    'address'     => GeneralFields::getGeneralInvoiceOptionAddress(),
+                    'address'     => $this->normalizeDocumentBusinessText(GeneralFields::getGeneralInvoiceOptionAddress(),
+                        true),
                     'zip_code'    => GeneralFields::getGeneralInvoiceOptionPostCode(),
-                    'city'        => GeneralFields::getGeneralInvoiceOptionCity(),
+                    'city'        => $this->normalizeDocumentBusinessText(GeneralFields::getGeneralInvoiceOptionCity(),
+                        true),
                     'province_id' => GeneralFields::getGeneralInvoiceOptionCountryProvince(),
                     'country_id'  => GeneralFields::getGeneralInvoiceOptionCountryState(),
                 ),
@@ -2180,20 +2728,21 @@ final class CreateXml
             'transferee_client'      => array(
                 'personal_data' => array(
                     'tax_id_vat'   => array(
-                        'country_id' => $this->customerCountry($ordersData),
+                        'country_id' => $transfereeCountryId,
                         'id_code'    => $this->customerVatNumber($ordersData),
                     ),
                     'tax_id_code'  => $this->customerTaxCodeNumber($ordersData) ?? '',
                     'company_name' => $this->customerCompany($ordersData) ?? '',
                     'first_name'   => $this->customerName($ordersData) ?? '',
                     'last_name'    => $this->customerLastName($ordersData) ?? '',
+                    'email'        => $this->customerEmail($ordersData) ?? '',
                 ),
                 'place'         => array(
                     'address'     => $this->customerAddress($ordersData),
                     'zip_code'    => $this->customerPostCode($ordersData),
                     'city'        => $this->customerCity($ordersData),
                     'province_id' => $this->customerState($ordersData),
-                    'country_id'  => $this->customerCountry($ordersData),
+                    'country_id'  => $transfereeCountryId,
                 ),
             ),
             // FatturaElettronicaBody
@@ -2202,14 +2751,13 @@ final class CreateXml
                 'general_data'          => array(
                     'doc_type'       => $this->documentType($obj),
                     'currency'       => apply_filters('wc_el_inv-xml_currency', 'EUR', $obj->currency),
-                    'date'           => $this->dateInvoice($obj),
+                    'date'           => self::dateInvoice($obj),
                     'invoice_number' => $this->invoiceNumber($obj),
                     'invoice_prefix' => apply_filters("wc_el_inv-prefix_invoice", $prefix, $obj),
                     'invoice_suffix' => $suffix,
                 ),
                 // #2.1.1.7
-                'provident_fund'        => array(
-                    //'amount_contribution_fund' => '',
+                'provident_fund'        => array(//'amount_contribution_fund' => '',
                 ),
                 // #2.1.1.9
                 'total_document_amount' => $this->numberFormat(
@@ -2241,22 +2789,27 @@ final class CreateXml
             ),
         );
 
+        Integrations::stripNonSdiInvoiceFields($params, $isSdiCountryContext);
+
         /**
          * CedentePrestatore: personal info
          */
         if (GeneralFields::getGeneralInvoiceOptionCompanyName()) {
-            $params['data']['transfer_lender']['personal_data']['company_name'] = GeneralFields::getGeneralInvoiceOptionCompanyName();
+            $params['data']['transfer_lender']['personal_data']['company_name'] = $this->normalizeDocumentBusinessText(GeneralFields::getGeneralInvoiceOptionCompanyName(),
+                true);
         }
         if (! GeneralFields::getGeneralInvoiceOptionCompanyName()) {
-            $params['data']['transfer_lender']['personal_data']['first_name'] = GeneralFields::getGeneralInvoiceOptionName();
-            $params['data']['transfer_lender']['personal_data']['last_name']  = GeneralFields::getGeneralInvoiceOptionSurname();
+            $params['data']['transfer_lender']['personal_data']['first_name'] = $this->normalizeDocumentBusinessText(GeneralFields::getGeneralInvoiceOptionName(),
+                true);
+            $params['data']['transfer_lender']['personal_data']['last_name']  = $this->normalizeDocumentBusinessText(GeneralFields::getGeneralInvoiceOptionSurname(),
+                true);
         }
 
         /**
          * DatiFattureCollegate: Credit note -> Invoice connected
          */
         if ('shop_order_refund' === $obj->order_type) {
-            $docID                                            = $this->docID($obj);
+            $docID                                            = $this->docID($obj, 'connected_invoice');
             $params['data']['connected_invoice_data']['id']   = $docID;
             $params['data']['connected_invoice_data']['date'] = $this->dateCompleted($obj, true);
         } else {
@@ -2264,6 +2817,26 @@ final class CreateXml
             $params['data']['purchase_order_data']['id']   = "#{$docID}";
             $params['data']['purchase_order_data']['date'] = $this->dateCompleted($obj);
         }
+
+        /**
+         * Delivery country of an intra-EU supply of goods (PEPPOL, VATEX-EU-IC): shipping country, else billing.
+         * A credit note carries the country of the invoice it reverses: the shipping address of the parent order
+         * (a refund has none), read only when it is needed.
+         */
+        Integrations::addPeppolDeliveryData(
+            $params,
+            Integrations::isPeppolContext(),
+            'shop_order_refund' === $obj->order_type
+                ? function () use ($obj): array {
+                    $parentOrder = OrderQuery::instance()->getProviderOrder((int)($obj->parent_id ?? 0), $obj->order_provider);
+
+                    return is_object($parentOrder) && method_exists($parentOrder, 'get_data')
+                        ? (array)($parentOrder->get_data()['shipping'] ?? array())
+                        : array();
+                }
+                : ($obj->shipping ?? array()),
+            $obj->billing ?? array()
+        );
 
         /**
          * Invoice Body > Provident fund (Rivalsa INPS)
@@ -2297,23 +2870,45 @@ final class CreateXml
         }
 
         /**
+         * Refunds of the order and the invoice (#386): an invoice not yet sent follows the refunds of the order, a sent
+         * invoice never changes (its refund belongs to the credit note).
+         */
+        $invoiceFollowsRefunds = $this->invoiceFollowsRefunds($obj, $provider);
+        $refundedWcOrder       = null;
+        if ($invoiceFollowsRefunds && 'woocommerce' === $provider && function_exists('wc_get_order')) {
+            $refundedWcOrder = wc_get_order((int)$obj->id);
+        }
+
+        /**
          * Order items (shop_order)
          */
-        if (! empty($obj->items) && 'shop_order' === $obj->order_type) {
+        $noWCRefund = (! empty($obj->items) &&
+                       empty($obj->current_refund_items) &&
+                       'shop_order_refund' === $obj->order_type &&
+                       apply_filters('wc_el_inv-provider_order_refund_use_order_items', 'woocommerce') !== $provider
+        );
+        if (! empty($obj->items) && 'shop_order' === $obj->order_type ||
+            // (*) PMPro use order items for refund
+            $noWCRefund
+        ) {
             // ********************************************************************************************** //
             // Shop order items
             // ********************************************************************************************** //
             foreach ($obj->items as $item) {
+                // Item refunded before the invoice is sent: the line goes down with the total
+                if ($refundedWcOrder && 'shop_order' === $obj->order_type && isset($item['id'])) {
+                    $refunded = \WcElectronInvoice\Functions\refundedFiguresForOrderItem($refundedWcOrder, (int)$item['id']);
+                    $item     = \WcElectronInvoice\Functions\invoiceLineNetOfRefund(
+                        $item,
+                        $refunded['qty'],
+                        $refunded['total'],
+                        $refunded['tax']
+                    );
+                }
+
                 $id           = isset($item['variation_id']) && '0' !== $item['variation_id'] ? $item['variation_id'] : $item['product_id'];
                 $itemTotalTax = $item['total_tax'];
-				/*
-                if ($vies && 'cozmoslabspms' === $obj->provider) {
-					// todo: why? this doesn't make any sense.
-                    $itemTotalTax = 0;
-                }
-				*/
-
-                $gift = getPostMeta('_active_gift_product', null, $id, true, 'product', $obj->provider);
+                $gift         = getPostMeta('_active_gift_product', null, $id, true, 'product', $obj->provider);
 
                 // product code
                 $code = isset($id) && 0 !== (int)$id ? "{$id}" : $item['id'];
@@ -2374,7 +2969,7 @@ final class CreateXml
                     // Reverse charge
                     if ($nature && true === $vies &&
                         in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(), true) &&
-                        'IT' !== $this->customerCountry($ordersData)
+                        GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
                     ) {
                         $itemRate = $this->numberFormat(0, 2);
                     } elseif ($nature && ! in_array($this->customerCountry($ordersData),
@@ -2391,6 +2986,18 @@ final class CreateXml
                     }
                 }
 
+                $PrezzoUnitario = apply_filters('wc_el_inv-shop_item_unit_price',
+                    $PrezzoUnitario,
+                    $obj->id, // order id
+                    $obj->order_provider // provider
+                );
+
+                $PrezzoTotale = apply_filters('wc_el_inv-shop_item_total_price',
+                    $PrezzoTotale,
+                    $obj->id, // order id
+                    $obj->order_provider // provider
+                );
+
                 // #2.2.1
                 $params['data']['order_items'][] = array(
                     'item_code'        => array(
@@ -2399,14 +3006,14 @@ final class CreateXml
                     ),
                     'item_type'        => 'product',
                     'gift_product'     => $gift,
-                    'description'      => $this->productDescription($item),
+                    'description'      => $this->productDescription($item, $noWCRefund ? 'refund' : null),
                     'quantity'         => $this->numberFormat($item['quantity'], 2),
                     'unit'             => 'N.',
                     'discount_type'    => $discountType ?? '',
-                    'discount_percent' => 0 < $discountPercentage ? $this->numberFormat($discountPercentage) : '',
-                    'discount_amount'  => $this->numberFormat($discountUnit) ?? '',
-                    'unit_price'       => $this->numberFormat($PrezzoUnitario),
-                    'total_price'      => $this->numberFormat($PrezzoTotale),
+                    'discount_percent' => 0 < $discountPercentage ? $this->numberFormat($discountPercentage, 2) : '',
+                    'discount_amount'  => $this->numberFormat($discountUnit, 2) ?? '',
+                    'unit_price'       => $this->numberFormat($PrezzoUnitario, 2),
+                    'total_price'      => $this->numberFormat($PrezzoTotale, 2),
                     'rate'             => $this->numberFormat($itemRate, 2),
                     'total_tax'        => abs($itemTotalTax),
                 );
@@ -2415,6 +3022,7 @@ final class CreateXml
             if (! empty($obj->items_fee)) {
                 $itemsFees    = $obj->items_fee;
                 $itemFeeTotal = $itemFeeTotalTax = $refundFee = $rate = $itemFeeName = null;
+                $addDutyLine  = false;
                 // Set data fee
                 foreach ($itemsFees as $key => $itemFees) {
                     if (! isset($itemFees['refund_fee'])) {
@@ -2469,6 +3077,19 @@ final class CreateXml
                         $itemFeeTotal    = isset($itemsFees[$key]['total']) ? $itemsFees[$key]['total'] : null;
                         $itemFeeTotalTax = isset($itemsFees[$key]['total_tax']) ? $itemsFees[$key]['total_tax'] : null;
 
+                        // Fee refunded before the invoice is sent: the line goes down with the total (#386)
+                        if ($refundedWcOrder && 'shop_order' === $obj->order_type && isset($itemFees['id'])) {
+                            $refundedFee = \WcElectronInvoice\Functions\refundedFiguresForOrderItem($refundedWcOrder, (int)$itemFees['id'], 'fee');
+                            $netFee      = \WcElectronInvoice\Functions\invoiceLineNetOfRefund(
+                                array('quantity' => 1, 'subtotal' => $itemFeeTotal, 'total' => $itemFeeTotal, 'total_tax' => $itemFeeTotalTax),
+                                0.0,
+                                $refundedFee['total'],
+                                $refundedFee['tax']
+                            );
+                            $itemFeeTotal    = $netFee['total'];
+                            $itemFeeTotalTax = $netFee['total_tax'];
+                        }
+
                         // Zero rate if total tax is zero
                         if (0.00 === floatval($itemFeeTotalTax)) {
                             $rate = 0;
@@ -2509,7 +3130,7 @@ final class CreateXml
                                         in_array($this->customerCountry($ordersData),
                                             GeneralFields::getEuCountries(),
                                             true) &&
-                                        'IT' !== $this->customerCountry($ordersData)
+                                        GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
                                     ) {
                                         $itemRate = $this->numberFormat(0, 2);
                                     } elseif ($nature && ! in_array($this->customerCountry($ordersData),
@@ -2540,45 +3161,49 @@ final class CreateXml
                             );
                         }
                     }
-                }
-                if (0.00 !== floatval($itemFeeTotal) || 0.00 !== floatval($itemFeeTotalTax)) {
-                    // #2.2.1
-                    $stampDutyFeeName = apply_filters('wc_el_inv-stamp_duty_name', 'Imposta di Bollo');
-                    if ($stampDutyFeeName === $itemFeeName) {
-                        // Virtual Duty charged to the customer
-                        $addDuty            = OptionPage::init()->getOptions('add_stamp_duty');
-                        $paidCustomerDuty   = OptionPage::init()->getOptions('stamp_duty_paid_customer');
-                        $totalsNoTaxProduct = getNoTaxProductItemsTotals($obj->items);
-                        if ('shop_order' === $obj->order_type &&
-                            (! $taxesProvider->is_tax_enabled() && ! $nature && ! $refNorm) ||
-                            ($totalsNoTaxProduct > 0.00) ||
-                            true === apply_filters('wc_el_inv-stamp_duty_by_customer_apply', false, $obj)
-                        ) {
-                            if ('on' === $addDuty && 'on' === $paidCustomerDuty) {
-                                if ((isset($obj->total_tax) && 0 === (int)$obj->total_tax) ||
+
+                    if (0.00 !== floatval($itemFeeTotal) || 0.00 !== floatval($itemFeeTotalTax)) {
+                        // #2.2.1
+                        $stampDutyFeeName = apply_filters('wc_el_inv-stamp_duty_name', 'Imposta di Bollo');
+                        if ($stampDutyFeeName === $itemFeeName) {
+                            // Virtual Duty charged to the customer
+                            $addDuty            = OptionPage::init()->getOptions('add_stamp_duty');
+                            $paidCustomerDuty   = OptionPage::init()->getOptions('stamp_duty_paid_customer');
+                            $totalsNoTaxProduct = getNoTaxProductItemsTotals($obj->items);
+                            if ('shop_order' === $obj->order_type &&
+                                (
+                                    (! $taxesProvider->is_tax_enabled() && ! $nature && ! $refNorm) ||
+                                    ($totalsNoTaxProduct > 0.00) ||
                                     true === apply_filters('wc_el_inv-stamp_duty_by_customer_apply', false, $obj)
-                                ) {
-                                    if (floatval($obj->total) > floatval('77.47')) {
-                                        // #2.2.1
-                                        $params['data']['order_items'][] = array(
-                                            'item_code'        => array(
-                                                'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
-                                                'value' => apply_filters('wc_el_inv-CODE_STAMP_DUTY',
-                                                    self::CODE_STAMP_DUTY),
-                                            ),
-                                            'item_type'        => 'stamp_duty_fee',
-                                            'description'      => __('Virtual stamp duty charged to the customer',
-                                                WC_EL_INV_TEXTDOMAIN),
-                                            'quantity'         => $this->numberFormat('1', 2),
-                                            'unit'             => 'N.',
-                                            'discount_type'    => '',
-                                            'discount_percent' => '',
-                                            'discount_amount'  => '',
-                                            'unit_price'       => $this->numberFormat(2),
-                                            'total_price'      => $this->numberFormat(2),
-                                            'rate'             => $this->numberFormat(0, 2),
-                                            'total_tax'        => abs($obj->total_tax),
-                                        );
+                                )
+                            ) {
+                                if ('on' === $addDuty && 'on' === $paidCustomerDuty) {
+                                    if ((isset($obj->total_tax) && 0 === (int)$obj->total_tax) ||
+                                        true === apply_filters('wc_el_inv-stamp_duty_by_customer_apply', false, $obj)
+                                    ) {
+                                        if (floatval($obj->total) > floatval('77.47') && ! $addDutyLine) {
+                                            $addDutyLine = true;
+                                            // #2.2.1
+                                            $params['data']['order_items'][] = array(
+                                                'item_code'        => array(
+                                                    'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
+                                                    'value' => apply_filters('wc_el_inv-CODE_STAMP_DUTY',
+                                                        self::CODE_STAMP_DUTY),
+                                                ),
+                                                'item_type'        => 'stamp_duty_fee',
+                                                'description'      => __('Virtual stamp duty charged to the customer',
+                                                    WC_EL_INV_TEXTDOMAIN),
+                                                'quantity'         => $this->numberFormat('1', 2),
+                                                'unit'             => 'N.',
+                                                'discount_type'    => '',
+                                                'discount_percent' => '',
+                                                'discount_amount'  => '',
+                                                'unit_price'       => $this->numberFormat(2),
+                                                'total_price'      => $this->numberFormat(2),
+                                                'rate'             => $this->numberFormat(0, 2),
+                                                'total_tax'        => abs($obj->total_tax),
+                                            );
+                                        }
                                     }
                                 }
                             }
@@ -2605,43 +3230,20 @@ final class CreateXml
                         $shippingData  = $item->get_data();
                         $shippingTitle = $shippingData['name'];
                         // Get tax by country
-                        $country = $this->customerCountry($ordersData);
-                        $city    = strtoupper($this->customerCity($ordersData));
-                        $taxes   = $taxesProvider->get_rates_for_tax_class($item->get_tax_class());
-                        if (! empty($taxes)) {
-                            $taxRates = array();
-
-                            foreach ($taxes as $tax) {
-                                $taxRates = $tax;
-
-                                // Get tax rate from taxes by country
-                                if ($tax->tax_rate_country === $country &&
-                                    0 === (int)$tax->city_count
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-
-                                // Get tax rate from taxes by country and city
-                                if ($tax->tax_rate_country === $country &&
-                                    0 < (int)$tax->city_count &&
-                                    in_array($city, $tax->city, true)
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-                            }
-                        }
+                        $country  = $this->customerCountry($ordersData);
+                        $city     = strtoupper($this->customerCity($ordersData));
+                        $taxRates = $this->resolveShippingItemTaxRate($taxesProvider, $item, $country, $city);
 
                         if (! empty($taxRates) && is_object($taxRates)) {
-                            $id = $taxRates->tax_rate_id;
-                            // Refund total
-                            $refunded = floatval($orderForShipping->get_total_refunded_for_item($itemID,
-                                'shipping'));
+                            $taxRateId = $this->resolveShippingItemTaxRateId($taxesProvider, $item, $taxRates);
+                            // Refund total: only an invoice not yet sent follows the refunds (#386)
+                            $refunded = $invoiceFollowsRefunds
+                                ? floatval($orderForShipping->get_total_refunded_for_item($itemID, 'shipping'))
+                                : 0.0;
                             // Refund tax
-                            if (1 === intval($taxRates->tax_rate_shipping)) {
+                            if ($invoiceFollowsRefunds && 1 === intval($taxRates->tax_rate_shipping) && null !== $taxRateId) {
                                 $refundedTax = floatval($orderForShipping->get_tax_refunded_for_item($itemID,
-                                    $id[0],
+                                    $taxRateId,
                                     'shipping')
                                 );
                             }
@@ -2653,7 +3255,7 @@ final class CreateXml
                             $obj->shipping_total = $this->numberFormat(0);
                         } else {
 
-                            if (isset($obj->items_shipping[1]) && is_array($obj->items_shipping[1])) {
+                            if ($invoiceFollowsRefunds && isset($obj->items_shipping[1]) && is_array($obj->items_shipping[1])) {
                                 $dataShippingPartialRefund = $obj->items_shipping[1]['refund_shipping'];
                                 $totalShipping             = $orderForShipping->get_shipping_total() - $dataShippingPartialRefund['total'];
                                 $totalShippingTax          = $orderForShipping->get_shipping_tax() - $dataShippingPartialRefund['total_tax'];
@@ -2706,7 +3308,7 @@ final class CreateXml
                             if ($nature && true === $vies &&
                                 in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(),
                                     true) &&
-                                'IT' !== $this->customerCountry($ordersData)
+                                GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
                             ) {
                                 $itemRate = $this->numberFormat(0, 2);
                             } elseif ($nature && ! in_array($this->customerCountry($ordersData),
@@ -2724,7 +3326,7 @@ final class CreateXml
                                 'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_SHIPPING),
                             ),
                             'item_type'        => 'shipping',
-                            'description'      => \WcElectronInvoice\Functions\stripTags($shippingDescForInvoice, true),
+                            'description'      => $this->normalizeDocumentBusinessText($shippingDescForInvoice, true),
                             'quantity'         => $this->numberFormat('1', 2),
                             'unit'             => 'N.',
                             'discount_type'    => '',
@@ -2738,7 +3340,7 @@ final class CreateXml
                     }
                 }
             }
-			
+
             // ********************************************************************************************** //
             // Refund order
             // ********************************************************************************************** //
@@ -2763,8 +3365,8 @@ final class CreateXml
                 // Get tax by country
                 $country = $this->customerCountry($ordersData);
 
-                // Refund product
-                if ($product) {
+                // Refund product: a line of a product that no longer exists (deleted, product id 0) is still a document line
+                if ($product || $this->isRefundProductLine($item)) {
                     // Zero rate if total tax is zero
                     if ((0.00 === floatval($item['total_tax']))) {
                         $rate = 0;
@@ -2773,7 +3375,7 @@ final class CreateXml
                     }
 
                     // Set item meta data
-                    $item['meta_data'] = $refundItemMeta[$id];
+                    $item['meta_data'] = $refundItemMeta[$id] ?? array();
 
                     // Unit price
                     $unitPrice    = multiCurrencyConversion($this->calcUnitPrice($item, $ordersData, $vies),
@@ -2793,7 +3395,7 @@ final class CreateXml
                         if ($nature && true === $vies &&
                             in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(),
                                 true) &&
-                            'IT' !== $this->customerCountry($ordersData)
+                            GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
                         ) {
                             $itemRate = $this->numberFormat(0, 2);
                         } elseif ($nature && ! in_array($this->customerCountry($ordersData),
@@ -2843,6 +3445,7 @@ final class CreateXml
                         $taxRates = array();
                         if ($taxClass) {
                             $taxes = $taxesProvider->get_rates_for_tax_class($taxClass);
+                            $city  = strtoupper($this->customerCity($ordersData));
                             foreach ($taxes as $tax) {
                                 $taxRates = $tax;
 
@@ -2915,7 +3518,7 @@ final class CreateXml
                                     in_array($this->customerCountry($ordersData),
                                         GeneralFields::getEuCountries(),
                                         true) &&
-                                    'IT' !== $this->customerCountry($ordersData)
+                                    GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
                                 ) {
                                     $itemRate = $this->numberFormat(0, 2);
                                 } elseif ($nature && ! in_array($this->customerCountry($ordersData),
@@ -2973,32 +3576,9 @@ final class CreateXml
                         $shippingData  = $shipItem->get_data();
                         $shippingTitle = $shippingData['name'];
                         // Get tax by country
-                        $country = $this->customerCountry($ordersData);
-                        $city    = strtoupper($this->customerCity($ordersData));
-
-                        $taxes = $taxesProvider->get_rates_for_tax_class($shipItem->get_tax_class());
-                        if (! empty($taxes)) {
-                            foreach ($taxes as $tax) {
-                                $taxRates = $tax;
-
-                                // Get tax rate from taxes by country
-                                if ($tax->tax_rate_country === $country &&
-                                    0 === (int)$tax->city_count
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-
-                                // Get tax rate from taxes by country and city
-                                if ($tax->tax_rate_country === $country &&
-                                    0 < (int)$tax->city_count &&
-                                    in_array($city, $tax->city, true)
-                                ) {
-                                    $taxRates = $tax;
-                                    break;
-                                }
-                            }
-                        }
+                        $country  = $this->customerCountry($ordersData);
+                        $city     = strtoupper($this->customerCity($ordersData));
+                        $taxRates = $this->resolveShippingItemTaxRate($taxesProvider, $shipItem, $country, $city);
                     }
 
                     // Rate based local tax
@@ -3036,7 +3616,7 @@ final class CreateXml
                         if ($nature && true === $vies &&
                             in_array($this->customerCountry($ordersData), GeneralFields::getEuCountries(),
                                 true) &&
-                            'IT' !== $this->customerCountry($ordersData)
+                            GeneralFields::getGeneralInvoiceOptionCountryState() !== $this->customerCountry($ordersData)
                         ) {
                             $itemRate = $this->numberFormat(0, 2);
                         } elseif ($nature && ! in_array($this->customerCountry($ordersData),
@@ -3047,7 +3627,7 @@ final class CreateXml
                             $itemRate = $this->numberFormat($shippingRate, 2);
                         }
                     }
-					
+
                     // #2.2.1
                     $params['data']['order_items'][] = array(
                         'item_code'        => array(
@@ -3055,9 +3635,10 @@ final class CreateXml
                             'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_SHIPPING),
                         ),
                         'item_type'        => 'shipping_refund',
-                        'description'      => \WcElectronInvoice\Functions\stripTags(esc_html__('Refund: ',
-                                WC_EL_INV_TEXTDOMAIN) . $shippingDescForInvoice,
-                            true),
+                        'description'      => $this->normalizeDocumentBusinessText(
+                            esc_html__('Refund: ', WC_EL_INV_TEXTDOMAIN) . $shippingDescForInvoice,
+                            true
+                        ),
                         'quantity'         => $this->numberFormat('1', 2),
                         'unit'             => 'N.',
                         'discount_type'    => '',
@@ -3071,8 +3652,8 @@ final class CreateXml
                 }
             }
         }
-        // No items refunded
-        if ('shop_order_refund' === $obj->order_type &&
+        // No items refunded (only WC provider)
+        if ('woocommerce' === $provider && 'shop_order_refund' === $obj->order_type &&
             empty($obj->current_refund_items) &&
             floatval(abs($obj->amount)) === floatval(abs($obj->refunded['total_refunded']))
         ) {
@@ -3083,7 +3664,7 @@ final class CreateXml
             $params['data']['order_items'][] = array(
                 'item_code'        => array(
                     'type'  => apply_filters('wc_el_inv-CODE_TYPE', self::CODE_TYPE),
-                    'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_SHIPPING),
+                    'value' => apply_filters('wc_el_inv-CODE_SHIPPING', self::CODE_REFUND),
                 ),
                 'item_type'        => 'total_refunded',
                 'description'      => sprintf('%s %s', esc_html__('Refund: ', WC_EL_INV_TEXTDOMAIN), "{$obj->reason}"),
@@ -3099,6 +3680,9 @@ final class CreateXml
             );
         }
 
+        // PEPPOL: no exemption code next to lines that all carry VAT (the API refuses it, PVC-04)
+        Integrations::dropPeppolNatureFromTaxedDocument($params, Integrations::isPeppolContext());
+
         // Used for ImportoPagamento
         $summaryRate = array();
         if (! empty($params['data']['order_items'])) {
@@ -3106,9 +3690,24 @@ final class CreateXml
                 $lineItem                       = (object)$item;
                 $summaryRate[$lineItem->rate][] = [
                     'total'     => $this->numberFormat((float)$lineItem->total_price - (float)$lineItem->discount_amount),
-                    'total_tax' => $lineItem->total_tax,
+                    'total_tax' => (float)$lineItem->total_tax,
                 ];
             }
+        }
+
+        // Lines without VAT, where the component is shipped: stops what cannot say their nature (#532).
+        $italianZeroRate = null;
+        if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+            $italianZeroRate = \WcElectronInvoice\ItalianZeroRate::apply(
+                $params,
+                $obj,
+                \WcElectronInvoice\ItalianZeroRate::isSdiSend($obj),
+                ! $paramArgs,
+                'xml' === $returnFile
+            );
+            $params  = $italianZeroRate['params'];
+            $nature  = $italianZeroRate['nature'] ?? $nature;
+            $refNorm = $italianZeroRate['ref'] ?? $refNorm;
         }
 
         /**
@@ -3151,38 +3750,84 @@ final class CreateXml
         /**
          * API POST request
          */
-        $getXmlState         = \WcElectronInvoice\Functions\filterInput($_GET, 'xml_state', FILTER_UNSAFE_RAW);
+        $getXmlState         = ExportRequest::get('xml_state');
         $invoiceCountryState = GeneralFields::getGeneralInvoiceOptionCountryState();
 
         if ($getXmlState) {
             $invoiceCountryState = $getXmlState;
         }
 
+        $languageOverride = \WcElectronInvoice\Functions\resolveDocumentLanguageOverride($transfereeCountryId);
+
         /**
          * Params lists for override data
          */
         $params['data']['overrides'] = [
             'bollo_force_apply' => apply_filters('wc_el_inv-stamp_duty_force_apply', false),
+            'language'          => apply_filters('wc_el_inv-language_force_apply', $languageOverride,
+                $transfereeCountryId, $obj, $ordersData),
+            'client_lang'       => \WcElectronInvoice\Functions\resolveWpLocaleLanguageCode(),
         ];
-		
-	    if ('xml' === $returnFile) {
+
+        /**
+         * Correlation only, not a charge: identifies that this generation is a
+         * prelude to sending through the named SDK-direct addon (fattureincloud,
+         * aruba, sdi-pec). Deliberately a distinct field from the top-level
+         * `integration` key popApi() already branches on for POP-dispatched
+         * sends (Zoho/SdI-via-POP/etc.) — this never triggers that dispatch.
+         * Each addon charges its own send credit separately, only after its
+         * own direct send to the provider succeeds — see
+         * docs/fic-aruba-pec-send-credit-plan.md.
+         */
+        if (! empty($obj->addon)) {
+            $params['data']['source_addon'] = (string)$obj->addon;
+        }
+
+        // From 1/1/2027 the normative references POP writes cite the D.Lgs. 10/2026 (Testo unico IVA), by date of the
+        // document (getpopapi/pop-wordpress#458). Only the payload changes, never the saved values.
+        if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+            $params = \WcElectronInvoice\OtherChannels::applyTuIvaReferences($params);
+        }
+        // A reference written by the merchant is never rewritten (#532).
+        if (isset($italianZeroRate['verbatim'])) {
+            $params['data']['ref_normative'] = $italianZeroRate['verbatim'];
+        }
+
+        $action                  = \WcElectronInvoice\Functions\requestParam('action', 'text', null);
+        $method                  = \WcElectronInvoice\Functions\requestParam('method', 'text', null);
+        $backgroundSyncApiRoute  = self::resolveBackgroundIntegrationRoute($action, $method);
+
+        $debugData = $params['data'] ?? [];
+        \WcElectronInvoice\Functions\log(sprintf(
+            '[createFromCloud] order #%s (%s) → sdi_type=%s | customer_type=%s | first_name=%s | last_name=%s | company=%s | country=%s | vat=%s | tax_code=%s | items=%d',
+            $debugData['id'] ?? '?',
+            $debugData['type'] ?? '?',
+            $debugData['sdi_type'] ?? 'NULL',
+            $debugData['customer_type'] ?? '?',
+            $debugData['transferee_client']['personal_data']['first_name'] ?? '',
+            $debugData['transferee_client']['personal_data']['last_name'] ?? '',
+            $debugData['transferee_client']['personal_data']['company_name'] ?? '',
+            $debugData['transferee_client']['place']['country_id'] ?? '',
+            $debugData['transferee_client']['personal_data']['tax_id_vat']['id_code'] ?? '',
+            $debugData['transferee_client']['personal_data']['tax_id_code'] ?? '',
+            count($debugData['order_items'] ?? [])
+        ));
+
+        if ('xml' === $returnFile && $backgroundSyncApiRoute) {
+            return popApi($backgroundSyncApiRoute, ['method' => 'POST'], $params, 'string');
+        }
+
+        $bundleFormat = \WcElectronInvoice\Functions\packageShips('germany-bundle') && \WcElectronInvoice\GermanyBundle::isFormat($returnFile);
+        if ('xml' === $returnFile || $bundleFormat) {
             /**
-             * Request for XML
+             * Request for XML, or for the document bundle.
              */
 
-            $apiRoute = null;
-            switch ($invoiceCountryState) {
-                default:
-                case 'IT':
-                    if (defined('XML_API_ROUTE') && XML_API_ROUTE) {
-                        $apiRoute = XML_API_ROUTE;
-                    }
-                    break;
-                case 'ES':
-                    if (defined('XML_FACTURAE_API_ROUTE') && XML_FACTURAE_API_ROUTE) {
-                        $apiRoute = XML_FACTURAE_API_ROUTE;
-                    }
-                    break;
+            $apiRoute = self::resolveXmlApiRouteForCountry($invoiceCountryState);
+
+            if ($bundleFormat) {
+                // Ends the request: sends the hybrid PDF or the ZIP of the three files.
+                \WcElectronInvoice\GermanyBundle::createFromCloud((string)$returnFile, $apiRoute, $params, $obj, (string)$invoiceCountryState);
             }
 
             $result = false;
@@ -3194,28 +3839,63 @@ final class CreateXml
             $isXml = isXml($result);
 
             // No valid XML?
-            // Check SDI POP or Webhook integration response (api return JSON not XML)
+            // Check integration response (api return JSON not XML)
             if (! $isXml->valid &&
                 // Ajax or Cron
                 (defined('DOING_AJAX') && DOING_AJAX || defined('DOING_CRON') && DOING_CRON)
             ) {
                 $integrationRes = json_decode($result);
-                if (is_object($integrationRes)) {
+                if (is_object($integrationRes) && 'SDI_via_POP' === $integrationRes->integration) {
+                    $order = OrderQuery::instance()->getProviderOrder($obj->id, $obj->order_provider);
+
+                    self::syncSdiValidationErrors($order, $integrationRes, (string)$obj->order_type);
+
                     if (! $integrationRes->success) {
-                        return json_encode($integrationRes);
+                        return wp_json_encode($integrationRes);
                     }
-                    if (property_exists($integrationRes, 'data') && ! empty($integrationRes->data)) {
+                    if (! empty($integrationRes->data)) {
                         return $result;
                     }
+                } elseif (is_object($integrationRes) && Integrations::answersJsonToCaller((string) ($integrationRes->integration ?? ''))) {
+                    // Peppol, KSeF and France (#536): the native flow reads the JSON answer of the API
+                    return wp_json_encode($integrationRes);
+                } elseif (is_object($integrationRes) && ! empty($integrationRes->connector)) {
+                    // n8n connector response — echo so ob_get_clean() captures it
+                    echo wp_json_encode($integrationRes);
+                    return;
+                } elseif (is_object($integrationRes) && property_exists($integrationRes, 'pop_webhook')) {
+                    // generic sendWebhook response — echo so ob_get_clean() captures it
+                    echo wp_json_encode($integrationRes);
+                    return;
                 }
             }
 
             if (isset($params['data']['save_bulk']) && true === $params['data']['save_bulk']) {
                 // Not valid ?
-                if (! $isXml->valid && 'shop_order' === $obj->order_type) {
+                if (! $isXml->valid) {
+                    $overquotaPayload = \WcElectronInvoice\Functions\extractPopApiOverquotaUiPayload($isXml->xml_string);
+                    if (is_array($overquotaPayload)) {
+                        @header('Content-Type: text/html; charset=' . get_option('blog_charset'));
+                        \WcElectronInvoice\Functions\echoPopApiFallbackPage(\WcElectronInvoice\Functions\buildPopApiOverquotaHtmlFallback($overquotaPayload));
+                        die;
+                    }
+                    $documentErrorPayload = \WcElectronInvoice\Functions\extractPopApiDocumentErrorHtmlPayload($isXml->xml_string);
+                    if (is_array($documentErrorPayload)) {
+                        @header('Content-Type: text/html; charset=' . get_option('blog_charset'));
+                        \WcElectronInvoice\Functions\echoPopApiFallbackPage(\WcElectronInvoice\Functions\buildPopApiDocumentErrorHtmlFallback($documentErrorPayload));
+                        die;
+                    }
                     $isXml->error_message = esc_html__('Request error: xml not valid', WC_EL_INV_TEXTDOMAIN);
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo print_r($isXml, true);
+                    // Full detail (raw API response, libxml errors - can include
+                    // server-side info not meant for the browser) goes to the debug
+                    // log only; the caller only ever sees the clean message above.
+                    \WcElectronInvoice\Functions\log('createFromCloud(): unexpected XML validation failure - ' . print_r($isXml, true)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- legitimate operational logging, not leftover debug code
+                    if (defined('DOING_AJAX') && DOING_AJAX) {
+                        wp_send_json_error(['message' => $isXml->error_message]);
+                        return;
+                    }
+                    @header('Content-Type: text/html; charset=' . get_option('blog_charset'));
+                    \WcElectronInvoice\Functions\echoPopApiFallbackPage(\WcElectronInvoice\Functions\buildPopApiDocumentErrorHtmlFallback(['message' => $isXml->error_message]));
                     die;
                 }
 
@@ -3223,22 +3903,42 @@ final class CreateXml
                 // return the file path
                 return $this->saveXmlFiles($params['data']['filename'], $isXml, $result);
             } else {
+
+                $action = \WcElectronInvoice\Functions\requestParam('action', 'text', null);
+                if ('processFileBatch' === $action && defined('DOING_AJAX') && DOING_AJAX) {
+                    return $this->saveXmlFiles($params['data']['filename'], $isXml, $result);
+                }
+
                 // Not valid ?
-                if (! $isXml->valid && 'shop_order' === $obj->order_type) {
+                if (! $isXml->valid) {
+                    $overquotaPayload = \WcElectronInvoice\Functions\extractPopApiOverquotaUiPayload($isXml->xml_string);
+                    if (is_array($overquotaPayload)) {
+                        @header('Content-Type: text/html; charset=' . get_option('blog_charset'));
+                        \WcElectronInvoice\Functions\echoPopApiFallbackPage(\WcElectronInvoice\Functions\buildPopApiOverquotaHtmlFallback($overquotaPayload));
+                        die;
+                    }
+                    $documentErrorPayload = \WcElectronInvoice\Functions\extractPopApiDocumentErrorHtmlPayload($isXml->xml_string);
+                    if (is_array($documentErrorPayload)) {
+                        @header('Content-Type: text/html; charset=' . get_option('blog_charset'));
+                        \WcElectronInvoice\Functions\echoPopApiFallbackPage(\WcElectronInvoice\Functions\buildPopApiDocumentErrorHtmlFallback($documentErrorPayload));
+                        die;
+                    }
                     $isXml->error_message = esc_html__('Request error: xml not valid', WC_EL_INV_TEXTDOMAIN);
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo print_r($isXml, true);
+                    // Full detail (raw API response, libxml errors - can include
+                    // server-side info not meant for the browser) goes to the debug
+                    // log only; the caller only ever sees the clean message above.
+                    \WcElectronInvoice\Functions\log('createFromCloud(): unexpected XML validation failure - ' . print_r($isXml, true)); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_print_r -- legitimate operational logging, not leftover debug code
+                    if (defined('DOING_AJAX') && DOING_AJAX) {
+                        wp_send_json_error(['message' => $isXml->error_message]);
+                        return;
+                    }
+                    @header('Content-Type: text/html; charset=' . get_option('blog_charset'));
+                    \WcElectronInvoice\Functions\echoPopApiFallbackPage(\WcElectronInvoice\Functions\buildPopApiDocumentErrorHtmlFallback(['message' => $isXml->error_message]));
                     die;
                 }
 
-                if(defined('DOING_CRON') && DOING_CRON) {
-                    return trim($result);
-                }
-
                 // Single xml
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo trim($result);
-                die;
+                \WcElectronInvoice\Functions\emitDocumentBody(trim($result));
             }
         } elseif ('pdf' === $returnFile) {
             /**
@@ -3249,11 +3949,10 @@ final class CreateXml
                 ? strtoupper($this->customerCountry($ordersData))
                 : null;
 
-            $countryToLocale = Plugin::$countryToLocale;
-            $popLocale       = $countryToLocale[$country] ?? 'en_GB';
+            $popLocale = Plugin::pdfLocaleForCountry($country, determine_locale());
             if ($popLocale) {
                 add_filter('plugin_locale', function ($locale, $domain) use ($popLocale) {
-                    if ('el-inv' === $domain) {
+                    if (WC_EL_INV_TEXTDOMAIN === $domain) {
                         return $popLocale;
                     }
 
@@ -3290,6 +3989,15 @@ final class CreateXml
             do_action('wc_el_inv-invoice_pdf_head_general_extra_data');
             $extraData = ob_get_clean();
 
+            // @TODO semplificare il payload per il PDF usando i dati presenti per la fatturazione XML
+            //       qui quelli veramente necessari sono:
+            //       - invoice_html, doc_type_title, logo_url, head[], footer_text,
+            //       (*) nature_rc, ref_norm_rc li possiamo prendere da "data" ref_n5_normative (opzionale per N5) lo possiamo passare su "data"
+            //       da eliminare [billing, shipping]
+            //       **************************************************************************************************
+            //       ### >>>>> dopo le modifiche allineare i dati ne template dentro pop-cloud-api per il PDF <<<<< ###
+            //       **************************************************************************************************
+
             /**
              * Extra params for PDF
              */
@@ -3309,16 +4017,23 @@ final class CreateXml
             $params['data']['pdf']['nature_rc']        = $nature;
             $params['data']['pdf']['ref_norm_rc']      = $refNorm;
             $params['data']['pdf']['ref_n5_normative'] = getN5RefNormative();
-            $params['data']['pdf']['total_tax']        = $obj->total_tax;
+            if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+                $params = \WcElectronInvoice\OtherChannels::applyTuIvaReferences($params);
+            }
+            if (isset($italianZeroRate['verbatim'])) {
+                $params['data']['ref_normative']      = $italianZeroRate['verbatim'];
+                $params['data']['pdf']['ref_norm_rc'] = $italianZeroRate['verbatim'];
+            }
+            $params['data']['pdf']['total_tax']        = $obj->total_tax; // Order total tax
             $params['data']['pdf']['footer_text']      = $options->getOptions('invoice_pdf_footer', true);
 
             if (defined('PDF_API_ROUTE') && PDF_API_ROUTE) {
                 $result = popApi(PDF_API_ROUTE, ['method' => 'POST'], $params, $returnFile);
                 // Single PDF
-                // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                echo trim($result);
+                \WcElectronInvoice\Functions\emitDocumentBody(trim($result));
+                // die for return PDF file
+                die();
             }
-            die;
         }
     }
 }

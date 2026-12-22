@@ -3,7 +3,6 @@
  * Filters.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -27,7 +26,10 @@
 namespace WooPoPToFattureInCloud;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
+use WcElectronInvoice\WooCommerce\Fields\InvoiceFields;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoice\Functions\popActionIcon;
+use function WcElectronInvoice\Functions\sanMarinoSupport;
 use function WooPoPToFattureInCloud\Functions\filterInput;
 use function WooPoPToFattureInCloud\Functions\getActiveApi;
 use function WooPoPToFattureInCloud\Functions\getDocType;
@@ -42,7 +44,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Filters
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class Filters
@@ -81,6 +82,37 @@ class Filters
     }
 
     /**
+     * Ids that locate the Invoices in Cloud data of a credit note listed in an admin table.
+     *
+     * The order received by the filter already knows its own id and the id of its parent, whatever the provider is:
+     * wc_get_order() only knows WooCommerce orders and returns false for a membership refund (PMPro, Cozmos), so the
+     * refund is never loaded again here. A refund with no parent reads no data (id 0).
+     *
+     * @param object $order Order or refund object of the list table.
+     *
+     * @return array{0:int,1:int} Refund id and parent order id.
+     */
+    public static function creditNoteListIds($order): array
+    {
+        if (! is_object($order) || ! method_exists($order, 'get_id')) {
+            return [0, 0];
+        }
+
+        $refundID = (int) $order->get_id();
+        $parentID = 0;
+        if (method_exists($order, 'get_parent_id')) {
+            try {
+                $parentID = (int) $order->get_parent_id();
+            } catch (\Throwable $e) {
+                // A refund whose parent order is gone: no parent, no data to read.
+                $parentID = 0;
+            }
+        }
+
+        return [$refundID, $parentID];
+    }
+
+    /**
      * loginAction
      *
      * @return void
@@ -94,8 +126,7 @@ class Filters
             $apiPl      = __('Api URL', WP_FATT_CLOUD_TEXTDOMAIN);
             $uidPl      = __('Client ID', WP_FATT_CLOUD_TEXTDOMAIN);
             $keyPl      = __('Client secret', WP_FATT_CLOUD_TEXTDOMAIN);
-            $linkText   = "<span class='dashicons dashicons-admin-users'></span>" . __('Connect',
-                    WP_FATT_CLOUD_TEXTDOMAIN);
+            $linkText   =  __('Connect', WP_FATT_CLOUD_TEXTDOMAIN);
             $loginText  = __('Fatture In Cloud', WP_FATT_CLOUD_TEXTDOMAIN);
             $loginTitle = __('Fatture In Cloud Login', WP_FATT_CLOUD_TEXTDOMAIN);
             // Get current login data
@@ -128,7 +159,8 @@ class Filters
 
             $disabled = self::setDisable();
 
-            $output = '';
+            $output       = '';
+            $logoutButton = '';
 
             if ($accessToken && $refreshToken) {
                 // Error permissions
@@ -155,7 +187,9 @@ class Filters
 
                 // Dev mode
                 if ('oauth_token' === Api::$oauthFlow) {
+                    $output .= "<label for='wfc_api_uid'>{$uidPl}</label>";
                     $output .= "<input {$readOnly} id='wfc_api_uid' type='text' value='{$currentApiUid}' name='api_uid' placeholder='{$uidPl}'>";
+                    $output .= "<label for='wfc_api_key'>{$keyPl}</label>";
                     $output .= "<input {$readOnly} id='wfc_api_key' type='{$keyType}' value='{$currentApiKey}' name='api_key' placeholder='{$keyPl}'>";
                 }
 
@@ -202,9 +236,9 @@ class Filters
 
                 $output .= "<a {$disabled} href='javascript:;' class='api-action button button-primary' id='api_oauth'>{$linkText}</a>";
             } else {
-                $linkText   = __('Logout', WP_FATT_CLOUD_TEXTDOMAIN);
-                $logoutLink = admin_url('admin.php?page=wc_el_inv-options-page&tab=general&wfc_reset_login=1');
-                $output     .= "<a href='{$logoutLink}' class='logout button button-primary'><span class='dashicons dashicons-exit'></span> {$linkText}</a>";
+                $linkText     = __('Logout', WP_FATT_CLOUD_TEXTDOMAIN);
+                $logoutLink   = admin_url('admin.php?page=wc_el_inv-options-page&tab=general&wfc_reset_login=1');
+                $logoutButton = "<a href='{$logoutLink}' class='logout button'>{$linkText}</a>";
             }
 
             if ($data->active) {
@@ -239,17 +273,31 @@ class Filters
                         }
                     }
 
-                    $output .= $disabled !== '' ? sprintf('<div class="valid_access"><strong>%s</strong>%s<textarea class="token">%s</textarea><a id="api_refresh_oauth_token" href="javascript:;" class="button button-primary" data-refresh="%s"><span class="dashicons dashicons-update"></span> %s</a></div>',
+                    $toggleVisibilityIcons = popActionIcon('eye') . popActionIcon('eye-off');
+                    $copyFieldIcons        = popActionIcon('copy') . popActionIcon('check');
+
+                    $output .= $disabled !== '' ? sprintf('<div class="valid_access"><strong>%s</strong>%s<span class="wfc_secret_wrap"><input type="password" class="token" readonly="readonly" value="%s"><button type="button" class="wfc_toggle_visibility" title="%s">%s</button><button type="button" class="wfc_copy_field" title="%s">%s</button></span><span class="wfc_token_actions"><a id="api_refresh_oauth_token" href="javascript:;" class="button button-primary" data-refresh="%s">%s</a>%s</span></div>',
                         __('Access Token:', WP_FATT_CLOUD_TEXTDOMAIN),
                         $expiredDateString,
                         $accessToken,
+                        __('Show/Hide', WP_FATT_CLOUD_TEXTDOMAIN),
+                        $toggleVisibilityIcons,
+                        __('Copy', WP_FATT_CLOUD_TEXTDOMAIN),
+                        $copyFieldIcons,
                         $refreshToken,
-                        __('Refresh Token.', WP_FATT_CLOUD_TEXTDOMAIN)
+                        __('Refresh Token.', WP_FATT_CLOUD_TEXTDOMAIN),
+                        $logoutButton
                     ) : '';
 
                     $output .= $disabled !== '' ? sprintf('<p class="connected">%s</p>',
                         __('Fatture In Cloud Connected!', WP_FATT_CLOUD_TEXTDOMAIN)) : '';
                 }
+            }
+
+            // Fallback: the logout button belongs next to "Aggiorna token"
+            // above, but still needs to render if that block was skipped.
+            if ('' === $disabled && '' !== $logoutButton) {
+                $output .= sprintf('<span class="wfc_token_actions">%s</span>', $logoutButton);
             }
 
             $output .= '</div>';
@@ -298,14 +346,15 @@ class Filters
                             if (! empty($userAndCompaniesData->companyPermissions)) {
                                 foreach ($userAndCompaniesData->companyPermissions as $key => $permission) {
                                     // Set none if NULL
-                                    $iconsClass = null === $permission ? 'dashicons-sos' : 'dashicons-dismiss';
                                     $permission = null === $permission ? __('error',
                                         WP_FATT_CLOUD_TEXTDOMAIN) : $permission;
 
                                     $title = __($permission, WP_FATT_CLOUD_TEXTDOMAIN);
-                                    $icons = $permission === 'write' ?
-                                        "<span title='{$title}' class='dashicons dashicons-yes-alt'></span>" :
-                                        "<span title='{$title}' class='dashicons {$iconsClass}'></span>";
+                                    $icons = sprintf('<span class="%s" title="%s">%s</span>',
+                                        $permission === 'write' ? 'permission-granted' : 'permission-denied',
+                                        $title,
+                                        popActionIcon($permission === 'write' ? 'check-circle' : 'x-circle')
+                                    );
 
                                     // Stock permission condition
                                     if ('stock' === $key && ! defined('WP_FATT_CLOUD_STOCK_NAME')) {
@@ -374,7 +423,13 @@ class Filters
                             __('select the payment gateway and a payment account for each method',
                                 WP_FATT_CLOUD_TEXTDOMAIN)
                         );
-                        $output .= '<ul class="payment_methods">';
+                        $output .= '<table class="widefat striped payment_methods"><thead><tr>';
+                        $output .= sprintf('<th>%s</th><th>%s</th><th>%s</th>',
+                            __('Fatture in Cloud method', WP_FATT_CLOUD_TEXTDOMAIN),
+                            __('WooCommerce gateway', WP_FATT_CLOUD_TEXTDOMAIN),
+                            __('Payment account', WP_FATT_CLOUD_TEXTDOMAIN)
+                        );
+                        $output .= '</tr></thead><tbody>';
 
                         $selectedGlobalPayAccount = '';
                         foreach ($payAccounts as $key => $payAccount) {
@@ -385,13 +440,16 @@ class Filters
                         }
 
                         foreach ($payMethods as $payMethod) {
-                            $output .= "<li data-eicode='{$payMethod['ei_payment_method']}' data-name='{$payMethod['name']}' id='{$payMethod['id']}'><strong>{$payMethod['name']}</strong>";
+                            $output .= "<tr data-eicode='{$payMethod['ei_payment_method']}' data-name='{$payMethod['name']}' id='{$payMethod['id']}'>";
+                            $output .= "<td><strong>{$payMethod['name']}</strong></td>";
 
+                            $output          .= '<td>';
                             $enabledGateways = getWCActiveGatewayCode();
                             if (! empty($enabledGateways)) {
                                 // Stored code mapping value
                                 $storedCodeValue = (object)get_option("wfc_mapping_gateways__{$payMethod['id']}") ?? null;
                                 $output          .= "<select id='wfc_mapping_gateways__{$payMethod['id']}' name='mapping_payment_gateways'>";
+                                // translators: %s: the Fatture in Cloud payment method name.
                                 $output          .= "<option value=''>" . sprintf(__('- Select the WC method to connect to the FIC method "%s"',
                                         WP_FATT_CLOUD_TEXTDOMAIN), $payMethod['name']) . "</option>";
                                 foreach ($enabledGateways as $code => $name) {
@@ -401,16 +459,16 @@ class Filters
 
                                     $output .= "<option {$selected} value='{$code}'>{$name}</option>";
                                 }
-                                $desc   = sprintf('<span class="desc">%s - %s</span>',
-                                    __('Map the gateway to the method', WP_FATT_CLOUD_TEXTDOMAIN), $payMethod['name']);
-                                $output .= "</select>{$desc}";
+                                $output .= '</select>';
                             }
+                            $output .= '</td>';
 
+                            $output .= '<td>';
                             if (is_array($payAccounts) && ! empty($payAccounts) && count($payAccounts) > 1) {
                                 // Stored mapping value
                                 $storedValue = (object)get_option("wfc_mapping_payment_methods_{$payMethod['id']}") ?? null;
                                 // Mapping payment method and payment account
-                                $output .= "<hr><select id='wfc_mapping_payment_methods_{$payMethod['id']}' name='mapping_payment_methods'>";
+                                $output .= "<select id='wfc_mapping_payment_methods_{$payMethod['id']}' name='mapping_payment_methods'>";
                                 $output .= "<option value=''>" . __('- Select account for method -',
                                         WP_FATT_CLOUD_TEXTDOMAIN) . "</option>";
 
@@ -434,18 +492,16 @@ class Filters
                                     $output .= "<option {$selected} value='{$payMethod['id']}__{$payAccount['id']}'>{$payAccount['name']}</option>";
                                 }
 
-                                $desc   = sprintf('<span class="desc">%s - %s</span>',
-                                    __('Associate a payment account to the method', WP_FATT_CLOUD_TEXTDOMAIN),
-                                    $payMethod['name']);
-                                $output .= "</select>{$desc}";
+                                $output .= '</select>';
                             } else {
-                                $output .= sprintf('<span style="color: #c00c1c;" class="desc">(*) %s</span>',
+                                $output .= sprintf('<span class="desc payment_account_missing">(*) %s</span>',
                                     __('Payment account missing', WP_FATT_CLOUD_TEXTDOMAIN));
                             }
+                            $output .= '</td>';
 
-                            $output .= '</li>';
+                            $output .= '</tr>';
                         }
-                        $output .= '</ul>';
+                        $output .= '</tbody></table>';
                     }
 
                     $output = apply_filters('wfc-login_action_extra_section', $output);
@@ -459,6 +515,35 @@ class Filters
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             echo $output;
         }
+    }
+
+    /**
+     * Ids of the refund of a list row and of its parent order, whatever the provider is.
+     *
+     * A WooCommerce refund is loaded with wc_get_order() as always; a membership refund (PMPro, Cozmos) is unknown
+     * to WooCommerce, so it is resolved through the provider layer. Never returns a call on false: a refund that
+     * cannot be loaded gives [0, 0] and no data is read.
+     *
+     * @param int|string        $id       Refund id of the row.
+     * @param string|null       $provider Provider of the row.
+     * @param array<string,mixed> $item   List row.
+     *
+     * @return array{0:int,1:int}
+     */
+    public static function creditNoteItemIds($id, $provider, array $item = []): array
+    {
+        if (! $provider || 'woocommerce' === $provider) {
+            $refund = function_exists('wc_get_order') ? wc_get_order($id) : false;
+        } else {
+            $refund = \WcElectronInvoice\Functions\resolveProviderDocument(
+                $id,
+                (string) $provider,
+                'shop_order_refund',
+                isset($item['parent_id']) ? (int) $item['parent_id'] : 0
+            );
+        }
+
+        return self::creditNoteListIds($refund);
     }
 
     /**
@@ -491,13 +576,11 @@ class Filters
             'order', $provider) ?: null;
 
         if ('credit_note' === $docType) {
-            $refundOrder    = wc_get_order($id);
-            $refundOrderID  = $refundOrder->get_id();
-            $parentOrderID  = $refundOrder->get_parent_id();
-            $documentID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_document_id",
-                null, $parentOrderID, true, 'order', $provider);
-            $documentPdfUrl = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_document_pdf_url",
-                null, $parentOrderID, true, 'order', $provider) ?: null;
+            [$refundOrderID, $parentOrderID] = self::creditNoteItemIds($id, $provider, $item);
+            $documentID     = $parentOrderID ? \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_document_id",
+                null, $parentOrderID, true, 'order', $provider) : null;
+            $documentPdfUrl = $parentOrderID ? (\WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_document_pdf_url",
+                null, $parentOrderID, true, 'order', $provider) ?: null) : null;
         }
 
         $documentReceiptID = \WcElectronInvoice\Functions\getPostMeta("wfc-receipt_document_id", null, $id, true,
@@ -534,28 +617,32 @@ class Filters
         $text         = __('Upload', WP_FATT_CLOUD_TEXTDOMAIN);
         $textUploaded = __('Uploaded', WP_FATT_CLOUD_TEXTDOMAIN);
         $textSend     = __('Send', WP_FATT_CLOUD_TEXTDOMAIN);
-        $textSended   = __('Sended', WP_FATT_CLOUD_TEXTDOMAIN);
+        $textSent     = __('Sent', WP_FATT_CLOUD_TEXTDOMAIN);
         $textVerify   = __('Verify', WP_FATT_CLOUD_TEXTDOMAIN);
         $textDelete   = __('Delete', WP_FATT_CLOUD_TEXTDOMAIN);
         $textPdf      = __('Download PDF', WP_FATT_CLOUD_TEXTDOMAIN);
 
         $class = '';
 
+        $output .= "<div>";
+
         // Disabled if signed send
         if ('sent' === $checkSent) {
             $disabled = 'disabled="disabled"';
-            $text     = $textUploaded . '<span class="dashicons dashicons-yes-alt"></span>';
+            $text     = popActionIcon('check');
             $class    = 'imported';
 
-            $output .= "<a {$disabled} href='javascript:;' class='{$class} api-action upload button button-primary'>{$text}</a>";
-            $output .= "<a {$disabled} href='javascript:;' class='sended api-action button send button-primary'>{$textSended}</a>";
+            $output .= "<a {$disabled} title='{$textUploaded}' href='javascript:;' class='{$class} api-action upload button button-primary'>{$text}</a>";
+            $output .= "<a {$disabled} title='{$textSent}' href='javascript:;' class='sended api-action button send button-primary'>" . popActionIcon('arrow-right') . '</a>';
 
             if ($documentPdfUrl) {
-                $output .= "<a href='{$documentPdfUrl}' target='_blank' class='{$class} pdf-action button button-primary'>{$textPdf}</a>";
+                $output .= "<a title='{$textPdf}' href='{$documentPdfUrl}' target='_blank' class='{$class} pdf-action button button-primary'>" . popActionIcon('download') . '</a>';
             }
 
             if (isset($documentID) && '' !== $documentID) {
-                $output .= sprintf('<p class="invoices-view"><span class="dashicons dashicons-visibility"></span> <a target="_blank" href="https://secure.fattureincloud.it/invoices-view-%s">%s</a></p>',
+                $output .= sprintf('<p class="invoices-view">%s <a title="%s" target="_blank" href="https://secure.fattureincloud.it/invoices-view-%s">%s</a></p>',
+                    popActionIcon('eye'),
+                    __('See document on Fatture in Cloud', WP_FATT_CLOUD_TEXTDOMAIN),
                     $documentID,
                     __('See document on Fatture in Cloud', WP_FATT_CLOUD_TEXTDOMAIN)
                 );
@@ -585,32 +672,34 @@ class Filters
 
         if (isset($documentID) && '' !== $documentID) {
             $disabled = self::setDisable();
-            $text     = $textUploaded . '<span class="dashicons dashicons-yes-alt"></span>';
+            $text     = popActionIcon('check');
             $class    = 'imported';
 
-            $output .= "<a {$disabled} href='javascript:;' class='{$class} api-action upload button button-primary'>{$text}</a>";
+            $output .= "<a {$disabled} title='{$textUploaded}' href='javascript:;' class='{$class} api-action upload button button-primary'>{$text}</a>";
 
             if ($documentPdfUrl) {
-                $output .= "<a href='{$documentPdfUrl}' target='_blank' class='{$class} pdf-action button button-primary'>{$textPdf}</a>";
+                $output .= "<a title='{$textPdf}' href='{$documentPdfUrl}' target='_blank' class='{$class} pdf-action button button-primary'>" . popActionIcon('download') . '</a>';
             }
 
             // Only invoice end credit_note
             if ('invoice' === $orderChoiceType && ('invoice' === $docType || 'credit_note' === $docType)) {
                 // Verify
-                $output .= "<a href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docid='{$documentID}' class='api-action button verify button-primary' id='api_verify_{$id}'>{$textVerify}</a>";
+                $output .= "<a title='{$textVerify}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docid='{$documentID}' class='api-action button verify button-primary' id='api_verify_{$id}'>" . popActionIcon('check-circle') . '</a>';
             }
 
             // Delete
-            $output .= "<a href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docid='{$documentID}' class='api-action button delete button-primary' id='api_delete_{$id}'>{$textDelete}</a>";
+            $output .= "<a title='{$textDelete}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docid='{$documentID}' class='api-action button delete button-primary' id='api_delete_{$id}'>" . popActionIcon('trash') . '</a>';
 
             // Only invoice
             if ($validDoc && 'invoice' === $orderChoiceType && ('invoice' === $docType || 'credit_note' === $docType)) {
                 // Send
                 $disabledSend = $sendDoc ? 'disabled="disabled"' : '';
-                $output       .= "<a {$disabledSend} href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docid='{$documentID}' class='api-action button send button-primary' id='api_send_{$id}'>{$textSend}</a>";
+                $output       .= "<a {$disabledSend} title='{$textSend}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docid='{$documentID}' class='api-action button send button-primary' id='api_send_{$id}'>" . popActionIcon('arrow-right') . '</a>';
             }
 
-            $output .= sprintf('<p class="invoices-view"><span class="dashicons dashicons-visibility"></span> <a target="_blank" href="https://secure.fattureincloud.it/invoices-view-%s">%s</a></p>',
+            $output .= sprintf('<p class="invoices-view">%s <a title="%s" target="_blank" href="https://secure.fattureincloud.it/invoices-view-%s">%s</a></p>',
+                popActionIcon('eye'),
+                __('See document on Fatture in Cloud', WP_FATT_CLOUD_TEXTDOMAIN),
                 $documentID,
                 __('See document on Fatture in Cloud', WP_FATT_CLOUD_TEXTDOMAIN)
             );
@@ -654,7 +743,7 @@ class Filters
             $disabled = '';
         }
 
-        $output .= "<a {$disabled} href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' class='{$class} api-action upload button button-primary' id='api_import_{$id}'>{$text} {$type}</a>";
+        $output .= "<a {$disabled} title='{$text} {$type}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' class='{$class} api-action upload button button-primary' id='api_import_{$id}'>" . popActionIcon('upload') . '</a>';
 
         // Errors
         if ($documentErrors) {
@@ -693,8 +782,12 @@ class Filters
             return;
         }
 
-        if ('completed' !== $order->get_status() && 'processing' !== $order->get_status()) {
-            return;
+        $orderStatus     = $order->get_status();
+        $orderChoiceType = $order->get_meta('_billing_choice_type') ?: 'invoice';
+        if ('completed' !== $orderStatus && 'processing' !== $orderStatus) {
+            if ('receipt' !== $orderChoiceType) {
+                return;
+            }
         }
 
         // No IT country return
@@ -707,9 +800,15 @@ class Filters
             return;
         }
 
+        $customerType     = $order->get_meta('_billing_invoice_type') ?: false;
+        $sanMarinoSupport = sanMarinoSupport();
+        if ('private' === $customerType && 'SM' === $sanMarinoSupport->shopCountry) {
+            return;
+        }
+
         if ($order instanceof $orderClass) {
             // Title
-            $text = __('Fattureincloud actions', WP_FATT_CLOUD_TEXTDOMAIN);
+            $text = __('Fatture in cloud', WP_FATT_CLOUD_TEXTDOMAIN);
 
             $output = '<div class="wfc_order_actions_wrapper">';
             $output .= "<hr><h4>{$text}:</h4>";
@@ -726,6 +825,7 @@ class Filters
             $output .= '<div class="actions">';
             $output = self::importAction($output, $order->get_id(), $itemDAta);
             $output .= '</div></div>';
+            $output .= '</div>';
 
             // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
             echo $output;
@@ -753,6 +853,12 @@ class Filters
         $parentOrderID = $refundOrder->get_parent_id();
         $parentOrder   = wc_get_order($parentOrderID);
 
+        $customerType     = $parentOrder->get_meta('_billing_invoice_type') ?: false;
+        $sanMarinoSupport = sanMarinoSupport();
+        if ('private' === $customerType && 'SM' === $sanMarinoSupport->shopCountry) {
+            return;
+        }
+
         $itemData = array(
             'provider'    => 'woocommerce',
             'order_type'  => 'shop_order_refund',
@@ -761,7 +867,7 @@ class Filters
         );
 
         // Title
-        $text = __('Fattureincloud actions', WP_FATT_CLOUD_TEXTDOMAIN);
+        $text = __('Fatture in cloud', WP_FATT_CLOUD_TEXTDOMAIN);
 
         $output .= '</<tr><tr class="refund wc_el_inv__refund-invoice"><td></td><td colspan="7">';
         $output .= '<div class="wfc_order_actions_wrapper">';

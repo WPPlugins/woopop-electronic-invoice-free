@@ -3,7 +3,7 @@
  * Jobs.php
  *
  * @since      1.0.0
- * @package    WooPoPToSdIPec
+ * @package    POPToSdIPec
  * @author     POP <info@popapi.io>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -36,7 +36,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Jobs
  *
- * @since  ${SINCE}
  * @author POP <info@popapi.io>
  */
 class Jobs
@@ -56,13 +55,6 @@ class Jobs
     private static $scheduledEventsTimeUploadOption;
 
     /**
-     * Scheduled events time option
-     *
-     * @var
-     */
-    private static $scheduledEventsTimeNotificationsOption;
-
-    /**
      * Nonce
      *
      * @var false|string
@@ -74,10 +66,9 @@ class Jobs
      */
     public function __construct()
     {
-        self::$scheduledEventsOption                  = get_option('wsdipec_scheduled_events');
-        self::$scheduledEventsTimeUploadOption        = get_option('wsdipec_scheduled_events_time') ?: 12;
-        self::$scheduledEventsTimeNotificationsOption = get_option('wsdipec_scheduled_notifications_events_time') ?: 12;
-        self::$nonce                                  = wp_create_nonce('wsdipec_scripts-ajax_nonce');
+        self::$scheduledEventsOption           = get_option('wsdipec_scheduled_events');
+        self::$scheduledEventsTimeUploadOption = get_option('wsdipec_scheduled_events_time') ?: 12;
+        self::$nonce                           = wp_create_nonce('wsdipec_scripts-ajax_nonce');
     }
 
     /**
@@ -88,19 +79,13 @@ class Jobs
     public static function jobTiming($type = null)
     {
         // Upload
-        $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
-        $prodTime = time() + HOUR_IN_SECONDS * self::$scheduledEventsTimeUploadOption + mt_rand(1, 10);
-
-        // Notifications
-        if ('notify' === $type) {
-            $devTime  = time() + MINUTE_IN_SECONDS * 5 + mt_rand(1, 10);
-            $prodTime = time() + (HOUR_IN_SECONDS * self::$scheduledEventsTimeNotificationsOption) + mt_rand(1, 10);
-        }
+        $devTime  = time() + MINUTE_IN_SECONDS + wp_rand(1, 10);
+        $prodTime = time() + HOUR_IN_SECONDS * self::$scheduledEventsTimeUploadOption + wp_rand(1, 10);
 
         // Email
         if ('email' === $type) {
-            $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
-            $prodTime = time() + MINUTE_IN_SECONDS * 15 + mt_rand(1, 10);
+            $devTime  = time() + MINUTE_IN_SECONDS + wp_rand(1, 10);
+            $prodTime = time() + MINUTE_IN_SECONDS * 15 + wp_rand(1, 10);
         }
 
         $prodTime = apply_filters('woopopsdi-job_timing', $prodTime, $type);
@@ -120,27 +105,30 @@ class Jobs
      *
      * @return bool
      */
-    public static function scheduled($hook, $data, $time)
+    public static function scheduled(string $hook, array $data, int $time): bool
     {
         $scheduled = wp_schedule_single_event(
             $time,
             $hook,
-            is_array($data) ? $data : [$data]
+            $data
         );
 
+        $timeZone = new TimeZone();
+        $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+        $dateTime = new \DateTime('now');
+        $dateTime->setTimezone($timeZone);
+        $date = $dateTime->format('d/m/Y H:i');
+
         if ($scheduled) {
-            $timeZone = new TimeZone();
-            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $dateTime = new \DateTime('now');
-            $dateTime->setTimezone($timeZone);
-            $date = $dateTime->format('d/m/Y H:i');
             // Log
-            \WooPoPToSdIPec\Functions\log("Scheduled - {$hook} \nDate: {$date} \nTimeStamp: {$time}\nEvent Data: " . wp_json_encode(
-                    array($data)
-                ) . "\n");
+            \WooPoPToSdIPec\Functions\log("Scheduled - {$hook} \nDate: {$date} \nTimeStamp: {$time}\nEvent Data: " . wp_json_encode(array($data)) . "\n");
 
             return true;
         }
+
+        \WooPoPToSdIPec\Functions\log("Scheduled Error - {$hook} \nDate: {$date} \nTimeStamp: {$time}\nEvent Data: " . wp_json_encode(array($data)) . "\n");
+
+        return false;
     }
 
     /**
@@ -149,19 +137,18 @@ class Jobs
      * @param int    $orderID The order id
      * @param string $from    The from state
      * @param string $to      The to state
+     * @param string $provider
      *
      * @return bool
+     * @throws \Exception
      */
-    public static function changeStatus($orderID, $from, $to)
+    public static function changeStatus(int $orderID, string $from, string $to, string $provider = 'woocommerce'): bool
     {
         if ('on' !== self::$scheduledEventsOption) {
             return false;
         }
 
-	    // This hook is called by WooCommerce only when the order status changes
-	    $provider = 'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
-
+        $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
         // Check if order exist.
         $wcOrderClass = \WooPoPToSdIPec\Functions\wcOrderClassName($order, '\WC_Order');
 
@@ -175,22 +162,22 @@ class Jobs
             return false;
         }
 
-	    // Check if the invoice was already sent
-	    $checkSent = $order->get_meta("_invoice_sent", true);
-	    if ('sent' === $checkSent) {
-		    return false;
-	    }
+        // Check if the invoice was already sent
+        $checkSent = $order->get_meta("_invoice_sent", true);
+        if ('sent' === $checkSent) {
+            return false;
+        }
 
-	    // FROM completed or FROM equal TO or TO not completed return false
+        // FROM completed or FROM equal TO or TO not completed return false
         $valueOrderStatus = get_option('wsdipec_scheduled_order_status', 'completed');
         if ($valueOrderStatus === $from || $from === $to || $valueOrderStatus !== $to) {
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToSdIPecJobsScheduledUpload',
-                [$order->get_id()]
+                [$order->get_id(), $provider]
             );
             // Clear scheduled
             if ($nextScheduled) {
-                wp_clear_scheduled_hook('WooPoPToSdIPecJobsScheduledUpload', [$order->get_id()]);
+                wp_clear_scheduled_hook('WooPoPToSdIPecJobsScheduledUpload', [$order->get_id(), $provider]);
             }
 
             return false;
@@ -200,14 +187,16 @@ class Jobs
         $time          = self::jobTiming();
         $nextScheduled = wp_next_scheduled(
             'WooPoPToSdIPecJobsScheduledUpload',
-            [$order->get_id()]
+            [$order->get_id(), $provider]
         );
         if (! $nextScheduled) {
             self::scheduled(
                 'WooPoPToSdIPecJobsScheduledUpload',
-                [$order->get_id()],
+                [$order->get_id(), $provider],
                 $time
             );
+        } else {
+            \WooPoPToSdIPec\Functions\log("Event already scheduled for order {$order->get_id()} and provider {$provider} to the " . wp_date('Y-m-d H:i:s', $nextScheduled));
         }
 
         return true;
@@ -216,19 +205,19 @@ class Jobs
     /**
      * Auto complete trigger
      *
-     * @param int $id The order id
+     * @param int    $id The order id
+     * @param string $provider
      *
      * @return bool
+     * @throws \Exception
      */
-    public static function autoCompleted($id)
+    public static function autoCompleted(int $id, string $provider = 'woocommerce'): bool
     {
         if ('on' !== self::$scheduledEventsOption) {
             return false;
         }
 
-        $provider = 'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
-
+        $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
         $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
 
         // Check if order exist.
@@ -257,14 +246,16 @@ class Jobs
             $time          = self::jobTiming();
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToSdIPecJobsScheduledUpload',
-                [$order->get_id()]
+                [$order->get_id(), $provider]
             );
             if (! $nextScheduled) {
                 self::scheduled(
                     'WooPoPToSdIPecJobsScheduledUpload',
-                    [$order->get_id()],
+                    [$order->get_id(), $provider],
                     $time
                 );
+            } else {
+                \WooPoPToSdIPec\Functions\log("Event already scheduled for order {$order->get_id()} and provider {$provider} to the " . wp_date('Y-m-d H:i:s', $nextScheduled));
             }
 
             return true;
@@ -283,6 +274,7 @@ class Jobs
     {
         $data = getActiveApi();
         if (! $data->smtpConnected) {
+            wp_clear_scheduled_hook('twiceDailyWooPoPToSdIPecJobsScheduledUpload');
             return;
         }
 
@@ -297,7 +289,7 @@ class Jobs
             }
 
             add_action("twiceDailyWooPoPToSdIPecJobsScheduledUpload", function () {
-                $timeZone = new \WcElectronInvoice\Utils\TimeZone();
+                $timeZone = new TimeZone();
                 $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
                 $now      = new \DateTime('now');
                 $now->setTimezone($timeZone);
@@ -330,18 +322,17 @@ class Jobs
 
                 try {
                     if (! empty($orders)) {
-	                    // @todo allowed multi provider
-	                    $provider  = 'woocommerce';
-
-                        foreach ($orders as $orderID) {
+                        foreach ($orders as $order) {
+                            $provider = $order->get_provider() ?: 'woocommerce';
                             // it's useless but I'll check
-                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true,
+                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null,
+                                $order->get_id(), true,
                                 'order', $provider);
                             if ('sent' === $checkSent) {
                                 continue;
                             }
 
-                            self::uploadInvoice((int)$orderID);
+                            self::uploadInvoice((int)$order->get_id(), $provider);
                         }
                     }
                 } catch (\Exception $e) {
@@ -351,22 +342,23 @@ class Jobs
                     );
                 }
             });
+        } else {
+            wp_clear_scheduled_hook('twiceDailyWooPoPToSdIPecJobsScheduledUpload');
         }
     }
 
     /**
      * Create Invoice
      *
-     * @param int $ID The order ID
+     * @param int    $ID The order ID
+     * @param string $provider
      *
      * @return void
+     * @throws \Exception
      */
-    public static function uploadInvoice($ID)
+    public static function uploadInvoice(int $ID, string $provider = 'woocommerce')
     {
-        // @todo allowed multi provider
-        $provider = 'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($ID, $provider);
-
+        $order      = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($ID, $provider);
         $orderType  = $order->get_type();
         $orderID    = $order->get_id();
         $choiceType = $order->get_billing_choice_type() ?: 'invoice';
@@ -376,15 +368,15 @@ class Jobs
         }
 
         // Return if document is send
-        $documentSend = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $ID, true, 'order', $provider);
-        if ($documentSend) {
+        $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $ID, true, 'order', $provider);
+        if ('sent' === $checkSent) {
             return;
         }
 
         // Check scheduled running
         $nextScheduled = wp_get_scheduled_event(
             'WooPoPToSdIPecJobsScheduledUpload',
-            [$order->get_id()]
+            [$order->get_id(), $provider]
         );
         if ($nextScheduled->timestamp &&
             1 === (int)did_action($nextScheduled->hook) &&
@@ -417,21 +409,7 @@ class Jobs
                 // Log
                 \WooPoPToSdIPec\Functions\log("Jobs uploadInvoice POST data:" . print_r($_POST, true) . "\n");
 
-                $data = uploadInvoice();
-                if (is_object($data) && property_exists($data, 'fileName')) {
-                    $time          = self::jobTiming('notify');
-                    $nextScheduled = wp_next_scheduled(
-                        'WooPoPToSdIPecJobsScheduledNotify',
-                        [$order->get_id(), $data->fileName]
-                    );
-                    if (! $nextScheduled) {
-                        self::scheduled(
-                            'WooPoPToSdIPecJobsScheduledNotify',
-                            [$order->get_id(), $data->fileName],
-                            $time
-                        );
-                    }
-                }
+                uploadInvoice();
             } catch (\Exception $e) {
                 $dataException = array(
                     'message'   => esc_html('Exception Upload invoice: ' . $e->getMessage()),
@@ -445,5 +423,4 @@ class Jobs
             }
         }
     }
-
 }

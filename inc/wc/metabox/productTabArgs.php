@@ -2,7 +2,6 @@
 /**
  * productTabArgs.php
  *
- * @since      ${SINCE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -41,8 +40,8 @@ $tabs = array(
     ),
 );
 
-$reverseChargeGlobalActive = TaxFields::getReverseChargeActiveGlobally();
-if ('yes' === $reverseChargeGlobalActive) {
+$wc_el_inv_reverseChargeGlobalActive = TaxFields::getReverseChargeActiveGlobally();
+if ('yes' === $wc_el_inv_reverseChargeGlobalActive) {
     unset($tabs['product']);
 }
 

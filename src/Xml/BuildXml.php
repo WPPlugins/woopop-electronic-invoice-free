@@ -64,11 +64,17 @@ class BuildXml extends BuildQuery
      */
     public function send()
     {
+        // Only a verified document request gets any further: the nonce and the capability of the link
+        // (or the nonce minted for the order, for the customer PDF) are checked once, in ExportRequest.
+        if (! ExportRequest::fromAdminLink()) {
+            return false;
+        }
+
         // Initialized var for check xml type: loop xml, single xml or bulk actions save
-        $format   = \WcElectronInvoice\Functions\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
-        $saveBulk = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
+        $format   = ExportRequest::get('format');
+        $saveBulk = ExportRequest::get('all');
         // Used for maker invoices csv
-        $saveBulkType = \WcElectronInvoice\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
+        $saveBulkType = ExportRequest::get('type');
 
         // If stored data use this. Store filtered order in table list
         $storedTempData = get_option('temp_order_filtered');
@@ -83,6 +89,19 @@ class BuildXml extends BuildQuery
 
             // Return if instance of the query don't in condition.
             if (! $this->typeXmlCondition($query)) {
+                // A bulk export with an empty list has no stored data and no query: say so
+                // instead of leaving a blank admin page.
+                if ('true' === $saveBulk
+                    && 'xml' === $format
+                    && current_user_can(apply_filters('wc_el_inv-options-capability', Plugin::$capability))
+                ) {
+                    \WcElectronInvoice\Functions\exportDownloadError(
+                        __('No order found!', WC_EL_INV_TEXTDOMAIN),
+                        'no_orders',
+                        404
+                    );
+                }
+
                 return false;
             }
 
@@ -109,6 +128,16 @@ class BuildXml extends BuildQuery
          */
         $xmlData = apply_filters('wc_el_inv-xml_data_filter', $xmlData);
 
+        // A filter (e.g. CreatePdf::create()) may return a terminal message
+        // string instead of order data when generation was blocked upstream
+        // (see CreateXml::createFromCloud()). Output it and stop instead of
+        // feeding it back into CreateXml::create() as if it were order data.
+        if (is_string($xmlData)) {
+            \WcElectronInvoice\Functions\sendDocumentPageHeaders();
+            echo esc_html($xmlData);
+            die();
+        }
+
         // Initialized
         $elements = is_array($xmlData) ? count($xmlData) : 0;
 
@@ -125,6 +154,19 @@ class BuildXml extends BuildQuery
             $this->invoiceZipArchive($xmlData);
             // Single invoice xml
         } elseif (! empty($xmlData)) {
+            // FIC/Aruba/SdI-PEC's `createInvoice()`/`uploadInvoice()` reach this internal
+            // endpoint (not `getXmlFromOrder()`) as their primary XML build path, appending
+            // `addon` to the request query string — but until now nothing here ever read it,
+            // so `source_addon` never reached pop-api for a normal (non-fallback) generation.
+            // Legacy query values differ from the canonical addon slugs used everywhere else
+            // (`SendCreditChargeService::ALLOWED_ADDONS`), hence the normalization map.
+            $rawAddon = ExportRequest::get('addon');
+            if ($rawAddon && ! empty($xmlData[0])) {
+                $xmlData[0]->addon = \WcElectronInvoice\Functions\packageShips('other-channels')
+                    ? \WcElectronInvoice\OtherChannels::normalizeAddonSlug((string) $rawAddon)
+                    : $rawAddon;
+            }
+
             $data = new CreateXml(new \SimpleXMLElement(
                     '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
                     LIBXML_NOERROR,
@@ -132,9 +174,31 @@ class BuildXml extends BuildQuery
                     'p',
                     true)
             );
-            $data->create($xmlData);
+            try {
+                $data->create($xmlData);
+            } catch (CreditNoteNotSupportedException $e) {
+                \WcElectronInvoice\Functions\log('POP [BuildXml download] ' . $e->getMessage());
+                \WcElectronInvoice\Functions\exportDownloadError(CreditNoteNotSupportedException::userMessage(),
+                    CreditNoteNotSupportedException::CODE, 422);
+            } catch (DocumentBlockedException $e) {
+                \WcElectronInvoice\Functions\log('POP [BuildXml download] ' . $e->getMessage());
+                \WcElectronInvoice\Functions\exportDownloadError($e->getMessage(), $e->reasonCode(), 422);
+            } catch (ProgressiveLockException $e) {
+                // No document without its file name code (#454): stop and tell the user.
+                \WcElectronInvoice\Functions\log('POP [BuildXml download] ' . $e->getMessage());
+                \WcElectronInvoice\Functions\exportDownloadError(ProgressiveLockException::userMessage(),
+                    ProgressiveLockException::CODE, 503);
+            }
             die();
         } else {
+            if (\WcElectronInvoice\Functions\requestAcceptsJson()) {
+                \WcElectronInvoice\Functions\exportDownloadError(
+                    __('No order found!', WC_EL_INV_TEXTDOMAIN),
+                    'no_orders',
+                    404
+                );
+                exit;
+            }
             wp_safe_redirect(add_query_arg('found_order', 'no'));
             exit;
         }
@@ -153,19 +217,17 @@ class BuildXml extends BuildQuery
     public function invoiceCsvMaker($xmlData, bool $download = true)
     {
         if ($download) {
-            // @codingStandardsIgnoreLine
-            $saveBulk     = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-            $saveBulkType = \WcElectronInvoice\Functions\filterInput($_GET, 'type', FILTER_UNSAFE_RAW);
+            $saveBulk     = ExportRequest::get('all');
+            $saveBulkType = ExportRequest::get('type');
 
-            if (! isset($saveBulk) && 'true' !== $saveBulk && ! isset($saveBulkType) && 'csv' !== $saveBulkType) {
+            // Only the verified export request, which asks for the bulk CSV, gets here.
+            if ('true' !== $saveBulk || 'csv' !== $saveBulkType) {
                 return;
             }
         }
 
-        if (! is_user_logged_in() &&
-            // min role shop_manager
-            ! current_user_can(OptionPage::init()->getPluginCapability())
-        ) {
+        // min role shop_manager
+        if (! current_user_can(OptionPage::init()->getPluginCapability())) {
             return;
         }
 
@@ -180,7 +242,8 @@ class BuildXml extends BuildQuery
                 esc_html__('Type', WC_EL_INV_TEXTDOMAIN),
                 esc_html__('Tax code', WC_EL_INV_TEXTDOMAIN),
                 esc_html__('VAT number', WC_EL_INV_TEXTDOMAIN),
-                esc_html__('E-mail (PEC) or the unique code', WC_EL_INV_TEXTDOMAIN),
+                // The PEC / SDI recipient code column is empty in a package without the channels that collect it.
+                esc_html(\WcElectronInvoice\Functions\recipientCodeText('placeholder') ?: __('Recipient code', WC_EL_INV_TEXTDOMAIN)),
                 esc_html__('Customer', WC_EL_INV_TEXTDOMAIN),
                 esc_html__('Customer type', WC_EL_INV_TEXTDOMAIN),
                 esc_html__('Company', WC_EL_INV_TEXTDOMAIN),
@@ -213,7 +276,18 @@ class BuildXml extends BuildQuery
 
                 \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
 
-                if (! empty($xml->items) && 'shop_order' === $xml->order_type) {
+                $provider   = ! empty($xml->provider) ? $xml->provider : 'woocommerce';
+                $noWCRefund = (! empty($xml->items) &&
+                               empty($xml->current_refund_items) &&
+                               'shop_order_refund' === $xml->order_type &&
+                               apply_filters('wc_el_inv-provider_order_refund_use_order_items',
+                                   'woocommerce') !== $provider
+                );
+
+                if (! empty($xml->items) && 'shop_order' === $xml->order_type ||
+                    // (*) PMPro use order items for refund
+                    $noWCRefund
+                ) {
                     foreach ($xml->items as $item) {
                         $itemTaxes = $order->get_tax_provider()->get_rates($item['tax_class']);
                         if (! empty($itemTaxes)) {
@@ -230,7 +304,7 @@ class BuildXml extends BuildQuery
                             $product   = ProductsQuery::instance()->getProduct($id, $xml->provider);
                             // Set product summary
                             if (isset($refundItem['product_id'])) {
-                                $itemTaxes = $order->get_tax_provider()->get_rates($product->get_tax_class());
+                                $itemTaxes = $this->refundItemTaxRates($order, $product);
                                 if (! empty($itemTaxes)) {
                                     $taxRate                    = reset($itemTaxes);
                                     $taxLists[$taxRate['rate']] = $taxRate['rate'];
@@ -245,6 +319,37 @@ class BuildXml extends BuildQuery
              * Add csv line data
              */
             foreach ($xmlData as $xml) {
+                $order = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
+                \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
+
+                /**
+                 * Hydrate fields that lightweight list summaries (temp_order_filtered) do not carry.
+                 * Full XML data objects already have these fields; the guards make this safe for both sources.
+                 */
+                if (! property_exists($xml, 'billing') || ! is_array($xml->billing)) {
+                    $orderData = $order->get_data();
+                    $billing   = $orderData['billing'] ?? array();
+                    // Refund objects carry no billing; mirror the singleOrderRefund() behaviour and read from the parent.
+                    if (empty(array_filter((array)$billing)) && is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
+                        $parentId    = $order->get_parent_id();
+                        $parentOrder = $parentId ? OrderQuery::instance()->getProviderOrder($parentId, $xml->provider) : null;
+                        if ($parentOrder) {
+                            $parentData = $parentOrder->get_data();
+                            $billing    = $parentData['billing'] ?? $billing;
+                        }
+                    }
+                    $xml->billing = $billing;
+                }
+                if (! property_exists($xml, 'sdi_type')) {
+                    $xml->sdi_type = $order->get_sdi_type();
+                }
+                if (! property_exists($xml, 'tax_code')) {
+                    $xml->tax_code = $order->get_billing_tax_code();
+                }
+                if (! property_exists($xml, 'vat_number')) {
+                    $xml->vat_number = $order->get_vat_number();
+                }
+
                 /**
                  * Set total taxable
                  */
@@ -252,25 +357,21 @@ class BuildXml extends BuildQuery
                 $totalTaxable = number_format($totalTaxable, 2, '.', '');
                 $total        = number_format(abs($xml->total), 2, '.', '');
 
-                $order = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
-                \WcElectronInvoice\Functions\setCustomerLocation($order->get_user_id());
-
                 /**
                  * Set invoice date
                  */
                 $date     = isset($xml->date_created) && '' !== $xml->date_created ? $xml->date_created : $xml->date_completed;
                 $timeZone = new TimeZone();
                 $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-                $date     = new \DateTime($date);
+                $date     = is_numeric($date) ? new \DateTime('@' . (int)$date) : new \DateTime($date);
                 $date->setTimezone($timeZone);
                 $dateTime = $date->format('Y-m-d H:i');
 
                 /**
                  * Set Invoice number
                  */
-                $options       = OptionPage::init();
-                $order         = OrderQuery::instance()->getProviderOrder($xml->id, $xml->provider);
-                $number        = $order->get_order_number_invoice();
+                $options = OptionPage::init();
+                $number  = $order->get_order_number_invoice();
                 $reverseCharge = $order->get_nature_rc();
 
                 // Numeration type
@@ -287,28 +388,14 @@ class BuildXml extends BuildQuery
                 $invNumber = $order->get_meta("{$order->get_type()}_formatted_number_{$order->get_id()}") ?? null;
                 $invNumber = apply_filters('wc_el_inv-normalize_formatted_number', $invNumber, $order);
                 if (! $invNumber) {
-                    // Number of digits
-                    $digits = $options->getOptions('number_digits_in_invoice');
-                    $digits = isset($digits) && '' !== $digits ? $digits : 2;
-                    // Prefix
-                    $prefix = $options->getOptions("prefix_{$numerationType}_number");
-                    // Suffix
-                    $suffix           = $options->getOptions('suffix_invoice_number');
-                    $suffixYear       = $options->getOptions('suffix_year_invoice_number');
-                    $suffixYearFormat = $options->getOptions('suffix_year_format_invoice_number') ?: 'Y';
-                    if ('on' === $suffixYear) {
-                        if ('shop_order' === $order->get_type()) {
-                            $created = $order->has_status('completed') ? $order->get_date_completed() : $order->get_date_created();
-                        } else {
-                            $created = $order->get_date_created();
-                        }
-                        $suffix = "/" . $created->format($suffixYearFormat);
-                    } else {
-                        $suffix = isset($suffix) && '' !== $suffix ? $suffix : '';
+                    $resolvedNumber = \WcElectronInvoice\Functions\getStoredInvoiceNumberValue($order);
+                    if ($resolvedNumber < 1) {
+                        $resolvedNumber = \WcElectronInvoice\Functions\recoverOrderInvoiceNumberFromFormatted($order,
+                            $numerationType);
                     }
-                    // Invoice number
-                    $invNumber = str_pad($number, $digits, '0', STR_PAD_LEFT);
-                    $invNumber = isset($number) && 0 !== $number && '' !== $number ? "{$prefix}{$invNumber}{$suffix}" : $order->get_id();
+
+                    $invNumber = \WcElectronInvoice\Functions\buildFormattedInvoiceNumberValue($order, $numerationType,
+                        $resolvedNumber);
                 }
 
                 /**
@@ -416,6 +503,10 @@ class BuildXml extends BuildQuery
 
                     // Refund fee - recalculate fee total and total tax
                     if (! empty($refundFee)) {
+                        // Sanitize empty value in array
+                        array_walk($refundFee, function (&$v) {
+                            $v = ($v === '' || $v === null) ? 0 : (float)$v;
+                        });
                         $itemFeeTotal    = abs($itemFeeTotal) - abs($refundFee['total']);
                         $itemFeeTotalTax = abs($itemFeeTotalTax) - abs($refundFee['total_tax']);
                         $total           = number_format(abs($total) - abs(($refundFee['total'] + abs($refundFee['total_tax']))),
@@ -449,7 +540,7 @@ class BuildXml extends BuildQuery
 
                             // Set product summary
                             if (isset($refundItem['product_id'])) {
-                                $itemTaxes = $order->get_tax_provider()->get_rates($product->get_tax_class());
+                                $itemTaxes = $this->refundItemTaxRates($order, $product);
                                 if (! empty($itemTaxes)) {
                                     $taxRate = reset($itemTaxes);
 
@@ -552,7 +643,7 @@ class BuildXml extends BuildQuery
                     'freelance' => esc_html__('Freelance', WC_EL_INV_TEXTDOMAIN),
                 );
                 // Set customer type
-                $customerType = $fieldsInvoiceTypeDefault[$xml->invoice_type] ?: '';
+                $customerType = $fieldsInvoiceTypeDefault[$xml->invoice_type] ?? '';
                 // Set vat number
                 $vat_number = 'company' === $xml->invoice_type || 'freelance' === $xml->invoice_type ? $xml->vat_number : '';
                 // Set SDI value
@@ -561,22 +652,25 @@ class BuildXml extends BuildQuery
                 $totalTaxable = floatval($totalTaxable);
                 $total        = floatval($total);
 
+                // The billing details of an order may lack a key (no phone, no company...): a missing one is blank.
+                $csvBilling = is_array($xml->billing) ? $xml->billing : (array)$xml->billing;
+
                 $dataCsv = array(
                     "{$xml->id}",
                     "{$orderType}",
                     "{$xml->tax_code}",
                     "{$vat_number}",
                     "{$sdi}",
-                    "{$xml->billing['first_name']} {$xml->billing['last_name']}",
+                    ($csvBilling['first_name'] ?? '') . ' ' . ($csvBilling['last_name'] ?? ''),
                     "{$customerType}",
-                    "{$xml->billing['company']}",
-                    "{$xml->billing['address_1']}",
-                    "{$xml->billing['city']}",
-                    "{$xml->billing['state']}",
-                    "{$xml->billing['country']}",
-                    "{$xml->billing['postcode']}",
-                    "{$xml->billing['email']}",
-                    "{$xml->billing['phone']}",
+                    (string)($csvBilling['company'] ?? ''),
+                    (string)($csvBilling['address_1'] ?? ''),
+                    (string)($csvBilling['city'] ?? ''),
+                    (string)($csvBilling['state'] ?? ''),
+                    (string)($csvBilling['country'] ?? ''),
+                    (string)($csvBilling['postcode'] ?? ''),
+                    (string)($csvBilling['email'] ?? ''),
+                    (string)($csvBilling['phone'] ?? ''),
                     "{$invNumber}",
                     "{$dateTime}",
                     "{$totalTaxable}",
@@ -657,47 +751,62 @@ class BuildXml extends BuildQuery
             $uploadDir        = wp_upload_dir();
             $uploadsCsvPopDir = apply_filters('wc_el_inv-uploads_csv_directory',
                 trailingslashit($uploadDir['basedir']) . 'pop-csv', $uploadDir, $download);
-            if (! current_user_can('manage_options')) {
+            if (! current_user_can(apply_filters('wc_el_inv-options-capability', Plugin::$capability))) {
                 if ($download) {
-                    wp_die(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN),
-                        'error');
+                    \WcElectronInvoice\Functions\exportDownloadError(
+                        __('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN),
+                        'forbidden',
+                        403
+                    );
                 } else {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
                     error_log(esc_html__('You do not have permission to perform this action.', WC_EL_INV_TEXTDOMAIN));
                 }
             }
             if (! file_exists($uploadsCsvPopDir)) {
                 if (! wp_mkdir_p($uploadsCsvPopDir)) {
                     if ($download) {
-                        wp_die(esc_html__('Unable to create the directory to save the CSV file.', WC_EL_INV_TEXTDOMAIN),
-                            'error');
+                        \WcElectronInvoice\Functions\exportDownloadError(
+                            __('Unable to create the directory to save the CSV file.', WC_EL_INV_TEXTDOMAIN),
+                            'directory_not_created'
+                        );
                     } else {
+                        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
                         error_log(esc_html__('Unable to create the directory to save the CSV file.',
                             WC_EL_INV_TEXTDOMAIN));
                     }
                 }
             }
-            if (! is_writable($uploadsCsvPopDir)) {
-                if (! @chmod($uploadsCsvPopDir, 0755)) {
+            if (! \WcElectronInvoice\Functions\fsIsWritable($uploadsCsvPopDir)) {
+                if (! \WcElectronInvoice\Functions\fsChmod($uploadsCsvPopDir, 0755)) {
                     if ($download) {
-                        wp_die(esc_html__('The directory is not writable, and permissions could not be modified. Please check manually.',
-                            WC_EL_INV_TEXTDOMAIN), 'error');
+                        \WcElectronInvoice\Functions\exportDownloadError(
+                            __('The directory is not writable, and permissions could not be modified. Please check manually.',
+                                WC_EL_INV_TEXTDOMAIN),
+                            'directory_not_writable'
+                        );
                     } else {
+                        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
                         error_log(esc_html__('The directory is not writable, and permissions could not be modified. Please check manually.',
                             WC_EL_INV_TEXTDOMAIN));
                     }
                 }
-                if (! is_writable($uploadsCsvPopDir)) {
+                if (! \WcElectronInvoice\Functions\fsIsWritable($uploadsCsvPopDir)) {
                     if ($download) {
-                        wp_die(esc_html__('The directory is still not writable after attempting to change permissions.',
-                            WC_EL_INV_TEXTDOMAIN), 'error');
+                        \WcElectronInvoice\Functions\exportDownloadError(
+                            __('The directory is still not writable after attempting to change permissions.',
+                                WC_EL_INV_TEXTDOMAIN),
+                            'directory_not_writable'
+                        );
                     } else {
+                        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
                         error_log(esc_html__('The directory is still not writable after attempting to change permissions.',
                             WC_EL_INV_TEXTDOMAIN));
                     }
                 }
             }
 
-            $todayDate = date('Ymd');
+            $todayDate = current_time('Ymd');
             $filePath  = apply_filters('wc_el_inv-uploads_csv_file_path',
                 trailingslashit($uploadsCsvPopDir) . $csvFileName . '_' . $todayDate . '.csv',
                 $uploadsCsvPopDir, $csvFileName
@@ -725,7 +834,7 @@ class BuildXml extends BuildQuery
                 // Calculate hash of the existing data
                 $existingHash = '';
                 if (file_exists($filePath)) {
-                    $existingContent           = file_get_contents($filePath);
+                    $existingContent           = \WcElectronInvoice\Functions\fsGetContents($filePath);
                     $normalizedExistingContent = normalizeCsvString($existingContent);
                     $existingHash              = md5($normalizedExistingContent);
                 }
@@ -733,64 +842,97 @@ class BuildXml extends BuildQuery
                 // Skip writing if data is identical
                 if ($newDataHash === $existingHash) {
                     $fileUrl = str_replace($uploadDir['basedir'], $uploadDir['baseurl'], $filePath);
-                    $message = sprintf('%s <a href="%s" target="_blank">%s</a>',
-                        esc_html__('No new data to append. File is up-to-date. You can download the existing file',
-                            WC_EL_INV_TEXTDOMAIN),
-                        esc_url($fileUrl),
-                        esc_html__('here', WC_EL_INV_TEXTDOMAIN),
-                    );
                     if ($download) {
-                        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                        wp_die($message, 'error');
+                        \WcElectronInvoice\Functions\exportDownloadError(
+                            __('No new data to append. File is up-to-date. You can download the existing file',
+                                WC_EL_INV_TEXTDOMAIN),
+                            'file_up_to_date',
+                            409,
+                            $fileUrl,
+                            __('here', WC_EL_INV_TEXTDOMAIN)
+                        );
                     } else {
                         $message = sprintf(
+                            // translators: %s: link to download the existing file.
                             esc_html__('No new data to append. File is up-to-date. You can download the existing file %s.',
                                 WC_EL_INV_TEXTDOMAIN),
                             esc_url($fileUrl)
                         );
-                        error_log($message);
+                        \WcElectronInvoice\Functions\log($message);
                     }
                 }
             }
 
-            $fp = fopen($filePath, $fileMode);
-            if (! $fp) {
+            $csvContent = '';
+            foreach ($csvLoop as $line) {
+                $csvContent .= \WcElectronInvoice\Functions\buildCsvLine(explode('|', $line));
+            }
+            if ('a' === $fileMode) {
+                $existingForAppend = \WcElectronInvoice\Functions\fsGetContents($filePath);
+                $csvContent        = (false !== $existingForAppend ? $existingForAppend : '') . $csvContent;
+            }
+
+            if (! \WcElectronInvoice\Functions\fsPutContents($filePath, $csvContent)) {
                 if ($download) {
-                    wp_die(esc_html__('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN), 'error');
+                    \WcElectronInvoice\Functions\exportDownloadError(
+                        __('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN),
+                        'file_not_created'
+                    );
                 } else {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
                     error_log(esc_html__('Error creating the CSV file.', WC_EL_INV_TEXTDOMAIN));
                 }
             }
 
-            foreach ($csvLoop as $line) {
-                $val = explode('|', $line);
-                fputcsv($fp, $val);
-            }
-            fclose($fp);
-
             if (! file_exists($filePath)) {
                 if ($download) {
-                    wp_die(esc_html__('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN), 'error');
+                    \WcElectronInvoice\Functions\exportDownloadError(
+                        __('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN),
+                        'file_not_saved'
+                    );
                 } else {
+                    // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- legitimate operational logging, not leftover debug code
                     error_log(esc_html__('Error: The CSV file was not saved.', WC_EL_INV_TEXTDOMAIN));
                 }
             }
 
             if ($download) {
-                header('Content-Type: application/excel');
-                header('Content-Disposition: attachment; filename="' . basename($filePath) . '"');
-                header('Pragma: no-cache');
-                header('Expires: 0');
-                readfile($filePath);
+                nocache_headers();
+                \WcElectronInvoice\Functions\streamFileForDownload($filePath, basename($filePath), 'application/excel');
             }
 
             return $filePath;
         } catch (\Exception $e) {
-            print_r(
-                esc_html__('Error while creating CSV: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage())
+            \WcElectronInvoice\Functions\exportDownloadError(
+                __('Error while creating CSV: ', WC_EL_INV_TEXTDOMAIN) . $e->getMessage(),
+                'csv_exception'
             );
             die();
         }
+    }
+
+    /**
+     * Tax rates of a refunded product line, for the CSV summary.
+     *
+     * A line whose product no longer exists (deleted, or product id 0) has no tax class to read: it takes the
+     * standard class and, if that gives no rate, the shop base rates, like the document generation does for
+     * a line without a product.
+     *
+     * @param object            $order   Provider document the CSV row is built for.
+     * @param object|false|null $product Product of the refunded line, false or null when it no longer exists.
+     *
+     * @return array
+     */
+    private function refundItemTaxRates($order, $product): array
+    {
+        $taxProvider = $order->get_tax_provider();
+        $itemTaxes   = $taxProvider->get_rates(is_object($product) ? $product->get_tax_class() : '');
+
+        if (empty($itemTaxes) && ! is_object($product)) {
+            $itemTaxes = $taxProvider->get_base_tax_rates();
+        }
+
+        return is_array($itemTaxes) ? $itemTaxes : array();
     }
 
     /**
@@ -803,20 +945,14 @@ class BuildXml extends BuildQuery
      */
     private function invoiceZipArchive($xmlData)
     {
-        // @codingStandardsIgnoreLine
-        $saveBulk       = \WcElectronInvoice\Functions\filterInput($_GET, 'all', FILTER_UNSAFE_RAW);
-        $storeForLogged = \WcElectronInvoice\Functions\filterInput($_GET, 'noLogged', FILTER_VALIDATE_BOOLEAN);
-        if (! isset($saveBulk) && 'true' !== $saveBulk) {
+        if ('true' !== ExportRequest::get('all')) {
             return;
         }
 
-        if (empty($storeForLogged)) {
-            if (! is_user_logged_in() &&
-                ! current_user_can('manage_options') &&
-                ! current_user_can('manage_network')
-            ) {
-                return;
-            }
+        if (! current_user_can(apply_filters('wc_el_inv-options-capability', Plugin::$capability)) &&
+            ! current_user_can('manage_network')
+        ) {
+            return;
         }
 
         try {
@@ -825,10 +961,32 @@ class BuildXml extends BuildQuery
                 $xmlLoop  = array();
                 $elements = count($xmlData);
                 $files    = array();
+                $skipped  = array();
 
                 foreach ($xmlData as $xml) {
-                    // Set xml index
-                    $xmlLoop[] = $xml;
+                    // Build full order data; temp_order_filtered stores lightweight summaries only.
+                    $xmlProvider     = isset($xml->provider) ? $xml->provider : (isset($xml->order_provider) ? $xml->order_provider : 'woocommerce');
+                    $xmlDocType      = isset($xml->document_type) ? $xml->document_type : (isset($xml->order_type) ? $xml->order_type : 'shop_order');
+                    $xmlParentId     = isset($xml->parent_id) ? (int)$xml->parent_id : 0;
+                    $xmlOrder        = \WcElectronInvoice\Functions\resolveProviderDocument((int)$xml->id, $xmlProvider, $xmlDocType, $xmlParentId);
+
+                    if (! $xmlOrder) {
+                        $elements--;
+                        continue;
+                    }
+
+                    $xmlProviderIface = 'shop_order_refund' === $xmlDocType
+                        ? '\WcElectronInvoice\Providers\OrderRefund'
+                        : '\WcElectronInvoice\Providers\Order';
+
+                    $xmlBuilder = new self();
+                    $xmlBuilder->singleOrderXmlData($xmlOrder, $xmlProviderIface);
+                    $xmlLoop    = $xmlBuilder->getXmlData();
+
+                    if (empty($xmlLoop)) {
+                        $elements--;
+                        continue;
+                    }
 
                     $data    = new CreateXml(new \SimpleXMLElement(
                             '<?xml version="1.0" encoding="UTF-8"?><xmlns:p:FatturaElettronica/>',
@@ -837,37 +995,67 @@ class BuildXml extends BuildQuery
                             'p',
                             true)
                     );
-                    $file    = $data->create($xmlLoop);
-                    $files[] = $file;
+                    try {
+                        $files[] = $data->create($xmlLoop);
+                    } catch (CreditNoteNotSupportedException $e) {
+                        \WcElectronInvoice\Functions\log('POP [invoiceZipArchive] ' . $e->getMessage());
+                        $skipped[] = array(
+                            'id'       => (int)$xml->id,
+                            'provider' => $xmlProvider,
+                            'reason'   => CreditNoteNotSupportedException::userMessage(),
+                            'code'     => CreditNoteNotSupportedException::CODE,
+                        );
+                    } catch (ProgressiveLockException $e) {
+                        // The document is left out of the archive and listed in a note inside it; the others go on (#454).
+                        \WcElectronInvoice\Functions\log('POP [invoiceZipArchive] ' . $e->getMessage());
+                        $skipped[] = array('id' => (int)$xml->id, 'provider' => $xmlProvider);
+                    } catch (DocumentBlockedException $e) {
+                        \WcElectronInvoice\Functions\log('POP [invoiceZipArchive] ' . $e->getMessage());
+                        $skipped[] = array(
+                            'id'       => (int)$xml->id,
+                            'provider' => $xmlProvider,
+                            'reason'   => $e->getMessage(),
+                            'code'     => $e->reasonCode(),
+                        );
+                    }
 
                     // reset xml index
                     $xmlLoop = array();
                     $elements--;
 
                     if (0 === $elements) {
+                        if (empty($files)) {
+                            if (! empty($skipped[0]['reason'])) {
+                                \WcElectronInvoice\Functions\exportDownloadError($skipped[0]['reason'],
+                                    $skipped[0]['code'], 422);
+                                exit;
+                            }
+                            \WcElectronInvoice\Functions\exportDownloadError(ProgressiveLockException::userMessage(),
+                                ProgressiveLockException::CODE, 503);
+                            exit;
+                        }
+
+                        $note = \WcElectronInvoice\Functions\writeSkippedDocumentsNote($skipped);
+                        if ('' !== $note) {
+                            $files[] = $note;
+                        }
+
                         $pathInfo    = pathinfo(reset($files));
                         $zipFileName = 'invoice_zip';
                         if (! empty($pathInfo)) {
                             $zipFileName = $pathInfo['filename'];
                         }
 
-                        $tempZipDir = Plugin::getPluginDirPath('/') . "/tempZip/";
-                        if (! is_dir($tempZipDir)) {
-                            wp_mkdir_p(trailingslashit($tempZipDir));
-                            if (! is_writable($tempZipDir)) {
-                                @chmod($tempZipDir, 0755);
-                                if (! is_writable($tempZipDir)) {
-                                    wp_die(esc_html__('The directory is not writable even after attempting to change permissions. Please check server settings.',
-                                            WC_EL_INV_TEXTDOMAIN) . ' DIR: ' . $tempZipDir);
-                                }
-                            }
-                        }
+                        $tempZipDir = \WcElectronInvoice\Functions\getSecureTempDir('zip');
+                        $zipPath    = $tempZipDir . "{$zipFileName}.zip";
 
-                        $zipCreated = CreateXml::createZip($files,
-                            Plugin::getPluginDirPath('/') . "/tempZip/{$zipFileName}.zip");
-                        if ($zipCreated && ($storeForLogged || strpos(wp_get_referer(),
-                                    'admin.php?page=wc_el_inv-options-page'))) {
-                            wp_redirect(Plugin::getPluginDirUrl('/') . "/tempZip/{$zipFileName}.zip");
+                        $zipCreated = CreateXml::createZip($files, $zipPath);
+                        if ($zipCreated) {
+                            // Not deleted after streaming: kept around, same as the previous
+                            // redirect-to-URL behavior, so the "Last Download" admin
+                            // convenience link (XmlOrdersList.php) still finds it afterwards.
+                            \WcElectronInvoice\Functions\streamFileForDownload($zipPath, "{$zipFileName}.zip", 'application/zip');
+                            exit;
                         } else {
                             wp_safe_redirect(wp_get_referer() . "&created_zip=error");
                         }
@@ -877,10 +1065,8 @@ class BuildXml extends BuildQuery
                 }
             }
         } catch (\Exception $e) {
-            print_r(
-                esc_html__(
-                    'Error while creating ZipArchive: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage())
-            );
+            \WcElectronInvoice\Functions\sendDocumentPageHeaders();
+            echo esc_html__('Error while creating ZipArchive: ', WC_EL_INV_TEXTDOMAIN) . esc_html($e->getMessage());
             die();
         }
     }
@@ -1008,7 +1194,7 @@ class BuildXml extends BuildQuery
         $itemsDataTax    = array();
         $itemsDataShip   = array();
         $itemsDataFee    = array();
-        $itemsData       = array();
+        $wc_el_inv_itemsData = array();
         $refundedItem    = array();
 
         if (! empty($orderItems)) {
@@ -1022,7 +1208,7 @@ class BuildXml extends BuildQuery
                         $sku = $product->get_sku();
                     }
 
-                    $itemsData[] = array_merge(
+                    $wc_el_inv_itemsData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
                     );
@@ -1085,11 +1271,22 @@ class BuildXml extends BuildQuery
         // Fee
         if (! empty($orderItemsFee)) {
             foreach ($orderItemsFee as $itemID => $itemFee) {
-                $dataFee   = $itemFee->get_data();
+                $dataFee     = method_exists($itemFee, 'get_data')
+                    ? $itemFee->get_data()
+                    : [
+                        'id'        => $itemFee->id ?? '',
+                        'name'      => $itemFee->name ?? '',
+                        'total'     => $itemFee->total ?? 0,
+                        'total_tax' => $itemFee->total_tax ?? 0,
+                        'tax_class' => $itemFee->tax_class ?? '',
+                    ];
+                $feeTaxClass = method_exists($itemFee,
+                    'get_tax_class') ? $itemFee->get_tax_class() : $dataFee['tax_class'];
+
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
-                        $taxRates = $order->get_tax_provider()->get_rates($itemFee->get_tax_class());
+                        $taxRates = $order->get_tax_provider()->get_rates($feeTaxClass);
                         if (empty($taxRates)) {
                             $taxRates = $order->get_tax_provider()->get_base_tax_rates();
                         }
@@ -1133,8 +1330,14 @@ class BuildXml extends BuildQuery
      */
     public function getDataRefundOrder($order)
     {
-        $parentOrder = wc_get_order($order->get_parent_id());
-        $parentOrder->get_user_id();
+        if ('shop_order_refund' !== $order->get_type()) {
+            return array();
+        }
+
+        $parentOrder = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $order->get_provider());
+        if (! $parentOrder) {
+            return array();
+        }
 
         // Customer ID
         $customerID = $order->get_user_id();
@@ -1181,12 +1384,12 @@ class BuildXml extends BuildQuery
         $itemsRefundedDataTax      = array();
         $itemsRefundedDataFee      = array();
         $itemsRefundedDataShipping = array();
-        $itemsRefundedData         = array();
+        $wc_el_inv_itemsRefundedData = array();
         $refundedItem              = array();
 
         // Current order refund item data
-        // Product line
-        $refundOrder      = OrderQuery::instance()->getProviderOrder($order->get_id(), $order->get_provider());
+        // Use the refund entity already passed to this method.
+        $refundOrder      = $order;
         $refundOrderItems = $refundOrder->get_items();
         // Items refunded
         $refundItemsShipping = $refundOrder->get_items('shipping');
@@ -1196,6 +1399,7 @@ class BuildXml extends BuildQuery
             foreach ($refundOrderItems as $item) {
                 $data            = $item->get_data();
                 $currentRefund[] = array(
+                    'provider'     => $order->get_provider(),
                     'order_id'     => $order->get_parent_id(),
                     'refund_id'    => $data['order_id'],
                     'name'         => $data['name'],
@@ -1214,6 +1418,7 @@ class BuildXml extends BuildQuery
             foreach ($orderItemsShipping as $item) {
                 $data            = $item->get_data();
                 $currentRefund[] = array(
+                    'provider'     => $order->get_provider(),
                     'order_id'     => $order->get_parent_id(),
                     'refund_id'    => $order->get_id(),
                     'refund_type'  => 'shipping',
@@ -1230,7 +1435,15 @@ class BuildXml extends BuildQuery
         // Refund Fee
         if (! empty($refundItemsFee)) {
             foreach ($orderItemsFee as $itemID => $itemFee) {
-                $dataFee   = $itemFee->get_data();
+                $dataFee   = method_exists($itemFee, 'get_data')
+                    ? $itemFee->get_data()
+                    : [
+                        'id'        => $itemFee->id ?? '',
+                        'name'      => $itemFee->name ?? '',
+                        'total'     => $itemFee->total ?? 0,
+                        'total_tax' => $itemFee->total_tax ?? 0,
+                        'tax_class' => $itemFee->tax_class ?? '',
+                    ];
                 $refundFee = $refundFeeTax = $rate = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
@@ -1252,6 +1465,7 @@ class BuildXml extends BuildQuery
                     }
                 }
                 $currentRefund[] = array(
+                    'provider'    => $order->get_provider(),
                     'order_id'    => $order->get_parent_id(),
                     'refund_id'   => $order->get_id(),
                     'refund_type' => 'fee',
@@ -1275,7 +1489,7 @@ class BuildXml extends BuildQuery
                         $sku = $product->get_sku();
                     }
 
-                    $itemsRefundedData[] = array_merge(
+                    $wc_el_inv_itemsRefundedData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
                     );
@@ -1337,7 +1551,15 @@ class BuildXml extends BuildQuery
         // Fee
         if (! empty($orderItemsFee)) {
             foreach ($orderItemsFee as $itemID => $itemFee) {
-                $dataFee   = $itemFee->get_data();
+                $dataFee   = method_exists($itemFee, 'get_data')
+                    ? $itemFee->get_data()
+                    : [
+                        'id'        => $itemFee->id ?? '',
+                        'name'      => $itemFee->name ?? '',
+                        'total'     => $itemFee->total ?? 0,
+                        'total_tax' => $itemFee->total_tax ?? 0,
+                        'tax_class' => $itemFee->tax_class ?? '',
+                    ];
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
@@ -1425,7 +1647,7 @@ class BuildXml extends BuildQuery
         $itemsDataTax       = array();
         $itemsDataShip      = array();
         $itemsDataFee       = array();
-        $itemsData          = array();
+        $wc_el_inv_itemsData = array();
         $refundedItem       = array();
 
         if (! empty($orderItems)) {
@@ -1440,7 +1662,7 @@ class BuildXml extends BuildQuery
                         $sku = $product->get_sku();
                     }
 
-                    $itemsData[] = array_merge(
+                    $wc_el_inv_itemsData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
                     );
@@ -1503,7 +1725,15 @@ class BuildXml extends BuildQuery
         // Fee
         if (! empty($orderItemsFee)) {
             foreach ($orderItemsFee as $itemID => $itemFee) {
-                $dataFee   = $itemFee->get_data();
+                $dataFee   = method_exists($itemFee, 'get_data')
+                    ? $itemFee->get_data()
+                    : [
+                        'id'        => $itemFee->id ?? '',
+                        'name'      => $itemFee->name ?? '',
+                        'total'     => $itemFee->total ?? 0,
+                        'total_tax' => $itemFee->total_tax ?? 0,
+                        'tax_class' => $itemFee->tax_class ?? '',
+                    ];
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
@@ -1586,7 +1816,9 @@ class BuildXml extends BuildQuery
         }
 
         $parentOrder = OrderQuery::instance()->getProviderOrder($query->get_parent_id(), $query->get_provider());
-        $parentOrder->get_user_id();
+        if (! $parentOrder) {
+            return array();
+        }
 
         // Customer ID
         $customerID = $query->get_user_id();
@@ -1633,12 +1865,12 @@ class BuildXml extends BuildQuery
         $itemsRefundedDataTax      = array();
         $itemsRefundedDataFee      = array();
         $itemsRefundedDataShipping = array();
-        $itemsRefundedData         = array();
+        $wc_el_inv_itemsRefundedData = array();
         $refundedItem              = array();
 
         // Current order refund item data
-        // Product line
-        $refundOrder      = OrderQuery::instance()->getProviderOrder($query->get_id(), $query->get_provider());
+        // Use the refund entity already passed to this method.
+        $refundOrder      = $query;
         $refundOrderItems = $refundOrder->get_items();
         // Items refunded
         $refundItemsShipping = $refundOrder->get_items('shipping');
@@ -1648,6 +1880,7 @@ class BuildXml extends BuildQuery
             foreach ($refundOrderItems as $item) {
                 $data            = $item->get_data();
                 $currentRefund[] = array(
+                    'provider'     => $query->get_provider(),
                     'order_id'     => $query->get_parent_id(),
                     'refund_id'    => $data['order_id'],
                     'name'         => $data['name'],
@@ -1666,6 +1899,7 @@ class BuildXml extends BuildQuery
             foreach ($orderItemsShipping as $item) {
                 $data            = $item->get_data();
                 $currentRefund[] = array(
+                    'provider'     => $query->get_provider(),
                     'order_id'     => $query->get_parent_id(),
                     'refund_id'    => $query->get_id(),
                     'refund_type'  => 'shipping',
@@ -1681,7 +1915,16 @@ class BuildXml extends BuildQuery
         // Fee
         if (! empty($refundItemsFee)) {
             foreach ($orderItemsFee as $itemID => $itemFee) {
-                $dataFee   = $itemFee->get_data();
+                $dataFee = method_exists($itemFee, 'get_data')
+                    ? $itemFee->get_data()
+                    : [
+                        'id'        => $itemFee->id ?? '',
+                        'name'      => $itemFee->name ?? '',
+                        'total'     => $itemFee->total ?? 0,
+                        'total_tax' => $itemFee->total_tax ?? 0,
+                        'tax_class' => $itemFee->tax_class ?? '',
+                    ];
+
                 $refundFee = $refundFeeTax = $rate = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {
@@ -1723,6 +1966,7 @@ class BuildXml extends BuildQuery
                 }
 
                 $currentRefund[] = array(
+                    'provider'    => $query->get_provider(),
                     'order_id'    => $query->get_parent_id(),
                     'refund_id'   => $query->get_id(),
                     'refund_type' => 'fee',
@@ -1745,7 +1989,7 @@ class BuildXml extends BuildQuery
                         $sku = $product->get_sku();
                     }
 
-                    $itemsRefundedData[] = array_merge(
+                    $wc_el_inv_itemsRefundedData[] = array_merge(
                         $item->get_data(),
                         isset($sku) ? array('sku' => $sku) : array()
                     );
@@ -1807,7 +2051,16 @@ class BuildXml extends BuildQuery
         // Fee
         if (! empty($orderItemsFee)) {
             foreach ($orderItemsFee as $itemID => $itemFee) {
-                $dataFee   = $itemFee->get_data();
+                $dataFee = method_exists($itemFee, 'get_data')
+                    ? $itemFee->get_data()
+                    : [
+                        'id'        => $itemFee->id ?? '',
+                        'name'      => $itemFee->name ?? '',
+                        'total'     => $itemFee->total ?? 0,
+                        'total_tax' => $itemFee->total_tax ?? 0,
+                        'tax_class' => $itemFee->tax_class ?? '',
+                    ];
+
                 $refundFee = $refundFeeTax = 0;
                 foreach ($dataFee as $key => $data) {
                     if ('id' === $key) {

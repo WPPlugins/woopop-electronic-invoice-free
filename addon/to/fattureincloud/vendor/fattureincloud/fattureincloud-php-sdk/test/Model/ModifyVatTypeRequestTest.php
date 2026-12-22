@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ModifyVatTypeRequestTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -96,9 +97,7 @@ class ModifyVatTypeRequestTest extends TestCase
      */
     public function testModifyVatTypeRequest()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ModifyVatTypeRequest::class, $this->object);
     }
 
     /**
@@ -106,8 +105,6 @@ class ModifyVatTypeRequestTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\VatType::class, $this->object->getData());
     }
 }

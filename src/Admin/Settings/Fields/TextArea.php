@@ -119,6 +119,11 @@ class TextArea extends Text
             $defaultValue = $this->args['value'];
         }
 
+        // A field that is only the source of an action (the options import) is always rendered empty.
+        if (! empty($this->args['always_empty'])) {
+            return '';
+        }
+
         $value = isset($this->fields->options[$this->args['name']]) ? $this->fields->options[$this->args['name']] : '';
 
         // Init value default
@@ -158,7 +163,7 @@ class TextArea extends Text
         if (isset($this->args['label'])) {
             $labelBefore = sprintf('<label for="%s"><span class="label-textarea">%s</span>',
                 esc_attr($this->args['id']),
-                esc_html__($this->args['label'], WC_EL_INV_TEXTDOMAIN));
+                esc_html($this->args['label']));
             $labelAfter  = '</label>';
         }
 
@@ -172,7 +177,7 @@ class TextArea extends Text
 
         if (isset($this->args['description'])) {
             $description = sprintf('<small>%s</small>',
-                esc_html__($this->args['description'], WC_EL_INV_TEXTDOMAIN));
+                esc_html($this->args['description']));
         }
 
         $output .= sprintf(

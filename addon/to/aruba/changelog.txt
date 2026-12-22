@@ -1,3 +1,8 @@
+== 1.4.10 - 18/03/2026 ==
+Added: Shared diagnostic log bootstrap and protected admin viewer via core helpers.
+Fixed: Event log directory/file is now prepared in advance and reports path or permission problems directly in addon settings.
+Changed: Removed direct public log-file links under `/wp-content`, reducing false 404s caused by cache, rewrite rules or WAF policies.
+
 == 1.4.9 - 28/10/2024 ==
 Update: change domain woopop.it to wp-pop.com
 

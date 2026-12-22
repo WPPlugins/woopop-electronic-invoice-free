@@ -1,8 +1,9 @@
 <?php
+
 /**
  * PaymentMethodTypeTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -86,6 +87,6 @@ class PaymentMethodTypeTest extends TestCase
      */
     public function testPaymentMethodType()
     {
-        TestCase::assertEquals($this->object['type'], $this->array['type']);
+        $this->assertEquals($this->array['type'], $this->object->getType());
     }
 }

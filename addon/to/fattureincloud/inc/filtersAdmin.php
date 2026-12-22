@@ -3,7 +3,6 @@
  * filtersAdmin.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -112,7 +111,15 @@ return apply_filters('wfc-filters_admin', array(
              */
             array(
                 'filter'        => 'woocommerce_order_status_changed',
-                'callback'      => 'WooPoPToFattureInCloud\\Jobs::changeStatus',
+                'callback'      => function ($orderID, $from, $to) {
+                    if (! \WcElectronInvoice\Integrations::isInvoiceChannelActive(\WcElectronInvoice\Integrations::CHANNEL_FIC)) {
+                        \WooPoPToFattureInCloud\Functions\log("changeStatus skipped: OrderID {$orderID} - Fatture in Cloud is not the active invoice channel | from={$from} to={$to}\n");
+
+                        return;
+                    }
+
+                    \WooPoPToFattureInCloud\Jobs::changeStatus($orderID, $from, $to);
+                },
                 'priority'      => 10,
                 'accepted_args' => 3,
             ),
@@ -133,9 +140,9 @@ return apply_filters('wfc-filters_admin', array(
             array(
                 'filter'        => 'wc_el_inv-xml_order_list_table_actions',
                 'callback'      => function ($output) {
-                    $text = __('Fattureincloud actions', WP_FATT_CLOUD_TEXTDOMAIN);
+                    $text = __('Fatture in cloud', WP_FATT_CLOUD_TEXTDOMAIN);
 
-                    return $output . "<h4>{$text}:</h4>";
+                    return $output . "<h4 class='pop_to_fic_title'>{$text}:</h4>";
                 },
                 'priority'      => 5,
                 'accepted_args' => 3,
@@ -170,6 +177,46 @@ return apply_filters('wfc-filters_admin', array(
             ),
 
             /**
+             * Allow core document-data section to render for receipt orders at any status
+             */
+            array(
+                'filter'        => 'wc_el_inv-edit_order_disabled_invoice_fields',
+                'callback'      => function ($disabled, $order) {
+                    if (! $disabled) {
+                        return false;
+                    }
+                    $choiceType = $order->get_meta('_billing_choice_type') ?: 'invoice';
+                    if ('receipt' !== $choiceType) {
+                        return $disabled;
+                    }
+
+                    return false;
+                },
+                'priority'      => 10,
+                'accepted_args' => 2,
+            ),
+
+            /**
+             * Include receipt trigger status in the invoice list query when receipt auto-send is active
+             */
+            array(
+                'filter'        => 'wc_el_inv-xml_list_query_args',
+                'callback'      => function ($args) {
+                    if ('on' !== get_option('wfc_scheduled_receipt_events')) {
+                        return $args;
+                    }
+                    $receiptStatus = get_option('wfc_scheduled_receipt_order_status', 'completed');
+                    if (! in_array($receiptStatus, (array) $args['status'], true)) {
+                        $args['status'][] = $receiptStatus;
+                    }
+
+                    return $args;
+                },
+                'priority'      => 10,
+                'accepted_args' => 1,
+            ),
+
+            /**
              * Fattureincloud set invoice number action
              */
             array(
@@ -180,28 +227,32 @@ return apply_filters('wfc-filters_admin', array(
                     $id        = $order->get_id();
 
                     if ('shop_order_refund' === $order->get_type()) {
-                        $refundOrder   = wc_get_order($id);
-                        $refundOrderID = $refundOrder->get_id();
-                        $parentOrderID = $refundOrder->get_parent_id();
-                        $numberFic     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_invoice_number", null, $parentOrderID, true, 'order', $order->get_provider() ?: 'woocommerce');
-                        $docID         = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_document_id", null, $parentOrderID, true, 'order', $order->get_provider() ?: 'woocommerce');
+                        [$refundOrderID, $parentOrderID] = \WooPoPToFattureInCloud\Filters::creditNoteListIds($order);
+                        $numberFic = $parentOrderID ? \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_invoice_number", null, $parentOrderID, true, 'order', $order->get_provider() ?: 'woocommerce') : false;
+                        $docID     = $parentOrderID ? \WcElectronInvoice\Functions\getPostMeta("wfc-issued_credit_note_{$refundOrderID}_document_id", null, $parentOrderID, true, 'order', $order->get_provider() ?: 'woocommerce') : false;
                     }
 
                     if ($numberFic && $docID) {
                         // Invoice and Number exist
-                        return "<span class='fic_number'>(#{$numberFic}{$prefix})</span>";
+                        return sprintf(
+                            '<span class="fic_number">(#%s)</span>',
+                            esc_html($numberFic . $prefix)
+                        );
                     } elseif ($docID && ! $numberFic) {
                         // Invoice created but non exist number
-                        return sprintf('<a title="%1$s" href="javascript:;" data-id="%2$s" data-docid="%3$s" class="api-action sync_number" id="api_sync_%2$s"><span class="dashicons dashicons-update"></span></a>',
-                            __('Click to sync with Invoices in Cloud', WP_FATT_CLOUD_TEXTDOMAIN),
-                            $id,
-                            $docID
+                        return sprintf(
+                            '<a title="%1$s" href="#" data-id="%2$d" data-docid="%3$s" class="api-action sync_number" id="api_sync_%2$d">%4$s</a>',
+                            esc_attr__('Click to sync with Invoices in Cloud', WP_FATT_CLOUD_TEXTDOMAIN),
+                            (int) $id,
+                            esc_attr((string) $docID),
+                            \WcElectronInvoice\Functions\popActionIcon('refresh')
                         );
                     } else {
                         // Default - invoice to be created
-                        return sprintf('<span title="%s" class="sync_number dashicons dashicons-hidden"></span>',
-                            __('Upload to Invoices in the Cloud to synchronize the invoice number',
-                                WP_FATT_CLOUD_TEXTDOMAIN)
+                        return sprintf(
+                            '<span title="%s" class="sync_number sync_number--pending">%s</span>',
+                            esc_attr__('Upload to Invoices in the Cloud to synchronize the invoice number', WP_FATT_CLOUD_TEXTDOMAIN),
+                            \WcElectronInvoice\Functions\popActionIcon('eye-off')
                         );
                     }
                 },

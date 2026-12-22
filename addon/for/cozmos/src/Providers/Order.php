@@ -3,6 +3,7 @@
 namespace WooPoPCozmosLabsPMS\Providers;
 
 use WcElectronInvoice\Providers\DateTimeProvider;
+use WcElectronInvoice\Utils\TimeZone;
 
 defined( 'ABSPATH' ) || die( 'Not allowed.' );
 
@@ -106,6 +107,14 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		$data['date_paid'] = $this->get_date_completed();
 
 		return $data;
+	}
+
+	/**
+	 * Drop the meta of this payment from the object cache, so the next read comes from the database: another request
+	 * (the loopback of the order completion) may have written it after this one loaded it (#454).
+	 */
+	function refresh_meta_data(): void {
+		wp_cache_delete( (int) $this->id, 'payment_meta' );
 	}
 
 	function get_meta( $key, $single = true ) {
@@ -408,7 +417,7 @@ class Order extends \WcElectronInvoice\Providers\Order {
                 // tax not include
                 $unitPrice = $this->get_total() - $this->get_total_tax();
 				// get subscription id
-				$subscription                        = new \PMS_Subscription_Plan( $this->order->subscription_id );
+				$subscription                        = new SubscriptionPlanDecorator( $this->order->subscription_id );
 				$subscription->price                 = $unitPrice;
 				$subscription->total_tax             = $this->get_total_tax();
 				$subscription->qty_refunded_for_item = 0;
@@ -561,8 +570,27 @@ class Order extends \WcElectronInvoice\Providers\Order {
 		$completed_data = $this->get_completed_data();
 		$completed_data = isset( $completed_data['date'] ) ? $completed_data['date'] : '';
 
-		return new DateTimeProvider($completed_data);
+		return $this->applyStoreTimeZone( new DateTimeProvider($completed_data) );
 
+	}
+
+	/**
+	 * Apply the site's configured timezone to a freshly-built DateTimeProvider,
+	 * the same way WC_Data::set_date_prop() does for every native WC_Order date
+	 * (see WooCommerce's abstract-wc-data.php). Without this, DateTimeProvider
+	 * stays anchored to whatever timezone it was constructed with (UTC, in every
+	 * call site here), so date_i18n()/date() - which read the offset applied
+	 * here, not the raw timestamp - would render the wrong calendar day/year for
+	 * shops not on UTC, right around local midnight or New Year's Eve.
+	 *
+	 * @param DateTimeProvider $date
+	 *
+	 * @return DateTimeProvider
+	 */
+	private function applyStoreTimeZone( DateTimeProvider $date ): DateTimeProvider {
+		$date->setTimezone( ( new TimeZone() )->getTimeZone() );
+
+		return $date;
 	}
 
 	function get_date_paid() {
@@ -588,11 +616,11 @@ class Order extends \WcElectronInvoice\Providers\Order {
 			return '';
 		}
 
-		return new DateTimeProvider($last_log['date']);
+		return $this->applyStoreTimeZone( new DateTimeProvider($last_log['date']) );
 	}
 
 	function get_date_created() {
-		return new DateTimeProvider($this->order->date);
+		return $this->applyStoreTimeZone( new DateTimeProvider($this->order->date) );
 	}
 
 	function get_shipping_total() {
@@ -715,40 +743,25 @@ class Order extends \WcElectronInvoice\Providers\Order {
 	}
 
 	/**
-	 * Get completed payment data from the logs.
-	 * @return mixed|void
+	 * When the payment was completed: the last change of status to "completed" written in the log by PMS. A payment
+	 * with no such entry (added by hand as completed, imported) takes the date of the payment, never today (#513).
+	 *
+	 * @return array{date:string}
 	 */
 	function get_completed_data() {
 
-		$log = $this->get_log();
-		if ( empty( $log ) ) {
-			return [];
-		}
+		foreach ( array_reverse( (array) $this->get_log() ) as $item ) {
 
-		$log = array_reverse( $log );
-
-		foreach ( $log as $item ) {
-
-			// empty type field
-			if ( ! isset( $item['type'] ) ) {
+			if ( ! isset( $item['type'], $item['data']['new_data']['status'], $item['date'] ) ) {
 				continue;
 			}
 
-			// empty new_data field
-			if ( ! isset( $item['data']['new_data'] ) ) {
-				continue;
-			}
-
-			// not of type status_changed
-			if ( $item['type'] !== 'status_changed' ) {
-				continue;
-			}
-
-			if ( $item['data']['new_data']['status'] !== 'completed' ) {
-				return $item['data']['old_data'];
+			if ( 'status_changed' === $item['type'] && 'completed' === $item['data']['new_data']['status'] ) {
+				return array( 'date' => $item['date'] );
 			}
 		}
 
+		return array( 'date' => $this->order->date );
 	}
 
 	function save() {

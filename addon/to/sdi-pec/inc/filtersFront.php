@@ -2,8 +2,6 @@
 /**
  * filtersFront.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -53,6 +51,7 @@ return apply_filters('woopopsdi-filters_admin', array(
                 ),
                 'callback' => 'WooPoPToSdIPec\\Jobs::autoCompleted',
                 'priority' => 10,
+                'accepted_args' => 1,
             ),
         ),
         'filter' => array(),

@@ -3,7 +3,6 @@
  * filtersAdmin.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -24,15 +23,13 @@
  * Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.
  */
 
-use WcElectronInvoice\Providers\OrderQuery;
-
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$orderProvider    = new \WooPoPCozmosLabsPMS\Providers\OrdersProvider();
-$productsProvider = new \WooPoPCozmosLabsPMS\Providers\ProductsProvider();
-$taxesProvider    = new \WooPoPCozmosLabsPMS\Providers\TaxesProvider();
+$wc_el_inv_orderProvider    = new \WooPoPCozmosLabsPMS\Providers\OrdersProvider();
+$wc_el_inv_productsProvider = new \WooPoPCozmosLabsPMS\Providers\ProductsProvider();
+$wc_el_inv_taxesProvider    = new \WooPoPCozmosLabsPMS\Providers\TaxesProvider();
 
 //
 //  array(
@@ -42,14 +39,14 @@ $taxesProvider    = new \WooPoPCozmosLabsPMS\Providers\TaxesProvider();
 //      'accepted_args' => ''
 //  )
 //
-$filters = array(
+$wc_el_inv_filters = array(
     'admin' => array(
         'action' => array(
 
-            // save WooPop order meta after the payment has been created
+            // save POP order meta after the payment has been created
             array(
                 'filter'        => 'pms_payment_insert',
-                'callback'      => array($orderProvider, 'on_payment_insert'),
+                'callback'      => array($wc_el_inv_orderProvider, 'on_payment_insert'),
                 'priority'      => 100,
                 'accepted_args' => 2,
             ),
@@ -57,78 +54,44 @@ $filters = array(
             // save some payment meta after the payment is updated (e.g. payment update from admin)
             array(
                 'filter'        => 'pms_payment_update',
-                'callback'      => array($orderProvider, 'on_payment_admin_edit'),
+                'callback'      => array($wc_el_inv_orderProvider, 'on_payment_admin_edit'),
                 'priority'      => 100,
                 'accepted_args' => 3,
             ),
 
-            // delete meta xml/pdf url and file on payment update
-	        array(
-		        'filter'        => 'pms_payment_edit_form_field',
-		        'callback'      => function ( $payment ) {
-			        if ( ! $payment ) {
-				        return;
-			        }
-
-			        // Get order obj
-			        $order = OrderQuery::instance()->getProviderOrder( $payment->id, 'cozmoslabspms' );
-
-			        if ( isset( $_POST['pms-action'] ) && 'edit_payment' === $_POST['pms-action'] ) {
-				        $meta_keys = [
-					        'pop_invoice_file_xml',
-					        'pop_invoice_file_xml_stylized',
-					        'pop_invoice_file_pdf',
-				        ];
-
-				        foreach ( $meta_keys as $meta_key ) {
-					        $file_path = $order->get_meta( $meta_key );
-
-					        if ( $file_path && file_exists( ABSPATH . $file_path ) && is_file( ABSPATH . $file_path ) ) {
-						        if ( unlink( ABSPATH . $file_path ) ) { // Delete file
-							        $order->delete_meta( $meta_key ); // Delete meta
-							        $order->save();
-						        }
-					        }
-				        }
-			        }
-			        if ( ! empty( $_POST ) ) {
-				        $xml_file          = $order->get_meta( 'pop_invoice_file_xml' );
-				        $xml_file_stylized = $order->get_meta( 'pop_invoice_file_xml_stylized' );
-				        $pdf_file          = $order->get_meta( 'pop_invoice_file_pdf' );
-
-				        if ( $xml_file || $xml_file_stylized || $pdf_file ) {
-					        echo '<style>.pop-cozmoslabs p {margin:0;width:100%}</style>';
-					        echo '<div class="pop-cozmoslabs cozmoslabs-form-field-wrapper">';
-					        if ( $xml_file ) {
-						        echo sprintf( '<p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml:</label> %s</p>', esc_html( $xml_file ) );
-					        }
-					        if ( $xml_file_stylized ) {
-						        echo sprintf( '<p><label class="cozmoslabs-form-field-label">pop_invoice_file_xml_stylized:</label> %s</p>', esc_html( $xml_file_stylized ) );
-					        }
-					        if ( $pdf_file ) {
-						        echo sprintf( '<p><label class="cozmoslabs-form-field-label">pop_invoice_file_pdf:</label> %s</p>', esc_html( $pdf_file ) );
-					        }
-					        echo '</div>';
-				        }
-			        }
-		        },
-		        'priority'      => PHP_INT_MAX,
-		        'accepted_args' => 2,
-	        ),
+            // Remember the billing/fiscal document data of the payment before
+            // pms_payment_save_form() below writes the posted billing fields to payment meta,
+            // to tell afterwards whether the files already generated are still valid.
+            array(
+                'filter'        => 'pms_payment_edit_form_field',
+                'callback'      => array($wc_el_inv_orderProvider, 'rememberBillingDocumentData'),
+                'priority'      => 1,
+                'accepted_args' => 1,
+            ),
 
             // save the admin payment form
             // lower priority to save the form before showing the fields
             array(
                 'filter'        => 'pms_payment_edit_form_field',
-                'callback'      => array($orderProvider, 'pms_payment_save_form'),
+                'callback'      => array($wc_el_inv_orderProvider, 'pms_payment_save_form'),
                 'priority'      => 9,
                 'accepted_args' => 2,
+            ),
+
+            // Clear the cached invoice/credit note files of the documents not sent yet when the
+            // billing form is saved, after pms_payment_save_form() wrote the fields: a sent
+            // document keeps its files.
+            array(
+                'filter'        => 'pms_payment_edit_form_field',
+                'callback'      => array($wc_el_inv_orderProvider, 'clearUnsentCacheOnPaymentFormSave'),
+                'priority'      => 20,
+                'accepted_args' => 1,
             ),
 
             // adding fields to the admin payment edit form
             array(
                 'filter'        => 'pms_payment_edit_form_field',
-                'callback'      => array($orderProvider, 'payment_edit_form_field'),
+                'callback'      => array($wc_el_inv_orderProvider, 'payment_edit_form_field'),
                 'priority'      => 99,
                 'accepted_args' => 2,
             ),
@@ -136,7 +99,7 @@ $filters = array(
             // adding fields to the admin payment edit form
             array(
                 'filter'        => 'pms_payment_add_new_form_field',
-                'callback'      => array($orderProvider, 'payment_edit_form_field'),
+                'callback'      => array($wc_el_inv_orderProvider, 'payment_edit_form_field'),
                 'priority'      => 99,
                 'accepted_args' => 0,
             ),
@@ -144,7 +107,7 @@ $filters = array(
             // registering the products provider for PMS
             array(
                 'filter'        => 'wc_el_inv-enqueue_orders_provider',
-                'callback'      => array($orderProvider, 'enqueue'),
+                'callback'      => array($wc_el_inv_orderProvider, 'enqueue'),
                 'priority'      => 10,
                 'accepted_args' => 1,
             ),
@@ -152,7 +115,7 @@ $filters = array(
             // registering the products provider for PMS
             array(
                 'filter'        => 'wc_el_inv-enqueue_products_provider',
-                'callback'      => array($productsProvider, 'enqueue'),
+                'callback'      => array($wc_el_inv_productsProvider, 'enqueue'),
                 'priority'      => 10,
                 'accepted_args' => 1,
             ),
@@ -160,7 +123,7 @@ $filters = array(
             // registering the taxes provider for PMS
             array(
                 'filter'        => 'wc_el_inv-enqueue_taxes_provider',
-                'callback'      => array($taxesProvider, 'enqueue'),
+                'callback'      => array($wc_el_inv_taxesProvider, 'enqueue'),
                 'priority'      => 10,
                 'accepted_args' => 1,
             ),
@@ -169,10 +132,10 @@ $filters = array(
     ),
 );
 
-add_filter('wc_el_inv-filters_admin', function ($filtersAdmin) use ($filters) {
+add_filter('wc_el_inv-filters_admin', function ($filtersAdmin) use ($wc_el_inv_filters) {
 
-    $filtersAdmin['admin']['action'] = array_merge($filtersAdmin['admin']['action'], $filters['admin']['action']);
-    $filtersAdmin['admin']['filter'] = array_merge($filtersAdmin['admin']['filter'], $filters['admin']['filter']);
+    $filtersAdmin['admin']['action'] = array_merge($filtersAdmin['admin']['action'], $wc_el_inv_filters['admin']['action']);
+    $filtersAdmin['admin']['filter'] = array_merge($filtersAdmin['admin']['filter'], $wc_el_inv_filters['admin']['filter']);
 
     return $filtersAdmin;
 }, 10, 1);

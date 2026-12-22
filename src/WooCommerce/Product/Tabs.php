@@ -35,7 +35,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Tabs
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class Tabs
@@ -96,6 +95,12 @@ class Tabs
         // Initialized.
         $before    = "<div class='{$prefix}-wc_fields'>";
         $after     = "</div>";
+        // Container tags the field config may use.
+        $containerAllowedHtml = array(
+            'div'  => array('class' => true),
+            'span' => array('class' => true),
+            'p'    => array('class' => true),
+        );
         $inputType = self::$defaultInputType;
 
         if (! empty($fieldsArgs)) {
@@ -109,7 +114,7 @@ class Tabs
                     // Container class.
                     $class = "{$prefix}-wc_fields_{$key}";
                     // Set field container element.
-                    $before = sprintf("<%s class='%s'>", $fieldArgs['container'], esc_attr($class));
+                    $before = sprintf("<%s class='%s'>", esc_attr($fieldArgs['container']), esc_attr($class));
                     $after  = sprintf("</%s>", esc_attr($fieldArgs['container']));
                 }
 
@@ -121,11 +126,10 @@ class Tabs
 
                 // Add Field.
                 if (! empty($inputArgs) && function_exists($inputType)) {
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo $before;
+                    // The container tag comes from the static productDataArgs.php config ('div').
+                    echo wp_kses($before, $containerAllowedHtml);
                     $inputType($inputArgs);
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-                    echo $after;
+                    echo wp_kses($after, $containerAllowedHtml);
                 }
                 echo '</div>';
             }
@@ -143,6 +147,15 @@ class Tabs
      */
     public function storeProductData($postID)
     {
+        // Only the product edit form saves these fields: WooCommerce's own save (the only place that fires the hook
+        // this runs from) verifies the nonce of that form, which is verified again here before the form is read.
+        if (! isset($_POST['woocommerce_meta_nonce']) || ! wp_verify_nonce(sanitize_text_field(wp_unslash($_POST['woocommerce_meta_nonce'])), 'woocommerce_save_data')) {
+            return;
+        }
+        if (! current_user_can('edit_post', $postID)) {
+            return;
+        }
+
         // Get product data args for retrieved id args.
         // @codingStandardsIgnoreLine
         $fieldsArgs = include_once Plugin::getPluginDirPath('/inc/wc/metabox/productDataArgs.php');
@@ -153,8 +166,7 @@ class Tabs
                 $type = isset($fieldArgs['field']['type']) ? $fieldArgs['field']['type'] : '';
 
                 if ($key && '' !== $key) {
-                    // @codingStandardsIgnoreLine
-                    $value = \WcElectronInvoice\Functions\filterInput($_POST, $key, FILTER_UNSAFE_RAW);
+                    $value = isset( $_POST[$key] ) && is_scalar( $_POST[$key] ) ? sanitize_text_field( wp_unslash( $_POST[$key] ) ) : false;
                     $type  = str_replace('woocommerce_wp_', '', $type);
 
                     switch ($type) {

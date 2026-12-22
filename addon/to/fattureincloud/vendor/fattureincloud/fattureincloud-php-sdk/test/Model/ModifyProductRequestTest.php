@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ModifyProductRequestTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -109,9 +110,7 @@ class ModifyProductRequestTest extends TestCase
      */
     public function testModifyProductRequest()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ModifyProductRequest::class, $this->object);
     }
 
     /**
@@ -119,8 +118,6 @@ class ModifyProductRequestTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\Product::class, $this->object->getData());
     }
 }

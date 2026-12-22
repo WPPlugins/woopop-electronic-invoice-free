@@ -22,7 +22,7 @@ if (! defined('WP_FATT_CLOUD_DELETE_DATA_WHEN_DEACTIVATE')) {
 // Define constant.
 define('WP_FATT_CLOUD_NAME', 'POP to Fatture in Cloud');
 define('WP_FATT_CLOUD_TEXTDOMAIN', 'wfc');
-define('WP_FATT_CLOUD_VERSION', '2.6.8');
+define('WP_FATT_CLOUD_VERSION', '2.6.10');
 define('WP_FATT_CLOUD_API', get_option('wfc_api_url'));
 // Plugin DIR
 define('WP_FATT_CLOUD_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));
@@ -40,14 +40,23 @@ register_activation_hook(__FILE__, array('WooPoPToFattureInCloud\\Activate', 'ac
 register_deactivation_hook(__FILE__, array('WooPoPToFattureInCloud\\Deactivate', 'deactivate'));
 
 // Init
-add_action('init', function () {
-    // Prevent init plugin in other ajax action
+$bootstrap = function () {
+    // Prevent init plugin in other ajax action, except for the hooks that schedule the import of a paid order:
+    // the payment gateways complete the payment with a frontend AJAX request (wc-ajax).
     if (! is_admin() && defined('DOING_AJAX') && DOING_AJAX) {
+        if (\WooPoPToFattureInCloud\Functions\isWooCommerceActive() &&
+            class_exists('WcElectronInvoice\\Plugin')
+        ) {
+            \WooPoPToFattureInCloud\Functions\registerAutoCompleteHooks();
+        }
+
         return;
     }
 
-    // Load Localisation files.
-    \WooPoPToFattureInCloud\Plugin::load_plugin_textdomain();
+    if (method_exists(\WooPoPToFattureInCloud\Plugin::class, 'load_plugin_textdomain')) {
+        // Load Localisation files.
+        \WooPoPToFattureInCloud\Plugin::load_plugin_textdomain();
+    }
 
     // Check for the dependency.
     if (\WooPoPToFattureInCloud\Functions\isWooCommerceActive() &&
@@ -86,4 +95,10 @@ add_action('init', function () {
         $init->init();
     endif;
 
-}, 20);
+};
+
+if (did_action('init')) {
+    $bootstrap();
+} else {
+    add_action('init', $bootstrap, 20);
+}

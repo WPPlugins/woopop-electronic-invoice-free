@@ -7,4 +7,15 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'WooPoPToFattureAruba\\Activate' => $baseDir . '/src/Activate.php',
+    'WooPoPToFattureAruba\\Api' => $baseDir . '/src/Api.php',
+    'WooPoPToFattureAruba\\Deactivate' => $baseDir . '/src/Deactivate.php',
+    'WooPoPToFattureAruba\\Filters' => $baseDir . '/src/Filters.php',
+    'WooPoPToFattureAruba\\Init' => $baseDir . '/src/Init.php',
+    'WooPoPToFattureAruba\\Jobs' => $baseDir . '/src/Jobs.php',
+    'WooPoPToFattureAruba\\Loader' => $baseDir . '/src/Loader.php',
+    'WooPoPToFattureAruba\\LoaderInterface' => $baseDir . '/src/LoaderInterface.php',
+    'WooPoPToFattureAruba\\Plugin' => $baseDir . '/src/Plugin.php',
+    'WooPoPToFattureAruba\\Resources' => $baseDir . '/src/Resources.php',
+    'WooPoPToFattureAruba\\TimeZone' => $baseDir . '/src/TimeZone.php',
 );

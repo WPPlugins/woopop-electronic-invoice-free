@@ -54,11 +54,13 @@ class BuildQuery extends Endpoints
     {
         $wpQuery = F\getWpQuery();
         $query   = null;
+        $documentType = F\getRequestedProviderDocumentType();
 
-        // @codingStandardsIgnoreLine
-        $getKey    = F\filterInput($_GET, 'key', FILTER_UNSAFE_RAW);
+        // What the request asks for was read, once, by ExportRequest after the nonce and the capability of the link
+        // were verified (or after the order's own nonce, for the customer PDF).
+        $getKey    = ExportRequest::get('key');
         $key       = get_query_var('key');
-        $getFormat = F\filterInput($_GET, 'format', FILTER_UNSAFE_RAW);
+        $getFormat = ExportRequest::get('format');
         $format    = get_query_var('format');
         // Get order completed data.
         $dateOrderCompleted = get_query_var('date_completed');
@@ -67,7 +69,7 @@ class BuildQuery extends Endpoints
         // Date ID
         $dateOUT = get_query_var('date_out');
         // get orders provider
-        $getProvider    = F\filterInput($_GET, 'provider', FILTER_UNSAFE_RAW);
+        $getProvider    = ExportRequest::get('provider');
         $ordersProvider = get_query_var('provider');
         $provider       = $ordersProvider ?: $getProvider;
 
@@ -76,13 +78,17 @@ class BuildQuery extends Endpoints
         }
 
         // Setup data for query
+        // Real endpoint URL is wp-admin/admin.php (see Endpoints::ENDPOINT), so is_admin() is true for every
+        // legitimate admin-initiated single-order download too: it only means "some logged-in user reached
+        // wp-admin". The request is authorized only when ExportRequest verified it: the link's nonce together
+        // with the plugin capability, or the nonce minted for this order (customer PDF).
         $data = Helpers::setQueryData(array(
             'getKey'         => $getKey,
             'key'            => $key,
             'getFormat'      => $getFormat,
             'format'         => $format,
             'provider'       => $provider,
-            'admin_endpoint' => is_admin(),
+            'admin_endpoint' => ExportRequest::isAuthorized(),
         ), $wpQuery, $this);
 
         if (is_object($data)) {
@@ -113,12 +119,13 @@ class BuildQuery extends Endpoints
                         '' !== $dateOUT &&
                         $dateIN === $dateOUT
                     ) {
-                        $date                  = date('Y-m-d', intval($dateIN));
+                        $date                  = wp_date('Y-m-d', intval($dateIN));
                         $args['date_modified'] = "{$date}";
                     }
 
                     if (isset($data->idTag) && '' !== $data->idTag) {
                         $args['order_id'] = intval($data->idTag);
+                        $args['document_type'] = $documentType;
                     }
                     break;
                 default:
@@ -128,6 +135,15 @@ class BuildQuery extends Endpoints
 
             // Set query
             $query = Helpers::setQuery($data->postType, $args);
+
+            if ($query && ! empty($args['order_id'])) {
+                $query = F\resolveProviderDocument(
+                    $args['order_id'],
+                    $provider,
+                    $args['document_type'] ?? 'shop_order',
+                    ExportRequest::get('parent_id') ?: 0
+                );
+            }
         }
 
         return $query;

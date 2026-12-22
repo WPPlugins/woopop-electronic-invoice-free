@@ -32,14 +32,16 @@ register_activation_hook(__FILE__, array('WooPoPToFattureInCloudStock\\Activate'
 register_deactivation_hook(__FILE__, array('WooPoPToFattureInCloudStock\\Deactivate', 'deactivate'));
 
 // Init
-add_action('init', function () {
+$bootstrap = function () {
     // Prevent init plugin in other ajax action
     if (! is_admin() && defined('DOING_AJAX') && DOING_AJAX) {
         return;
     }
 
-    // Load Localisation files.
-    \WooPoPToFattureInCloudStock\Plugin::load_plugin_textdomain();
+    if (method_exists(\WooPoPToFattureInCloudStock\Plugin::class, 'load_plugin_textdomain')) {
+        // Load Localisation files.
+        \WooPoPToFattureInCloudStock\Plugin::load_plugin_textdomain();
+    }
 
     // Check for the dependency.
     if (class_exists('WooPoPToFattureInCloud\\Plugin') &&
@@ -78,4 +80,10 @@ add_action('init', function () {
         $init = new WooPoPToFattureInCloudStock\Init(new WooPoPToFattureInCloudStock\Loader(), $filters);
         $init->init();
     endif;
-}, 40);
+};
+
+if (did_action('init')) {
+    $bootstrap();
+} else {
+    add_action('init', $bootstrap, 40);
+}

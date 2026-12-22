@@ -3,7 +3,6 @@
  * OptionFields.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -128,41 +127,9 @@ abstract class OptionFields
      */
     public function fieldsVatRules()
     {
-        if('IT' === \WcElectronInvoice\WooCommerce\Fields\GeneralFields::getGeneralInvoiceOptionCountryState()) {
-            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> <b>%s</b> %s</p><ol><li>%s</li><li>%s</li></ol></div>',
-                esc_html__('Note:'),
-                esc_html__('Per i clienti con residenza in Italia (IT), i seguenti campi sono sempre obbligatori:'),
-                esc_html__('Azienda o Persona Fisica titolare di Partita IVA → Partita IVA, Codice Fiscale, PEC, Codice Destinatario.'),
-                esc_html__('Privato → Codice Fiscale.'));
+        // The note of the Italian shop belongs to the channels this package may not ship.
+        if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+            \WcElectronInvoice\OtherChannels::vatRulesNotice();
         }
-    }
-
-    /**
-     * changelog page
-     *
-     * @return void
-     */
-    public function changelog()
-    {
-        // Close current table
-        $output = '</tr></tbody></table>';
-        $output .= '<style>.form-table{display:none;}</style>';
-        $output .= '<!-- changelog_content --><div class="changelog_content">';
-
-        // Current version
-        $output .= '<ul>';
-        $output .= sprintf('<li><strong>%s:</strong> %s</li>',
-            esc_html__('Current version', WC_EL_INV_TEXTDOMAIN),
-            esc_attr(WC_EL_INV_VERSION)
-        );
-
-        $output .= '<hr>';
-        $output .= '<p><strong>Changelog completo consultabile <a target="_blank" href="' . esc_url(WC_EL_INV_URL) . 'changelog.txt">qui</a></strong></p>';
-        // Current version
-
-        $output .= '</div><!--/ changelog_content -->';
-
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo $output;
     }
 }

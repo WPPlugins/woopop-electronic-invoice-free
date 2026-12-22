@@ -30,15 +30,20 @@ class OrderItem extends OrderItemAbstract {
 	}
 
 	function get_total() {
-		// TODO: Implement get_total() method.
+		return $this->order_item->get_total();
 	}
 
 	function get_total_tax() {
-		// TODO: Implement get_total_tax() method.
+		return $this->order_item->get_total_tax();
 	}
 
 	function get_sku() {
 		$product = wc_get_product($this->order_item->get_product_id());
+		// The product may be gone (deleted, or a line without product id): no SKU then.
+		if (! $product) {
+			return '';
+		}
+
 		return $product->get_sku() ? $product->get_sku() : '';
 	}
 

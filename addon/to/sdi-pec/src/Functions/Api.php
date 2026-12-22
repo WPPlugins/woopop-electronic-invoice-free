@@ -2,8 +2,6 @@
 /**
  * Api.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -151,7 +149,7 @@ function smtpSave()
         );
 
         $validCredentials = $mail->SmtpConnect();
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         // just avoid the fatal.
         log(print_r([$e->getMessage(), $e->getTraceAsString(), $e->getCode()], true));
     }
@@ -220,7 +218,10 @@ function uploadInvoice()
     $scheduledCronJob = get_option('wsdipec_scheduled_events');
     $checkSent        = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true, 'order',
         $provider);
-    if ('on' === $scheduledCronJob && 'feCronJobUploadRequest' === $ajaxAction && 'sent' === $checkSent) {
+    if ('on' === $scheduledCronJob &&
+        \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest']) &&
+        'sent' === $checkSent
+    ) {
         return;
     }
 
@@ -238,7 +239,8 @@ function uploadInvoice()
             $order->get_payment_method()
         )
     ) {
-        if ('feCronJobUploadRequest' !== $ajaxAction) {
+        if (\WcElectronInvoice\Functions\shouldRespondWithImmediateError($ajaxAction,
+                ['feCronJobUploadRequest'])) {
             wp_send_json(array(
                 'title'   => __('Payment method excluded for sending.', WP_FATT_SDI_PEC_TEXTDOMAIN),
                 'body'    => null,
@@ -270,7 +272,7 @@ function uploadInvoice()
          is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund'))
     ) {
 
-        // Get WooPOP XML
+        // Get POP XML
         $key = get_option('wc_el_inv-secret-api-key');
         // Order ID
         $orderID = $order->get_id();
@@ -283,7 +285,8 @@ function uploadInvoice()
         $xml             = false;
         $isXmlFromRemoTe = false;
         $validXML        = false;
-        if ('feCronJobUploadRequest' !== $ajaxAction) {
+        if (\WcElectronInvoice\Functions\shouldRespondWithImmediateError($ajaxAction,
+                ['feCronJobUploadRequest'])) {
             $url = esc_url_raw(add_query_arg([
                 CreateXml::LIST_TYPE => $orderID,
                 'provider'           => $provider,
@@ -291,6 +294,7 @@ function uploadInvoice()
                 'format'             => 'xml',
                 'choice_type'        => $choiceType,
                 'addon'              => 'fatturesdi',
+                '_wpnonce'           => \WcElectronInvoice\Xml\ExportRequest::nonce(),
                 'v'                  => time(),
             ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
             $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
@@ -302,22 +306,31 @@ function uploadInvoice()
         }
 
         // Fallback for get XML
-        if (! is_object($isXmlFromRemoTe) && ! $validXML) {
+        if (is_object($isXmlFromRemoTe) && ! $validXML || ! $isXmlFromRemoTe) {
             // Get xml from order
-            $xml = getXmlFromOrder($order);
+            $xml = getXmlFromOrder($order, 'sdi-pec');
         }
 
         // Is valid XML ?
         $isXml = isXml($xml);
+        $overquotaPayload = \WcElectronInvoice\Functions\extractPopApiOverquotaUiPayload($xml);
 
         // Not valid ?
         if (! $isXml->valid) {
+            if (is_array($overquotaPayload)) {
+                wp_send_json($overquotaPayload, (int)($overquotaPayload['status'] ?? 500));
+                die();
+            }
+
+            $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('sdi_pec', 'xml_invalid');
             $noXmlResponse = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_SDI_PEC_TEXTDOMAIN),
                 'errors'  => $isXml->errors,
                 'xml'     => $isXml->xml,
-                'message' => __('Request error: xml not valid', WP_FATT_SDI_PEC_TEXTDOMAIN),
-                'code'    => 501,
+                'message' => \WcElectronInvoice\Xml\DocumentBlockedException::lastMessage()
+                    ?: \WcElectronInvoice\Xml\CreditNoteSupport::messageForOrder($order)
+                    ?: __('Request error: xml not valid', WP_FATT_SDI_PEC_TEXTDOMAIN),
+                'code'    => $uploadError['code'],
             );
 
             // Send error email
@@ -350,10 +363,12 @@ function uploadInvoice()
         if (! \PHPMailer\PHPMailer\PHPMailer::validateAddress($apiData->smtpUser) ||
             ! \PHPMailer\PHPMailer\PHPMailer::validateAddress($smtpPecTo)
         ) {
+            $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('sdi_pec',
+                'invalid_email_recipient');
             $noSentResponse = array(
                 'message' => __('Sender or recipient not valid!', WP_FATT_SDI_PEC_TEXTDOMAIN),
                 'orderID' => $orderID,
-                'code'    => 501,
+                'code'    => $uploadError['code'],
             );
 
             if ('dev' === WP_FATT_SDI_MODE) {
@@ -364,6 +379,7 @@ function uploadInvoice()
             // Send error email
             $emailBody = __('Oops, something is wrong!', WP_FATT_SDI_PEC_TEXTDOMAIN) . "\n" .
                          __('Order: ', WP_FATT_SDI_PEC_TEXTDOMAIN) . '#' . $orderID . "\n" .
+                         // translators: 1: the sender email address. 2: the receiver email address.
                          sprintf(__("The invoice could not be send because sender or receiver is not a valid email addresses: %s -> %s",
                              WP_FATT_SDI_PEC_TEXTDOMAIN),
                              $apiData->smtpUser,
@@ -377,6 +393,27 @@ function uploadInvoice()
 
             wp_send_json($noSentResponse);
             die();
+        }
+
+        $lockKey = \WcElectronInvoice\Functions\buildDbLockKey('sdi_pec', 'upload_invoice', (int)$orderID,
+            (string)$provider, (string)$choiceType);
+        $lockDecision = \WcElectronInvoice\Functions\evaluateLockBusyDecision(
+            \WcElectronInvoice\Functions\acquireDbLock($lockKey, 0),
+            \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest'])
+        );
+        if (! $lockDecision['continue']) {
+            if ($lockDecision['respond_error']) {
+                $lockError = \WcElectronInvoice\Functions\mapLockBusyError('sdi_pec', 'upload_invoice');
+                wp_send_json(array(
+                    'message' => __('Action skipped: another upload process is already running for this order.',
+                        WP_FATT_SDI_PEC_TEXTDOMAIN),
+                    'orderID' => $orderID,
+                    'code'    => $lockError['code'],
+                ));
+                die();
+            }
+
+            return;
         }
 
         try {
@@ -405,18 +442,18 @@ function uploadInvoice()
             $mail->addAddress($smtpPecTo);
 
             $invoiceNumber = wcOrderinvoiceNumber($orderID);
+            // translators: %s: the invoice number.
             $subject       = sprintf(__("Sending Invoice n.%s", WP_FATT_SDI_PEC_TEXTDOMAIN), $invoiceNumber);
+            // translators: %s: the invoice number.
             $body          = "<p>" . sprintf(__("Invoice %s", WP_FATT_SDI_PEC_TEXTDOMAIN), $invoiceNumber) . "</p>";
 
-            $progressiveNumber = wcOrderProgressiveFileNumber($orderID);
-            $number            = base_convert($progressiveNumber, 10, 36);
-            $number            = str_pad($number, 5, '0', STR_PAD_LEFT);
+            $progressiveNumber = wcOrderProgressiveFileNumber($orderID, true);
             $vatNumber = preg_replace('/^' . preg_quote(GeneralFields::getGeneralInvoiceOptionCountryState(),
                     '/') . '/',
                 '', GeneralFields::getGeneralInvoiceOptionVatNumber()
             );
             // Invoice file name
-            $fileName = GeneralFields::getGeneralInvoiceOptionCountryState(). $vatNumber . '_' . $number;
+            $fileName = GeneralFields::getGeneralInvoiceOptionCountryState(). $vatNumber . '_' . $progressiveNumber;
 
             /**
              * Filter file name
@@ -427,11 +464,45 @@ function uploadInvoice()
             $mail->msgHTML($body, dirname(__FILE__), true);
             $mail->addStringAttachment($xml, $fileName . '.xml');
 
+            // Sandbox dry-run: SdI-PEC has no test environment of its own -- a "sandbox"
+            // send here would still be a real PEC delivery, just uncharged (see
+            // docs/fic-aruba-pec-sandbox-dry-run-plan.md). Validate everything locally,
+            // then verify the PEC mailbox credentials with a real SMTP connect+auth
+            // handshake: smtpConnect() never reaches MAIL FROM/RCPT TO/DATA, so no
+            // message is actually sent. Stop before mail->send(): never mark the order
+            // sent, never charge a credit (chargeSendCredit() is only reached further
+            // down, past this branch, so it is never called here).
+            if ('sandbox' === \WcElectronInvoice\Functions\getPopApiEnvironment()) {
+                $mail->smtpConnect();
+                $mail->smtpClose();
+
+                \WooPoPToSdIPec\Functions\log(getDateTime() . ' ' . WP_FATT_SDI_NAME . ' dry-run (sandbox): PEC send skipped for order ' . $orderID . ', SMTP credentials verified');
+
+                $dryRunArgs = \WooPoPToSdIPec\Functions\buildSdiPecSandboxDryRunResponse($subject, $smtpPecTo, $apiData->smtpUser, $fileName, $orderID);
+
+                if ('on' === $scheduledCronJob &&
+                    \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest']) &&
+                    'sent' !== $checkSent
+                ) {
+                    \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+                    return (object)array(
+                        'fileName' => $fileName,
+                        'status'   => $dryRunArgs['code'],
+                        'dry_run'  => true,
+                    );
+                }
+
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+                wp_send_json($dryRunArgs);
+                die();
+            }
+
             if (! $mail->send()) {
+                $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('sdi_pec', 'upload_failed');
                 $noSentResponse = array(
                     'message' => __('Invoice send error!', WP_FATT_SDI_PEC_TEXTDOMAIN),
                     'orderID' => $orderID,
-                    'code'    => 501,
+                    'code'    => $uploadError['code'],
                 );
 
                 // Send error email
@@ -446,28 +517,57 @@ function uploadInvoice()
                 \WooPoPToSdIPec\Functions\log(getDateTime() . ' ' . WP_FATT_SDI_NAME . ' ' . print_r($mail->ErrorInfo,
                         true));
 
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
                 wp_send_json($noSentResponse);
                 die();
             }
 
-            $order->update_meta('_invoice_sent', 'sent');
-            $order->save();
+            if (\WcElectronInvoice\Functions\canMarkInvoiceSentWithUploadFileName($fileName)) {
+                $order->update_meta('_invoice_sent', 'sent');
+                $order->save();
 
-            $responseArgs = array(
-                'message' => sprintf('%s:%s - %s',
-                    __('Invoice', WP_FATT_SDI_PEC_TEXTDOMAIN),
-                    $fileName,
-                    __('Invoice sent successfully!', WP_FATT_SDI_PEC_TEXTDOMAIN)
-                ),
-                'orderID' => $orderID,
-                'code'    => 200,
-            );
-        } catch (\Exception $e) {
+                // Charge the send credit only now, after the PEC send has
+                // actually succeeded — see docs/fic-aruba-pec-send-credit-plan.md.
+                // Use POP's own assigned invoice number ($invoiceNumber, already resolved
+                // above for the email subject): it's logged as document_number on pop-api
+                // and is user-visible there, so it must be a real, meaningful number
+                // rather than an internal correlation string.
+                // Routed through SendCreditRetryQueue rather than calling chargeSendCredit()
+                // directly — see its docblock (or the equivalent comment in the FIC addon)
+                // for why a plain call here isn't durable against a lost response or a
+                // mid-request crash.
+                \WcElectronInvoice\SendCreditRetryQueue::charge(
+                    $order,
+                    'sdi-pec',
+                    (string)$invoiceNumber,
+                    (string)$orderID
+                );
+
+                $responseArgs = array(
+                    'message' => sprintf('%s:%s - %s',
+                        __('Invoice', WP_FATT_SDI_PEC_TEXTDOMAIN),
+                        $fileName,
+                        __('Invoice sent successfully!', WP_FATT_SDI_PEC_TEXTDOMAIN)
+                    ),
+                    'orderID' => $orderID,
+                    'code'    => 200,
+                );
+            } else {
+                $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('sdi_pec',
+                    'empty_upload_filename');
+                $responseArgs = array(
+                    'message' => __('Invoice send error: empty invoice file name!', WP_FATT_SDI_PEC_TEXTDOMAIN),
+                    'orderID' => $orderID,
+                    'code'    => $uploadError['code'],
+                );
+            }
+        } catch (\Throwable $e) {
+            $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('sdi_pec', 'upload_failed');
             $noSentResponse = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_SDI_PEC_TEXTDOMAIN),
                 'errors'  => [$e->getMessage()],
                 'message' => __('Request error: invoice could not be sent', WP_FATT_SDI_PEC_TEXTDOMAIN),
-                'code'    => 501,
+                'code'    => $uploadError['code'],
             );
 
             // Send error email
@@ -482,6 +582,7 @@ function uploadInvoice()
             // Log
             \WooPoPToSdIPec\Functions\log(print_r($noSentResponse, true));
 
+            \WcElectronInvoice\Functions\releaseDbLock($lockKey);
             wp_send_json($noSentResponse);
             die();
         }
@@ -510,15 +611,17 @@ function uploadInvoice()
 
         // Cron Job return data
         if ('on' === $scheduledCronJob &&
-            'feCronJobUploadRequest' === $ajaxAction &&
+            \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest']) &&
             'sent' !== $checkSent
         ) {
+            \WcElectronInvoice\Functions\releaseDbLock($lockKey);
             return (object)array(
                 'fileName' => $fileName,
                 'status'   => $responseArgs['code'],
             );
         }
 
+        \WcElectronInvoice\Functions\releaseDbLock($lockKey);
         wp_send_json($responseArgs);
         die();
     }

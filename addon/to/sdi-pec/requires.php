@@ -3,7 +3,6 @@
  * requires.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -31,6 +30,7 @@ if (! defined('ABSPATH')) {
 
 require_once \WooPoPToSdIPec\Plugin::getPluginDirPath('/vendor/autoload.php');
 require_once \WooPoPToSdIPec\Plugin::getPluginDirPath('/src/Functions/Utils.php');
+require_once \WooPoPToSdIPec\Plugin::getPluginDirPath('/src/Functions/SandboxDryRun.php');
 require_once \WooPoPToSdIPec\Plugin::getPluginDirPath('/src/Functions/Api.php');
 
 // plugin options

@@ -4,17 +4,17 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit516fd1fbeb894da6ccea2cd817a9fa1a
+class ComposerStaticInitWooPoPToFattureInCloudStock
 {
     public static $prefixLengthsPsr4 = array (
-        'W' => 
+        'W' =>
         array (
             'WooPoPToFattureInCloudStock\\' => 28,
         ),
     );
 
     public static $prefixDirsPsr4 = array (
-        'WooPoPToFattureInCloudStock\\' => 
+        'WooPoPToFattureInCloudStock\\' =>
         array (
             0 => __DIR__ . '/../..' . '/src',
         ),
@@ -22,14 +22,24 @@ class ComposerStaticInit516fd1fbeb894da6ccea2cd817a9fa1a
 
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
+        'WooPoPToFattureInCloudStock\\Activate' => __DIR__ . '/../..' . '/src/Activate.php',
+        'WooPoPToFattureInCloudStock\\Deactivate' => __DIR__ . '/../..' . '/src/Deactivate.php',
+        'WooPoPToFattureInCloudStock\\Filters' => __DIR__ . '/../..' . '/src/Filters.php',
+        'WooPoPToFattureInCloudStock\\Init' => __DIR__ . '/../..' . '/src/Init.php',
+        'WooPoPToFattureInCloudStock\\Loader' => __DIR__ . '/../..' . '/src/Loader.php',
+        'WooPoPToFattureInCloudStock\\LoaderInterface' => __DIR__ . '/../..' . '/src/LoaderInterface.php',
+        'WooPoPToFattureInCloudStock\\Plugin' => __DIR__ . '/../..' . '/src/Plugin.php',
+        'WooPoPToFattureInCloudStock\\Resources' => __DIR__ . '/../..' . '/src/Resources.php',
+        'WooPoPToFattureInCloudStock\\TimeZone' => __DIR__ . '/../..' . '/src/TimeZone.php',
+        'WooPoPToFattureInCloudStock\\WooCommerce\\Tabs' => __DIR__ . '/../..' . '/src/WooCommerce/Tabs.php',
     );
 
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->prefixLengthsPsr4 = ComposerStaticInit516fd1fbeb894da6ccea2cd817a9fa1a::$prefixLengthsPsr4;
-            $loader->prefixDirsPsr4 = ComposerStaticInit516fd1fbeb894da6ccea2cd817a9fa1a::$prefixDirsPsr4;
-            $loader->classMap = ComposerStaticInit516fd1fbeb894da6ccea2cd817a9fa1a::$classMap;
+            $loader->prefixLengthsPsr4 = ComposerStaticInitWooPoPToFattureInCloudStock::$prefixLengthsPsr4;
+            $loader->prefixDirsPsr4 = ComposerStaticInitWooPoPToFattureInCloudStock::$prefixDirsPsr4;
+            $loader->classMap = ComposerStaticInitWooPoPToFattureInCloudStock::$classMap;
 
         }, null, ClassLoader::class);
     }

@@ -1,8 +1,9 @@
 <?php
+
 /**
  * FunctionStatusTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -86,9 +87,7 @@ class FunctionStatusTest extends TestCase
      */
     public function testFunctionStatus()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\FunctionStatus', $this->object);
     }
 
     /**
@@ -96,6 +95,18 @@ class FunctionStatusTest extends TestCase
      */
     public function testPropertyActive()
     {
-        TestCase::assertEquals($this->object['active'], $this->array['active']);
+        $this->assertEquals($this->array['active'], $this->object->getActive());
+    }
+
+    /**
+     * Test setter for "active"
+     */
+    public function testSetActive()
+    {
+        $object = new \FattureInCloud\Model\FunctionStatus();
+        $testValue = false;
+        
+        $object->setActive($testValue);
+        $this->assertEquals($testValue, $object->getActive());
     }
 }

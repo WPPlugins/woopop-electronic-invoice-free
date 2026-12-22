@@ -24,7 +24,7 @@ if (! defined('WP_FATT_SDI_LOG')) {
 // Define global plugin constant.
 define('WP_FATT_SDI_NAME', 'POP to SdI via PEC');
 define('WP_FATT_SDI_PEC_TEXTDOMAIN', 'popsdipec');
-define('WP_FATT_SDI_VERSION', '1.0.5');
+define('WP_FATT_SDI_VERSION', '1.0.6');
 
 // Plugin DIR
 define('WP_FATT_SDI_PLUGIN_DIR', basename(plugin_dir_path(__FILE__)));
@@ -42,15 +42,17 @@ register_activation_hook(__FILE__, array('WooPoPToSdIPec\\Activate', 'activate')
 register_deactivation_hook(__FILE__, array('WooPoPToSdIPec\\Deactivate', 'deactivate'));
 
 // Init
-add_action('init', function () {
+$bootstrap = function () {
 
     // Prevent init plugin in other ajax action
     if (! is_admin() && defined('DOING_AJAX') && DOING_AJAX) {
         return;
     }
 
-    // Load Localisation files.
-    \WooPoPToSdIPec\Plugin::load_plugin_textdomain();
+    if (method_exists(\WooPoPToSdIPec\Plugin::class, 'load_plugin_textdomain')) {
+        // Load Localisation files.
+        \WooPoPToSdIPec\Plugin::load_plugin_textdomain();
+    }
 
     // Check for the dependency.
     if (\WooPoPToSdIPec\Functions\isWooCommerceActive() &&
@@ -88,4 +90,10 @@ add_action('init', function () {
         $init = new WooPoPToSdIPec\Init(new WooPoPToSdIPec\Loader(), $filters);
         $init->init();
     endif;
-}, 20);
+};
+
+if (did_action('init')) {
+    $bootstrap();
+} else {
+    add_action('init', $bootstrap, 20);
+}

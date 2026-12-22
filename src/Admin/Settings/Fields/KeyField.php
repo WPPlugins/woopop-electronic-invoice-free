@@ -95,16 +95,16 @@ final class KeyField extends Text
         ) {
             $value = $secretApiKey;
         } else {
-            $value = esc_html__('No key');
+            $value = esc_html__('No key', WC_EL_INV_TEXTDOMAIN);
         }
 
         if(! is_array($data) && ! empty($data)) {
             $output .= "<div class='license_status'>";
-            $output .= sprintf('<code>%s</code>', $value);
+            $output .= sprintf('<code>%s</code>', esc_html($value));
             $output .= "</div>";
         } else {
             $output .= "<div class='license_status'>";
-            $output .= sprintf('<code>%s</code>', $value);
+            $output .= sprintf('<code>%s</code>', esc_html($value));
             if (! empty($data) && $secretApiKey) {
                 $output .= sprintf("<b>%s</b>", esc_html__('License valid for:', WC_EL_INV_TEXTDOMAIN));
                 $output .= '<ul>';
@@ -112,12 +112,12 @@ final class KeyField extends Text
                     foreach ($items as $siteURL => $item) {
                         $exp    = date_i18n('d/m/Y H:i:s', $item->license_expired_timestamp);
                         $output .= sprintf("<li><b>%s:</b> %s<br><b>%s:</b> %s<br><b>%s:</b> %s</li>",
-                            __('Website', WC_EL_INV_TEXTDOMAIN),
-                            esc_url($siteURL),
-                            __('License expiration', WC_EL_INV_TEXTDOMAIN),
-                            esc_attr($exp),
-                            __('Support expiration', WC_EL_INV_TEXTDOMAIN),
-                            esc_attr($exp)
+                            esc_html__('Website', WC_EL_INV_TEXTDOMAIN),
+                            esc_html(esc_url($siteURL)),
+                            esc_html__('License expiration', WC_EL_INV_TEXTDOMAIN),
+                            esc_html($exp),
+                            esc_html__('Support expiration', WC_EL_INV_TEXTDOMAIN),
+                            esc_html($exp)
                         );
                     }
                 }
@@ -126,7 +126,13 @@ final class KeyField extends Text
             $output .= "</div>";
         }
 
-        // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-        echo $output;
+        echo wp_kses($output, array(
+            'div'  => array('class' => true),
+            'code' => array(),
+            'b'    => array(),
+            'ul'   => array(),
+            'li'   => array(),
+            'br'   => array(),
+        ));
     }
 }

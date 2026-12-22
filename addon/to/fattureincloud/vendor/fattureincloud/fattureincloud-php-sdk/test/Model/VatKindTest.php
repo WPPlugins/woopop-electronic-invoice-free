@@ -1,8 +1,9 @@
 <?php
+
 /**
  * VatKindTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -86,6 +87,6 @@ class VatKindTest extends TestCase
      */
     public function testVatKind()
     {
-        TestCase::assertEquals($this->object['vat_kind'], $this->array['vat_kind']);
+        $this->assertEquals($this->array['vat_kind'], $this->object->getVatKind());
     }
 }

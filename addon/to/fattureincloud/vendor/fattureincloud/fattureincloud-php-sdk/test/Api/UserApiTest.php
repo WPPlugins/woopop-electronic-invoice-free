@@ -1,7 +1,8 @@
 <?php
+
 /**
  * UserApiTest
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -100,7 +101,7 @@ class UserApiTest extends TestCase
         $result = $apiInstance->getUserInfo();
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\GetUserInfoResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 
     /**
@@ -126,6 +127,6 @@ class UserApiTest extends TestCase
         $result = $apiInstance->listUserCompanies();
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\ListUserCompaniesResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 }

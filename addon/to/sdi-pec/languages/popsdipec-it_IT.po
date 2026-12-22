@@ -3,7 +3,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: POP to SdI\n"
 "POT-Creation-Date: 2025-03-08 10:54+0100\n"
-"PO-Revision-Date: 2025-03-08 10:54+0100\n"
+"PO-Revision-Date: 2026-02-16 13:57+0100\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: it\n"
@@ -11,11 +11,10 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
-"X-Generator: Poedit 3.5\n"
+"X-Generator: Poedit 3.8\n"
 "X-Poedit-Basepath: ..\n"
-"X-Poedit-KeywordsList: __;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;"
-"_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;"
-"esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
+"X-Poedit-KeywordsList: "
+"__;_e;_n:1,2;__ngettext_noop:1,2;_n_noop:1,2;_c;_nc:4c,1,2;_x:1,2c;_nx:4c,1,2;_nx_noop:4c,1,2;_ex:1,2c;esc_attr__;esc_attr_e;esc_attr_x:1,2c;esc_html__;esc_html_e;esc_html_x:1,2c\n"
 "X-Poedit-SearchPathExcluded-3: assets\n"
 "X-Poedit-SourceCharset: UTF-8\n"
 "X-Poedit-SearchPath-0: .\n"
@@ -47,11 +46,11 @@ msgid "SdI does not manage receipts, unable to send the xml"
 msgstr "SdI non gestisce le ricevute, impossibilità di inviare l'xml"
 
 #: inc/filtersAdmin.php:165 src/Filters.php:227 src/Filters.php:283
-msgid "Fatture SdI PEC actions"
-msgstr "Azioni Fatture SdI PEC"
+msgid "Fatture SdI PEC"
+msgstr "Fatture SdI PEC"
 
-#: inc/localizeScripts.php:40 src/Functions/Api.php:318
-#: src/Functions/Api.php:429 src/Functions/Api.php:465
+#: inc/localizeScripts.php:40 src/Functions/Api.php:318 src/Functions/Api.php:429
+#: src/Functions/Api.php:465
 msgid "Message:"
 msgstr "Messaggio:"
 
@@ -93,13 +92,12 @@ msgstr "Scadenza password 2FA:"
 
 #: src/Filters.php:104
 msgid ""
-"Set the expiration date for the password used for authentication. This field "
-"is optional. Make sure to create an Application Password required for two-"
-"factor authentication."
+"Set the expiration date for the password used for authentication. This field is optional. "
+"Make sure to create an Application Password required for two-factor authentication."
 msgstr ""
-"Imposta la data di scadenza per la password utilizzata per l’autenticazione. "
-"Questo campo è facoltativo. Assicurati di creare una password "
-"dell’applicazione richiesta per l’autenticazione a due fattori."
+"Imposta la data di scadenza per la password utilizzata per l’autenticazione. Questo campo è "
+"facoltativo. Assicurati di creare una password dell’applicazione richiesta per "
+"l’autenticazione a due fattori."
 
 #: src/Filters.php:106
 msgid "Check the guide to create an Application Password."
@@ -129,9 +127,8 @@ msgstr "Salvato. Connessione OK!"
 msgid "Saved. Invalid credentials though, or wrong configuration."
 msgstr "Salvato. Credenziali non valide o configurazione errata."
 
-#: src/Functions/Api.php:193 src/Functions/Api.php:306
-#: src/Functions/Api.php:314 src/Functions/Api.php:355
-#: src/Functions/Api.php:425 src/Functions/Api.php:454
+#: src/Functions/Api.php:193 src/Functions/Api.php:306 src/Functions/Api.php:314
+#: src/Functions/Api.php:355 src/Functions/Api.php:425 src/Functions/Api.php:454
 #: src/Functions/Api.php:461
 msgid "Oops, something is wrong!"
 msgstr "Ops, qualcosa non va!"
@@ -156,18 +153,16 @@ msgstr "Metodo di pagamento escluso per l'invio"
 msgid "Request error: xml not valid"
 msgstr "Errore di richiesta: xml non valido"
 
-#: src/Functions/Api.php:315 src/Functions/Api.php:356
-#: src/Functions/Api.php:426 src/Functions/Api.php:462
+#: src/Functions/Api.php:315 src/Functions/Api.php:356 src/Functions/Api.php:426
+#: src/Functions/Api.php:462
 msgid "Order: "
 msgstr "Ordine: "
 
 #: src/Functions/Api.php:316 src/Functions/Api.php:427
 msgid ""
-"The invoice could not be created, we recommend that you check your order "
-"data and try again"
+"The invoice could not be created, we recommend that you check your order data and try again"
 msgstr ""
-"Impossibile creare la fattura, ti consigliamo di controllare i dati "
-"dell’ordine e riprovare"
+"Impossibile creare la fattura, ti consigliamo di controllare i dati dell’ordine e riprovare"
 
 #: src/Functions/Api.php:319 src/Functions/Api.php:466
 msgid "Errors:"
@@ -178,21 +173,17 @@ msgid "Sender or recipient not valid!"
 msgstr "Mittente o destinatario non validi!"
 
 #: src/Functions/Api.php:350
-msgid ""
-"You are in development mode set the constant WP_FATT_SDI_DEV_PEC_TO for "
-"testing"
-msgstr ""
-"Sei in modalità di sviluppo, impostare la costante WP_FATT_SDI_DEV_PEC_TO "
-"per i test"
+msgid "You are in development mode set the constant WP_FATT_SDI_DEV_PEC_TO for testing"
+msgstr "Sei in modalità di sviluppo, impostare la costante WP_FATT_SDI_DEV_PEC_TO per i test"
 
 #: src/Functions/Api.php:357
 #, php-format
 msgid ""
-"The invoice could not be send because sender or receiver is not a valid "
-"email addresses: %s -> %s"
+"The invoice could not be send because sender or receiver is not a valid email addresses: %s "
+"-> %s"
 msgstr ""
-"Non è stato possibile inviare la fattura perché il mittente o il "
-"destinatario non sono indirizzi email validi: %s -> %s"
+"Non è stato possibile inviare la fattura perché il mittente o il destinatario non sono "
+"indirizzi email validi: %s -> %s"
 
 #: src/Functions/Api.php:398
 #, php-format
@@ -222,18 +213,15 @@ msgstr "Errore nella richiesta: impossibile inviare la fattura"
 
 #: src/Functions/Api.php:463
 msgid "The invoice could not be sent because PhpMailer throws an exception"
-msgstr ""
-"Non è stato possibile inviare la fattura perché PhpMailer genera un’eccezione"
+msgstr "Non è stato possibile inviare la fattura perché PhpMailer genera un’eccezione"
 
 #: src/Functions/Api.php:515
 msgid "uploadInvoice request error"
 msgstr "Errore richiesta Upload"
 
 #: src/Functions/Utils.php:359
-msgid "WooPOP Addon: You do not have the permissions to manage the add-on"
-msgstr ""
-"WooPOP Addon: Non si dispone dei permessi per gestire il componente "
-"aggiuntivo"
+msgid "POP Addon: You do not have the permissions to manage the add-on"
+msgstr "POP Addon: Non si dispone dei permessi per gestire il componente aggiuntivo"
 
 #: src/Functions/Utils.php:368
 msgid "POP Addon: Fatture SdI PEC"
@@ -261,11 +249,11 @@ msgstr "Abilita l’invio automatico"
 
 #: src/Functions/Utils.php:415
 msgid ""
-"Enable automatic sending of invoices for completed orders not sent in the "
-"last 7 days. (work 2 times a day)"
+"Enable automatic sending of invoices for completed orders not sent in the last 7 days. (work "
+"2 times a day)"
 msgstr ""
-"Abilita l'invio automatico delle fatture per gli ordini completati e non "
-"inviati negli ultimi 7 giorni. (funziona 2 volte al giorno)"
+"Abilita l'invio automatico delle fatture per gli ordini completati e non inviati negli ultimi "
+"7 giorni. (funziona 2 volte al giorno)"
 
 #: src/Functions/Utils.php:421
 msgid "Time in hours for automatic sending of the invoice"
@@ -276,9 +264,7 @@ msgid "SdI configuration:"
 msgstr "Configurazione SdI:"
 
 #: src/Functions/Utils.php:428
-msgid ""
-"Se hai ricevuto un indirizzo email destintario differente, puoi sostituirlo "
-"qui"
+msgid "Se hai ricevuto un indirizzo email destintario differente, puoi sostituirlo qui"
 msgstr ""
 
 #: src/Functions/Utils.php:433
@@ -287,9 +273,7 @@ msgstr ""
 
 #: src/Functions/Utils.php:435
 msgid "Set the email with the constant WP_FATT_SDI_DEV_PEC_TO"
-msgstr ""
-"Sei in modalità di sviluppo, impostare la costante WP_FATT_SDI_DEV_PEC_TO "
-"per i test"
+msgstr "Sei in modalità di sviluppo, impostare la costante WP_FATT_SDI_DEV_PEC_TO per i test"
 
 #: src/Functions/Utils.php:441
 msgid "Destinatario PEC Sistema di Interscambio"
@@ -321,9 +305,7 @@ msgstr "Visualizzare il registro degli eventi"
 
 #: src/Functions/Utils.php:480
 msgid "Enter this code in wp-config.php to activate the event log."
-msgstr ""
-"Inserisci questo codice nel wp-config.php per attivare il registro degli "
-"eventi."
+msgstr "Inserisci questo codice nel wp-config.php per attivare il registro degli eventi."
 
 #: src/Functions/Utils.php:490
 msgid "Slack configuration:"
@@ -365,19 +347,17 @@ msgstr "Gentile utente,"
 #: src/Functions/Utils.php:734
 #, php-format
 msgid ""
-"This is a reminder that your password will expire on %s. Please update it to "
-"avoid interruptions in the PEC invoice sending system."
+"This is a reminder that your password will expire on %s. Please update it to avoid "
+"interruptions in the PEC invoice sending system."
 msgstr ""
-"Questo è un promemoria che la tua password scadrà il %s. Aggiornala per "
-"evitare interruzioni nel sistema di invio delle fatture PEC."
+"Questo è un promemoria che la tua password scadrà il %s. Aggiornala per evitare interruzioni "
+"nel sistema di invio delle fatture PEC."
 
 #: src/Functions/Utils.php:738
-msgid ""
-"If your password expires, the system for sending invoices via PEC will stop "
-"functioning."
+msgid "If your password expires, the system for sending invoices via PEC will stop functioning."
 msgstr ""
-"Se la tua password scade, il sistema di invio delle fatture tramite PEC "
-"smetterà di funzionare."
+"Se la tua password scade, il sistema di invio delle fatture tramite PEC smetterà di "
+"funzionare."
 
 #: src/Functions/Utils.php:740
 msgid "Thank you, Your POP Team"
@@ -386,3 +366,13 @@ msgstr "Grazie, il team di POP"
 #: src/Init.php:88 src/Init.php:100 src/Loader.php:132 src/Loader.php:144
 msgid "Cheatin&#8217; huh?"
 msgstr "Vuoi imbrogliare eh?"
+
+msgid "Action skipped: another upload process is already running for this order."
+msgstr "Azione saltata: un altro processo di caricamento è già in esecuzione per questo ordine."
+
+msgid "Invoice send error: empty invoice file name!"
+msgstr "Errore invio fattura: nome file fattura vuoto!"
+
+#: src/Functions/Api.php:483
+msgid "Sandbox mode: the SdI via PEC channel does not provide a test environment separate from your real PEC mailbox. To avoid sending a real PEC while in sandbox, POP verified your mailbox connection and credentials without sending the message. Switch to live mode to send the real invoice. Note: this check does not guarantee the real send will succeed, some rules only apply at send time."
+msgstr "Modalità sandbox: il canale SdI via PEC non offre un ambiente di test separato dalla tua casella PEC reale. Per evitare di inviare una PEC reale mentre sei in sandbox, POP ha verificato la connessione e le credenziali della tua casella senza inviare il messaggio. Passa alla modalità live per inviare la fattura reale. Nota: questo controllo non garantisce che l'invio reale andrà a buon fine, alcune regole si applicano solo al momento dell'invio."

@@ -3,7 +3,6 @@
  * Plugin.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -42,6 +41,15 @@ if (! defined('ABSPATH')) {
 final class Plugin
 {
     /**
+     * Capability
+     *
+     * @since 1.0.0
+     *
+     * @var string The capability required for this menu to be displayed to the user.
+     */
+    public static $capability = 'manage_options';
+
+    /**
      * @var string[]
      */
     public static $countryToLocale = [
@@ -51,6 +59,45 @@ final class Plugin
         'FR' => 'fr_FR',
         'GB' => 'en_GB',
     ];
+
+    /**
+     * Locale used to render a PDF document for a customer in the given country.
+     *
+     * Most countries map to one locale. Belgium has two official languages, so the country
+     * alone is ambiguous: the store's own language decides (nl_* -> nl_BE, fr_* -> fr_BE), and
+     * a store in any other language falls back to en_GB like every unmapped country.
+     *
+     * @param string|null $country    ISO 3166-1 alpha-2 customer country.
+     * @param string      $siteLocale Locale the store is currently running in.
+     *
+     * @return string
+     */
+    public static function pdfLocaleForCountry($country, $siteLocale = '')
+    {
+        $country = strtoupper(trim((string)$country));
+
+        if ('BE' === $country) {
+            $language = strtolower(substr((string)$siteLocale, 0, 2));
+            if ('nl' === $language) {
+                $locale = 'nl_BE';
+            } elseif ('fr' === $language) {
+                $locale = 'fr_BE';
+            } else {
+                $locale = 'en_GB';
+            }
+        } else {
+            $locale = self::$countryToLocale[$country] ?? 'en_GB';
+        }
+
+        /**
+         * Filter the locale used for the PDF document.
+         *
+         * @param string $locale     Resolved locale.
+         * @param string $country    Customer country code.
+         * @param string $siteLocale Locale the store is running in.
+         */
+        return (string)apply_filters('wc_el_inv-pdf_locale', $locale, $country, (string)$siteLocale);
+    }
 
     /**
      * Load Localisation files.
@@ -68,6 +115,7 @@ final class Plugin
         /**
          * Filter to adjust the el-inv locale to use for translations.
          */
+        // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- intentional: this is WordPress core's own "plugin_locale" filter (see load_plugin_textdomain()), reused here so existing site-wide locale filters keep working.
         $locale = apply_filters('plugin_locale', $locale, WC_EL_INV_TEXTDOMAIN);
 
         unload_textdomain(WC_EL_INV_TEXTDOMAIN, true);
@@ -83,8 +131,6 @@ final class Plugin
                 load_textdomain(WC_EL_INV_TEXTDOMAIN, $moFile);
             }
         }
-
-        load_plugin_textdomain(WC_EL_INV_TEXTDOMAIN, false, WC_EL_INV_PLUGIN_DIR . '/languages/');
     }
 
     /**
@@ -114,7 +160,7 @@ final class Plugin
          * ];
          */
         // Free addon data
-        if ((count($module) === 1 || empty($module)) && 'free' === $level) {
+        if (count($module) === 1 && 'free' === $level && ! $reset) {
             return $module;
         }
 
@@ -128,28 +174,35 @@ final class Plugin
             return $module;
         }
 
-        // Reset data
-        if ($reset || $oneMonths < time()) {
-            delete_option('pop_plugin_module_data');
-            update_option('pop_plugin_last_check', time());
-        }
+        $shouldRefresh = $reset || $oneMonths < time();
 
-        if (is_array($module) && ! empty($module)) {
+        if (! $shouldRefresh && is_array($module) && ! empty($module)) {
             return $module;
         }
 
         $licenseKey = OptionPage::init()->getOptions('license_key') ?: null;
         $response   = wp_remote_post(ALLOWED_ADDON_API_ROUTE, [
             'timeout' => 3,
-            'body'    => json_encode([
-                'plugin_version' => WC_EL_INV_VERSION,
-                'license_key'    => $licenseKey,
+            'body' => wp_json_encode([
+                'site_title'         => get_bloginfo('name'),
+                'site_url'           => site_url(),
+                'plugin_version'     => WC_EL_INV_VERSION,
+                'license_key'        => $licenseKey,
+                'user_agent'         => 'wordpress',
+                'user_agent_version' => get_bloginfo('version'),
             ]),
             'headers' => [
                 'Content-Type' => 'application/json',
-                'X-API-Key'    => WC_EL_INV_X_API_KEY,
+                'X-API-Key'    => $licenseKey,
             ],
         ]);
+
+        // A WP_Error has no HTTP code (it reads as 0): check it first, or the error is never reported.
+        if (is_wp_error($response)) {
+            \WcElectronInvoice\Functions\log('/allowed-addon API error: ' . $response->get_error_message());
+
+            return $module;
+        }
 
         $responseCode = (int)wp_remote_retrieve_response_code($response);
         if (($responseCode < 200 || $responseCode >= 300)) {
@@ -157,34 +210,33 @@ final class Plugin
         }
 
         $addons = [];
-        if (is_wp_error($response)) {
-            $error_message = $response->get_error_message();
-            error_log('/allowed-addon API error: ' . $error_message);
-            return $module;
-        } else {
-            $body = wp_remote_retrieve_body($response);
-            $data = json_decode($body, true);
-            if (! empty($data)) {
-                // Update level
-                \WcElectronInvoice\Wizard::popGetUserLevel(true);
-                foreach ($data as $key => $value) {
-                    if ('items' === $key && ! empty($value)) {
-                        $items = $value;
-                        foreach ($items as $addon) {
-                            $data = (object)$addon;
-                            $addons[] = array(
-                                'item_code'       => $data->code,
-                                'status'          => $data->status,
-                            );
-                        }
+        $body = wp_remote_retrieve_body($response);
+        $data = json_decode($body, true);
+        if (! empty($data)) {
+            // Update level
+            \WcElectronInvoice\Wizard::popGetUserLevel(true);
+            foreach ($data as $key => $value) {
+                if ('items' === $key && ! empty($value)) {
+                    $items = $value;
+                    foreach ($items as $addon) {
+                        $data = (object)$addon;
+                        $addons[] = array(
+                            'item_code'       => $data->code,
+                            'status'          => $data->status,
+                        );
                     }
                 }
             }
-
-            update_option('pop_plugin_module_data', $addons);
-
-            return $addons;
         }
+
+        if ($shouldRefresh) {
+            delete_option('pop_plugin_module_data');
+            update_option('pop_plugin_last_check', time());
+        }
+
+        update_option('pop_plugin_module_data', $addons);
+
+        return $addons;
     }
 
     /**

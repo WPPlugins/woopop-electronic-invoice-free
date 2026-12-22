@@ -4,7 +4,6 @@
  *
  * @since      {$_SINCE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -27,9 +26,9 @@
 namespace WcElectronInvoice\WooCommerce\Fields;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
-use WcElectronInvoice\Providers\Order;
-use WcElectronInvoice\Providers\OrderAbstract;
 use WcElectronInvoice\Providers\OrderQuery;
+use function WcElectronInvoice\Functions\normalizeNatureCode;
+use function WcElectronInvoice\Functions\sanMarinoSupport;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -38,7 +37,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class TaxFields
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class TaxFields
@@ -187,12 +185,13 @@ class TaxFields
      * @since 3.0.0
      *
      */
-    public static function getReverseChargeNature($type)
+    public static function getReverseChargeNature(string $type): ?string
     {
         if ($type) {
             $value = get_option(self::$optionPrefix . "{$type}_nature_code");
-            if (strpos($value, '_')) {
-                $value = substr($value, 0, -2);
+            // The selector suffix is not part of the code, whatever the country of the shop
+            if (is_string($value)) {
+                $value = normalizeNatureCode($value);
             }
 
             return apply_filters("wc_el_inv-{$type}_nature_code", $value) ?: '';
@@ -210,19 +209,13 @@ class TaxFields
      */
     public static function getNature($order): ?string
     {
-        if($order instanceof \stdClass) {
-            if('shop_order' === $order->order_type) {
-                $order = OrderQuery::instance()->getProviderOrder($order->id, $order->provider);
-            } elseif ('shop_order_refund' === $order->order_type) {
-                $order = OrderQuery::instance()->getProviderOrder($order->parent_id, $order->provider);
-            }
-        }
+        $order            = self::resolveOrder($order);
+        $sanMarinoSupport = sanMarinoSupport();
 
-        if (! is_subclass_of($order, '\WcElectronInvoice\Providers\Order') &&
-            ! is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund') &&
-            ! property_exists($order, 'id') ||
-            ! method_exists($order, 'get_id')
-        ) {
+        $isOrder  = is_subclass_of($order, '\WcElectronInvoice\Providers\Order');
+        $isRefund = is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund');
+
+        if ((! $isOrder && ! $isRefund) || ! method_exists($order, 'get_id')) {
             return null;
         }
 
@@ -230,36 +223,31 @@ class TaxFields
             return null;
         }
 
-        $nature = $order->get_nature_rc();
+        $nature = method_exists($order, 'get_nature_rc') ? $order->get_nature_rc() : '';
 
         // Country IT return
-        if (is_subclass_of($order, '\WcElectronInvoice\Providers\Order') && ! property_exists($order, 'id')) {
-            if ('IT' === $order->get_billing_country() && ! $nature) {
-                return null;
-            }
+        if ($isOrder &&
+            'SM' !== $sanMarinoSupport->shopCountry &&
+            'IT' === $order->get_billing_country() &&
+            '' === $nature
+        ) {
+            return null;
         }
 
-        $parentID = $order->get_parent_id();
-        $orderID  = $order->get_id();
-
-        $parentOrder    = OrderQuery::instance()->getProviderOrder($parentID, $order->provider);
-        $orderIsAllowed = isset($parentID) && 0 !== $parentID && 'shop_order_refund' === $order->get_type() ?
-            // parent of shop refund order
-            $parentOrder :
-            // shop order
-            $order;
-
-        if (is_object($orderIsAllowed)) {
-            $natureRCharge = $orderIsAllowed->get_meta('nature_rc');
-        } else {
-            $natureRCharge = '';
+        $parentOrder = null;
+        if (property_exists($order, 'provider') && 0 !== (int) $order->get_parent_id()) {
+            $parentOrder = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $order->provider);
         }
 
-        if ('' !== $natureRCharge) {
-            return $natureRCharge;
-        } else {
-            return '';
+        $orderForMeta = $isRefund && is_object($parentOrder) ? $parentOrder : $order;
+        $natureMeta   = is_object($orderForMeta) ? $orderForMeta->get_meta('nature_rc') : '';
+
+        // Normalized when read, before the filters of the caller: the value saved on the order stays as it is
+        if ('' !== $natureMeta) {
+            return normalizeNatureCode((string) $natureMeta);
         }
+
+        return normalizeNatureCode((string) $nature);
     }
 
     /**
@@ -273,6 +261,10 @@ class TaxFields
      */
     public static function getReverseChargeRefNormative($type)
     {
+        if (! ReverseChargeSettings::supportsNormativeReference()) {
+            return '';
+        }
+
         if ($type) {
             return apply_filters("wc_el_inv-{$type}_normative_reference",
                 get_option(self::$optionPrefix . "{$type}_normative_reference")
@@ -291,22 +283,20 @@ class TaxFields
      */
     public static function getRefN($order)
     {
-        $provider = $order->provider;
-        $order = OrderQuery::instance()->getProviderOrder($order->id, $provider);
+        $order            = self::resolveOrder($order);
+        $sanMarinoSupport = sanMarinoSupport();
 
-        $refNorm = '';
-        if(is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund')) {
-            $refNorm = $order->get_ref_norm_rc();
+        if (! ReverseChargeSettings::supportsNormativeReference()) {
+            return null;
         }
 
-        $isSubclass = is_subclass_of($order, '\WcElectronInvoice\Providers\Order');
-        if ($isSubclass &&
-            ! property_exists($order, 'id') ||
-            ! method_exists($order, 'get_id')
-        ) {
+        $refNorm = method_exists($order, 'get_ref_norm_rc') ? $order->get_ref_norm_rc() : '';
+
+        $isOrder  = is_subclass_of($order, '\WcElectronInvoice\Providers\Order');
+        $isRefund = is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund');
+
+        if ((! $isOrder && ! $isRefund) || ! method_exists($order, 'get_id')) {
             return null;
-        } elseif (! $isSubclass) {
-            $order = wc_get_order($order->id);
         }
 
         if (! self::getType($order->get_meta('_billing_invoice_type'))) {
@@ -314,32 +304,54 @@ class TaxFields
         }
 
         // Country IT return
-        if ($isSubclass) {
-            if ('IT' === $order->get_billing_country() && ! $refNorm) {
-                return null;
-            }
+        if ($isOrder &&
+            'SM' !== $sanMarinoSupport->shopCountry &&
+            'IT' === $order->get_billing_country() &&
+            '' === $refNorm
+        ) {
+            return null;
         }
 
-        $parentID       = $order->get_parent_id();
-        $orderID        = $order->get_id();
-        $parentOrder    = OrderQuery::instance()->getProviderOrder($parentID, $provider);
-        $orderIsAllowed = isset($parentID) && 0 !== $parentID ?
-            // shop refund order
-            $parentOrder :
-            // shop order
-            $order;
-
-        if (is_object($orderIsAllowed)) {
-            $natureRefNorm = $orderIsAllowed->get_meta('ref_norm_rc');
-        } else {
-            $natureRefNorm = '';
+        $parentOrder = null;
+        if (property_exists($order, 'provider') && 0 !== (int) $order->get_parent_id()) {
+            $parentOrder = OrderQuery::instance()->getProviderOrder($order->get_parent_id(), $order->provider);
         }
+
+        $orderForMeta  = $isRefund && is_object($parentOrder) ? $parentOrder : $order;
+        $natureRefNorm = is_object($orderForMeta) ? $orderForMeta->get_meta('ref_norm_rc') : '';
 
         if ('' !== $natureRefNorm) {
             return $natureRefNorm;
-        } else {
-            return '';
         }
+
+        return $refNorm;
+    }
+
+    /**
+     * Resolve order/stdClass to provider order where possible.
+     *
+     * @param $order
+     *
+     * @return mixed
+     */
+    private static function resolveOrder($order)
+    {
+        $isOrder  = is_subclass_of($order, '\WcElectronInvoice\Providers\Order');
+        $isRefund = is_subclass_of($order, '\WcElectronInvoice\Providers\OrderRefund');
+        if ($isOrder || $isRefund) {
+            return $order;
+        }
+
+        if ($order instanceof \stdClass && isset($order->order_type, $order->provider, $order->id)) {
+            $orderId = 'shop_order_refund' === $order->order_type ? $order->parent_id : $order->id;
+            return OrderQuery::instance()->getProviderOrder($orderId, $order->provider);
+        }
+
+        if (isset($order->provider, $order->id)) {
+            return OrderQuery::instance()->getProviderOrder($order->id, $order->provider);
+        }
+
+        return $order;
     }
 
     /**

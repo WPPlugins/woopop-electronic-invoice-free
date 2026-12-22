@@ -1,8 +1,9 @@
 <?php
+
 /**
  * SupplierTypeTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -86,6 +87,6 @@ class SupplierTypeTest extends TestCase
      */
     public function testSupplierType()
     {
-        TestCase::assertEquals($this->object['type'], $this->array['type']);
+        $this->assertEquals($this->array['type'], $this->object->getType());
     }
 }

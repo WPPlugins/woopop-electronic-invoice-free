@@ -3,9 +3,7 @@
  * Utils.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright 2025 POP <info@popapi.io>
@@ -29,7 +27,9 @@ namespace WooPoPToSdIPec\Functions;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use WooPoPToSdIPec\Plugin;
+use function WcElectronInvoice\Functions\getOrderInvoiceFileProgressiveNumber;
 use function WcElectronInvoice\Functions\getPaymentMethodInvoiceCode;
+use function WcElectronInvoice\Functions\popActionIcon;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -326,23 +326,36 @@ function wcOrderInvoiceNumber($order_id)
  * @since 1.0.0
  *
  */
-function wcOrderProgressiveFileNumber($order_id)
+function wcOrderProgressiveFileNumber($order_id, bool $reserveNew = false)
 {
-    $order              = wc_get_order($order_id);
-    $wcOrderRefundClass = \WcElectronInvoice\Functions\wcOrderClassName($order, '\WC_Order_Refund');
-
-    $number = $order->get_meta('order_number_invoice');
-
-    if ($order instanceof $wcOrderRefundClass) {
-        $number = $order->get_meta("refund_number_invoice-{$order->get_id()}");
+    if (empty($order_id)) {
+        return '';
     }
 
-    /**
-     * Filter number
-     */
-    $number = apply_filters('wc_el_inv-invoice_progressive_file_number', $number, $order->get_id());
+    $order = wc_get_order($order_id);
+    if (! $order) {
+        return '';
+    }
 
-    return strtoupper($number);
+    return getOrderInvoiceFileProgressiveNumber($order, $reserveNew);
+}
+
+/**
+ * getLogConfig
+ *
+ * @return array
+ */
+function getLogConfig()
+{
+    $capability = property_exists(Plugin::class, 'capability') ? Plugin::$capability : 'manage_options';
+
+    return array(
+        'key'          => 'wsdipec',
+        'enabled'      => defined('WP_FATT_SDI_LOG') && WP_FATT_SDI_LOG,
+        'plugin_name'  => WP_FATT_SDI_NAME,
+        'capability'   => $capability,
+        'log_dir_slug' => 'pop-to-sdipec-log',
+    );
 }
 
 /**
@@ -357,7 +370,8 @@ function addonOptions()
         add_action('wc_el_inv-before_closing_settings_form', function () {
             if (! current_user_can(Plugin::$capability)) {
                 echo sprintf('<p style="color:red">%s</p>',
-                    esc_html__('WooPOP Addon: You do not have the permissions to manage the add-on', WP_FATT_SDI_PEC_TEXTDOMAIN)
+                    esc_html__('POP Addon: You do not have the permissions to manage the add-on',
+                        WP_FATT_SDI_PEC_TEXTDOMAIN)
                 );
 
                 return;
@@ -390,14 +404,14 @@ function addonOptions()
 
             // ----------------------------------------------------- //
             // Order status for cron job
-            $statuses = apply_filters('wsdipec-cron_job_statuses', [
+            $statuses      = apply_filters('wsdipec-cron_job_statuses', [
                 'completed'  => __('Completed', WP_FATT_SDI_PEC_TEXTDOMAIN),
                 'processing' => __('Processing', WP_FATT_SDI_PEC_TEXTDOMAIN),
             ]);
             $selectedValue = $valueOrderStatus ?? "completed";
-            $out .= '<p><label for="wc_el_inv-settings-wsdipec_scheduled_order_status">'.
-                    __('Enable auto-send for status:', WP_FATT_SDI_PEC_TEXTDOMAIN) .
-                    '<select id="wc_el_inv-settings-wsdipec_scheduled_order_status" name="wc_el_inv_options[wc_el_inv-settings-wsdipec_scheduled_order_status]">';
+            $out           .= '<p><label for="wc_el_inv-settings-wsdipec_scheduled_order_status">' .
+                              __('Enable auto-send for status:', WP_FATT_SDI_PEC_TEXTDOMAIN) .
+                              '<select id="wc_el_inv-settings-wsdipec_scheduled_order_status" name="wc_el_inv_options[wc_el_inv-settings-wsdipec_scheduled_order_status]">';
             foreach ($statuses as $slug => $label) {
                 $selected_attr = selected($slug, $selectedValue, false);
                 $out           .= '<option value="' . esc_attr($slug) . '" ' . $selected_attr . '>' . esc_html($label) . '</option>';
@@ -462,21 +476,30 @@ function addonOptions()
             $out .= '<!-- info --><div class="info">';
 
             if (WP_FATT_SDI_LOG) {
+                $logConfig = getLogConfig();
+                $logStatus = \WcElectronInvoice\Functions\prepareDiagnosticLog($logConfig, true);
                 $out     .= sprintf('<h4>%s: <span style="color:#46b450">%s</span></h4>',
                     __('Event log ', WP_FATT_SDI_PEC_TEXTDOMAIN),
                     __('Activated', WP_FATT_SDI_PEC_TEXTDOMAIN)
                 );
-                $logFile = site_url() . '/wp-content/pop-to-sdipec-log/debug.log';
-                if(file_exists(ABSPATH . '/wp-content/pop-to-sdipec-log/debug.log')) {
-                    $out .= sprintf('<p><a target="_blank" class="log-link" href="%s"><span class="dashicons dashicons-text-page"></span> %s</a><hr></p>',
-                        esc_url($logFile),
+
+                if (! empty($logStatus['error'])) {
+                    $out .= sprintf('<p><small style="color:#b32d2e">%s</small></p>',
+                        esc_html($logStatus['error'])
+                    );
+                }
+
+                if ($logStatus['ready']) {
+                    $out .= sprintf('<p><a target="_blank" class="log-link" href="%s">%s %s</a><hr></p>',
+                        esc_url(\WcElectronInvoice\Functions\getDiagnosticLogViewerUrl($logConfig['key'])),
+                        popActionIcon('document'),
                         __('View the event log ', WP_FATT_SDI_PEC_TEXTDOMAIN)
                     );
                 }
             } else {
                 $out .= sprintf('<h4>%s:</h4>',
                     __('Event log ', WP_FATT_SDI_PEC_TEXTDOMAIN));
-                $out .= sprintf('<p><code> define("WP_FATT_SDI_LOG", true) </code></p>');
+                $out .= sprintf('<p><code style="word-break: break-all;">define("WP_FATT_SDI_LOG", true);</code></p>');
                 $out .= sprintf('<p><small>%s</small></p>',
                     __('Enter this code in wp-config.php to activate the event log.', WP_FATT_SDI_PEC_TEXTDOMAIN)
                 );
@@ -500,8 +523,14 @@ function addonOptions()
                 __('Enable slack integration notify', WP_FATT_SDI_PEC_TEXTDOMAIN));
 
             $out .= sprintf('<p><label for="wc_el_inv-settings-wsdipec_slack_integration_token">%s<br>' .
-                            '<input id="wc_el_inv-settings-wsdipec_slack_integration_token" type="text" name="wc_el_inv_options[wc_el_inv-settings-wsdipec_slack_integration_token]" value="%s">' .
-                            '</label></p>', __('Slack API Token', WP_FATT_SDI_PEC_TEXTDOMAIN), $valueToken);
+                            '<span class="wsdipec_secret_wrap">' .
+                            '<input id="wc_el_inv-settings-wsdipec_slack_integration_token" type="password" autocomplete="off" name="wc_el_inv_options[wc_el_inv-settings-wsdipec_slack_integration_token]" value="%s">' .
+                            '<button type="button" class="wsdipec_toggle_visibility" title="%s">%s</button>' .
+                            '<button type="button" class="wsdipec_copy_field" title="%s">%s</button>' .
+                            '</span>' .
+                            '</label></p>', __('Slack API Token', WP_FATT_SDI_PEC_TEXTDOMAIN), $valueToken,
+                __('Show/Hide', WP_FATT_SDI_PEC_TEXTDOMAIN), popActionIcon('eye') . popActionIcon('eye-off'),
+                __('Copy', WP_FATT_SDI_PEC_TEXTDOMAIN), popActionIcon('copy') . popActionIcon('check'));
 
             $out .= sprintf('<p><label for="wc_el_inv-settings-wsdipec_slack_integration_channel">%s<br>' .
                             '<input id="wc_el_inv-settings-wsdipec_slack_integration_channel" type="text" name="wc_el_inv_options[wc_el_inv-settings-wsdipec_slack_integration_channel]" value="%s">' .
@@ -523,28 +552,9 @@ function addonOptions()
  */
 function log($message)
 {
-    if (defined('WP_FATT_SDI_LOG') && WP_FATT_SDI_LOG) {
-        $logDir = trailingslashit(WP_CONTENT_DIR) . 'pop-to-sdipec-log/';
-        if (!is_dir($logDir)) {
-            $created = wp_mkdir_p($logDir);
-            if (!$created) {
-                $created = mkdir($logDir, 0755, true);
-                if (!$created) {
-                    error_log("Impossibile creare la cartella log: $logDir");
-                    return; // Esci se non puoi creare la cartella
-                }
-            }
-        }
-
-        $logFile = $logDir . 'debug.log';
-
-        $fullMessage = WP_FATT_SDI_NAME . "\n" . trim($message) . "\n# ------------------------------------------- #\n";
-        $logEntry = '[' . date_i18n('d/m/Y H:i') . '] - ' . $fullMessage . PHP_EOL;
-
-        error_log($logEntry, 3, $logFile);
-
-        // Slack log con messaggio pulito (senza separatori)
-        \WooPoPToSdIPec\Functions\slack("DEBUG: " . trim($message));
+    if (\WcElectronInvoice\Functions\writeDiagnosticLog($message, getLogConfig())) {
+        $text = is_array($message) ? wp_json_encode($message) : (string) $message;
+        \WooPoPToSdIPec\Functions\slack("DEBUG: " . trim($text));
     }
 }
 
@@ -560,7 +570,7 @@ function log($message)
  * 2. chat:write.customize
  * 3. incoming-webhook
  *
- * Use: \WooPoPToSdIPec\Functions\slack('message ....', 'channel_name');
+ * Use: \POPToSdIPec\Functions\slack('message ....', 'channel_name');
  *
  * @param string $message      The message
  * @param string $slackChannel The Slack channel (debug is a developer channel)
@@ -579,25 +589,27 @@ function slack($message, $slackChannel = 'debug', $emoji = ':robot_face:', $debu
     }
 
     if ('on' === $active && '' !== $token) {
-        $ch   = curl_init("https://slack.com/api/chat.postMessage");
-        $data = http_build_query([
-            "username"   => WP_FATT_SDI_NAME . " Bot",
-            "token"      => $token,
-            // "#mychannel" channel ID,
-            "channel"    => $channel,
-            "text"       => $emoji . " " . $message,
-            // :robot_face: - :warning: - :no_entry_sign: - :dart: - :boom: - :white_check_mark:
-            "icon_emoji" => ":robot_face:",
-        ]);
+        $response = wp_remote_post(
+            'https://slack.com/api/chat.postMessage',
+            [
+                'timeout' => 5,
+                'headers' => ['Authorization' => 'Bearer ' . $token],
+                'body'    => [
+                    "username"   => WP_FATT_SDI_NAME . " Bot",
+                    // "#mychannel" channel ID,
+                    "channel"    => $channel,
+                    "text"       => $emoji . " " . $message,
+                    // :robot_face: - :warning: - :no_entry_sign: - :dart: - :boom: - :white_check_mark:
+                    "icon_emoji" => ":robot_face:",
+                ],
+            ]
+        );
 
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        $result = curl_exec($ch);
-        curl_close($ch);
+        if (is_wp_error($response)) {
+            return false;
+        }
 
-        return $result;
+        return wp_remote_retrieve_body($response);
     }
 
     return false;
@@ -629,6 +641,7 @@ function sendEmailToAdminForInvoiceCreateError($emailBody, $orderID)
     $adminEmail      = get_bloginfo('admin_email');
     if ('on' === $sendErrorsEmail && function_exists('wp_mail')) {
         wp_mail($adminEmail,
+            // translators: %s: the order ID.
             sprintf(__('Error creating invoice for order: #%s', WP_FATT_SDI_PEC_TEXTDOMAIN), $orderID),
             $emailBody
         );
@@ -646,7 +659,7 @@ function getPaymentMethodCodeByMethod($method)
 {
     $code = getPaymentMethodInvoiceCode($method);
 
-    return apply_filters('wfc-payment_method_code', $code, $method);
+    return apply_filters('wsdipec-payment_method_code', $code, $method);
 }
 
 /**
@@ -672,8 +685,10 @@ function schedulePasswordExpiryNotifications()
 
     $seven_days_before = $expiry_timestamp - (7 * DAY_IN_SECONDS);
     $one_day_before    = $expiry_timestamp - DAY_IN_SECONDS;
-    wp_schedule_single_event($seven_days_before, 'popSdiPec_send_password_expiry_email_7_days', [$currentSmtpExpiredPassDate]);
-    wp_schedule_single_event($one_day_before, 'popSdiPec_send_password_expiry_email_1_day', [$currentSmtpExpiredPassDate]);
+    wp_schedule_single_event($seven_days_before, 'popSdiPec_send_password_expiry_email_7_days',
+        [$currentSmtpExpiredPassDate]);
+    wp_schedule_single_event($one_day_before, 'popSdiPec_send_password_expiry_email_1_day',
+        [$currentSmtpExpiredPassDate]);
 }
 
 /**
@@ -711,9 +726,10 @@ function sendEmailNotification($expiryDate)
         '<p>%s</p><p>%s</p><p>%s</p><p>%s</p>',
         esc_html__('Dear user,', WP_FATT_SDI_PEC_TEXTDOMAIN),
         sprintf(
+            // translators: %s: the password expiry date.
             esc_html__('This is a reminder that your password will expire on %s. Please update it to avoid interruptions in the PEC invoice sending system.',
                 WP_FATT_SDI_PEC_TEXTDOMAIN),
-            '<strong>' . esc_html(date('F j, Y', strtotime($expiryDate))) . '</strong>'
+            '<strong>' . esc_html(wp_date('F j, Y', strtotime($expiryDate))) . '</strong>'
         ),
         esc_html__('If your password expires, the system for sending invoices via PEC will stop functioning.',
             WP_FATT_SDI_PEC_TEXTDOMAIN),

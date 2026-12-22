@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ReceiptTypeTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -86,6 +87,6 @@ class ReceiptTypeTest extends TestCase
      */
     public function testReceiptType()
     {
-        TestCase::AssertEquals($this->array['type'], $this->object['type']);
+        $this->assertEquals($this->array['type'], $this->object->getType());
     }
 }

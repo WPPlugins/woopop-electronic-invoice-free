@@ -28,12 +28,14 @@
 namespace WcElectronInvoice\WooCommerce\Product;
 
 use WcElectronInvoice\WooCommerce\Fields\TaxFields;
-use function WcElectronInvoice\Functions\filterInput;
+
+if (! defined('ABSPATH')) {
+    exit; // Exit if accessed directly.
+}
 
 /**
  * Class QuickEditProduct
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class QuickEditProduct
@@ -52,10 +54,10 @@ class QuickEditProduct
         $reverseChargeGlobalActive = TaxFields::getReverseChargeActiveGlobally();
         if('yes' !== $reverseChargeGlobalActive) {
             $customColumn = array(
-                'reverse_charge' => sprintf('<span class="wc-reverse_charge parent-tips" data-tip="%s"><img title="%s" width="12" src="%s"></span>',
+                'reverse_charge' => sprintf('<span class="wc-reverse_charge parent-tips" data-tip="%s" title="%s">%s</span>',
                     esc_html_x('Reverse Charge', 'admin-table-list', WC_EL_INV_TEXTDOMAIN),
                     esc_html__('Active Reverse Charge', WC_EL_INV_TEXTDOMAIN),
-                    esc_url(WC_EL_INV_URL . 'assets/images/rc.png')
+                    \WcElectronInvoice\Functions\popActionIcon('check-circle')
                 ),
             );
 
@@ -78,18 +80,19 @@ class QuickEditProduct
             switch ($columnName) {
                 case'reverse_charge':
                     $currencySymbol = get_woocommerce_currency_symbol();
-                    $activeRC       = \WcElectronInvoice\Functions\getPostMeta('_active_reverse_charge');
+                    $product = wc_get_product($postID);
+                    $activeRC = $product->get_meta('_active_reverse_charge');
                     if ('yes' === $activeRC) {
                         echo '<input style="display:none;" type="checkbox" readonly="readonly" checked="checked"/>';
-                        echo sprintf('<span><img width="20" src="%s" title="%s"></span>',
-                            esc_url(WC_EL_INV_URL . 'assets/images/rc.png'),
-                            esc_html__('Reverse charge activated', WC_EL_INV_TEXTDOMAIN)
+                        echo sprintf('<span class="wc-reverse_charge-state is-active" title="%s">%s</span>',
+                            esc_html__('Reverse charge activated', WC_EL_INV_TEXTDOMAIN),
+                            wp_kses(\WcElectronInvoice\Functions\popActionIcon('check-circle'), \WcElectronInvoice\Functions\popActionIconAllowedHtml())
                         );
                     } else {
                         echo '<input style="display:none;" type="checkbox" readonly="readonly"/>';
-                        echo sprintf('<span><img width="20" src="%s" title="%s"></span>',
-                            esc_url(WC_EL_INV_URL . 'assets/images/deactivate.png'),
-                            esc_html__('Reverse charge disabled', WC_EL_INV_TEXTDOMAIN)
+                        echo sprintf('<span class="wc-reverse_charge-state" title="%s">%s</span>',
+                            esc_html__('Reverse charge disabled', WC_EL_INV_TEXTDOMAIN),
+                            wp_kses(\WcElectronInvoice\Functions\popActionIcon('x-circle'), \WcElectronInvoice\Functions\popActionIconAllowedHtml())
                         );
                     }
                     break;
@@ -97,6 +100,23 @@ class QuickEditProduct
                     break;
             }
         }
+    }
+
+    /**
+     * Tags and attributes of the quick edit and bulk edit fieldsets.
+     *
+     * @return array<string, array<string, bool>>
+     */
+    private static function inlineEditAllowedHtml()
+    {
+        return array(
+            'fieldset' => array('class' => true),
+            'div'      => array('class' => true),
+            'h4'       => array(),
+            'label'    => array('class' => true),
+            'input'    => array('name' => true, 'id' => true, 'type' => true, 'value' => true),
+            'span'     => array('class' => true),
+        );
     }
 
     /**
@@ -140,8 +160,7 @@ class QuickEditProduct
         $output .= '</label>';
         $output .= '</div></fieldset>';
 
-        // @codingStandardsIgnoreLine
-        echo $output;
+        echo wp_kses($output, self::inlineEditAllowedHtml());
     }
 
     /**
@@ -185,8 +204,7 @@ class QuickEditProduct
         $output .= '<input type="hidden" name="active_reverse_charge_bulk_edit" value="1" />';
         $output .= '</div></fieldset>';
 
-        // @codingStandardsIgnoreLine
-        echo $output;
+        echo wp_kses($output, self::inlineEditAllowedHtml());
     }
 
     /**
@@ -215,23 +233,15 @@ class QuickEditProduct
             return false;
         }
 
-        // Verify Nonce.
-        // @codingStandardsIgnoreLine
-        $postNonce    = \WcElectronInvoice\Functions\filterInput($_POST, 'reverse_charge_active_nonce',
-            FILTER_UNSAFE_RAW);
-        $requestNonce = \WcElectronInvoice\Functions\filterInput($_REQUEST, 'reverse_charge_active_nonce',
-            FILTER_UNSAFE_RAW);
+        // Verify the nonce of the quick edit / bulk edit form (see display() and displayBulk()) before anything
+        // else of the request is read. A save that does not come from those forms stops here.
+        if (! isset($_REQUEST['reverse_charge_active_nonce']) || ! wp_verify_nonce(sanitize_text_field(wp_unslash($_REQUEST['reverse_charge_active_nonce'])), 'reverse_charge_active_nonce')) {
+            return false;
+        }
 
-        if (isset($_REQUEST['active_reverse_charge_bulk_edit']) &&
-            1 === (int)$_REQUEST['active_reverse_charge_bulk_edit']
-        ) {
-            if (! wp_verify_nonce($requestNonce, 'reverse_charge_active_nonce')) {
-                return false;
-            }
-        } else {
-            if (! wp_verify_nonce($postNonce, 'reverse_charge_active_nonce')) {
-                return false;
-            }
+        // Current user cap check.
+        if (! current_user_can('edit_post', $postID)) {
+            return false;
         }
 
         // Don't save for revisions.
@@ -243,44 +253,45 @@ class QuickEditProduct
         if (isset($_REQUEST['active_reverse_charge_bulk_edit']) &&
             1 === (int)$_REQUEST['active_reverse_charge_bulk_edit']
         ) {
-            if ($_REQUEST['post_type'] !== $this->type) {
+            if (! isset($_REQUEST['post_type']) || sanitize_text_field(wp_unslash($_REQUEST['post_type'])) !== $this->type) {
                 return false;
             }
         } else {
-            if ($_POST['post_type'] !== $this->type) {
+            if (! isset($_POST['post_type']) || sanitize_text_field(wp_unslash($_POST['post_type'])) !== $this->type) {
                 return false;
             }
-        }
-
-        // Current user cap check.
-        if (! current_user_can('edit_post', $postID)) {
-            return false;
         }
 
         if (isset($_REQUEST['active_reverse_charge_bulk_edit']) &&
             1 === (int)$_REQUEST['active_reverse_charge_bulk_edit']
         ) {
             // Bulk save
-            $posts = ! empty($_REQUEST['post']) ? $_REQUEST['post'] : [];
+            // Product ids to bulk-update: a list of ids from the bulk edit form, each one cast to int here
+            // and capability-checked in the loop below.
+            $posts = array_map('intval', (array)( isset( $_REQUEST['post'] ) && is_array( $_REQUEST['post'] ) ? map_deep( wp_unslash( $_REQUEST['post'] ), 'sanitize_text_field' ) : [] ));
             if (! empty($posts)) {
-                if (array_key_exists('active_reverse_charge', $_REQUEST) &&
+                $activate = array_key_exists('active_reverse_charge', $_REQUEST) &&
                     isset($_REQUEST['active_reverse_charge']) &&
-                    'on' === $_REQUEST['active_reverse_charge']
-                ) {
-                    foreach ($posts as $postID) {
-                        update_post_meta($postID, '_active_reverse_charge', 'yes');
+                    'on' === sanitize_text_field(wp_unslash($_REQUEST['active_reverse_charge']));
+
+                // $posts is the client-supplied list of product ids to bulk-update, not
+                // necessarily the same post that triggered this save_post hook - the
+                // current_user_can() check above only covers that one post, so every id
+                // here needs its own capability check before being written to.
+                foreach ($posts as $bulkPostID) {
+                    $bulkPostID = (int)$bulkPostID;
+                    if (! current_user_can('edit_post', $bulkPostID)) {
+                        continue;
                     }
-                } else {
-                    foreach ($posts as $postID) {
-                        update_post_meta($postID, '_active_reverse_charge', 'no');
-                    }
+
+                    update_post_meta($bulkPostID, '_active_reverse_charge', $activate ? 'yes' : 'no');
                 }
             }
         } else {
             // Quick Save.
             if (array_key_exists('active_reverse_charge', $_POST) &&
                 isset($_REQUEST['active_reverse_charge']) &&
-                'on' === $_REQUEST['active_reverse_charge']
+                'on' === sanitize_text_field(wp_unslash($_REQUEST['active_reverse_charge']))
             ) {
                 update_post_meta($postID, '_active_reverse_charge', 'yes');
             } else {

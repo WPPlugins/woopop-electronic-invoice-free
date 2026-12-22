@@ -1,8 +1,9 @@
 <?php
+
 /**
  * GetCashbookEntryResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -67,7 +68,7 @@ class GetCashbookEntryResponseTest extends TestCase
 
         $this->array = json_decode($json, true);
 
-        $this->object = ObjectSerializer::deserialize($json, '\FattureInCloud\Model\CreateArchiveDocumentRequest');
+        $this->object = ObjectSerializer::deserialize($json, '\FattureInCloud\Model\GetCashbookEntryResponse');
     }
 
     /**
@@ -89,9 +90,7 @@ class GetCashbookEntryResponseTest extends TestCase
      */
     public function testGetCashbookEntryResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\GetCashbookEntryResponse', $this->object);
     }
 
     /**
@@ -99,8 +98,6 @@ class GetCashbookEntryResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\CashbookEntry', $this->object->getData());
     }
 }

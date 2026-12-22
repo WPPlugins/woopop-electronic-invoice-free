@@ -3,7 +3,6 @@
  * Filters.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -29,6 +28,8 @@ namespace WooPoPToFattureAruba;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoice\Functions\popActionIcon;
+use function WcElectronInvoice\Functions\sanMarinoSupport;
 use function WooPoPToFattureAruba\Functions\filterInput;
 use function WooPoPToFattureAruba\Functions\getActiveApi;
 use function WooPoPToFattureAruba\Functions\wcOrderClassName;
@@ -40,7 +41,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Filters
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class Filters
@@ -80,8 +80,7 @@ class Filters
         if (current_user_can(Plugin::$capability) && 'wc_el_inv-options-page' === $page && 'addon' === $tab) {
             $uidPl      = __('Username', WP_FATT_ARUBA_TEXTDOMAIN);
             $keyPl      = __('Password', WP_FATT_ARUBA_TEXTDOMAIN);
-            $linkText   = "<span class='dashicons dashicons-admin-users'></span> " . __('Connect',
-                    WP_FATT_ARUBA_TEXTDOMAIN);
+            $linkText   =  __('Connect', WP_FATT_ARUBA_TEXTDOMAIN);
             $loginText  = __('Fatture Aruba:', WP_FATT_ARUBA_TEXTDOMAIN);
             // Get current login data
             $currentApiUid = get_option('waf_api_uid');
@@ -103,6 +102,8 @@ class Filters
 
             $disabled = self::setDisable();
 
+            $logoutButton = '';
+
             $output = "<div class='waf_login'><span class='waf_login_icon {$isUserLoggedInClass}'></span>";
             $output .= '<div class="waf_login_wrap">';
 
@@ -112,13 +113,15 @@ class Filters
             if (! self::setDisable(true)) {
                 $oauthUrl = OAUTH_URL;
                 $output   .= "<input {$readOnly} id='waf_api_url' type='hidden' value='{$oauthUrl}' name='api_url'>";
+                $output   .= "<label for='waf_api_uid'>{$uidPl}</label>";
                 $output   .= "<input {$readOnly} id='waf_api_uid' type='text' value='{$currentApiUid}' name='api_uid' placeholder='{$uidPl}'>";
+                $output   .= "<label for='waf_api_key'>{$keyPl}</label>";
                 $output   .= "<input {$readOnly} id='waf_api_key' type='{$keyType}' value='{$currentApiKey}' name='api_key' placeholder='{$keyPl}'>";
                 $output   .= "<a {$disabled} href='javascript:;' class='api-action button button-primary' id='api_oauth'>{$linkText}</a>";
             } else {
-                $linkText   = __('Logout', WP_FATT_ARUBA_TEXTDOMAIN);
-                $logoutLink = admin_url('admin.php?page=wc_el_inv-options-page&tab=general&waf_reset_login=1');
-                $output     .= "<a href='{$logoutLink}' class='logout button button-primary'><span class='dashicons dashicons-exit'></span> {$linkText}</a>";
+                $linkText     = __('Logout', WP_FATT_ARUBA_TEXTDOMAIN);
+                $logoutLink   = admin_url('admin.php?page=wc_el_inv-options-page&tab=general&waf_reset_login=1');
+                $logoutButton = "<a href='{$logoutLink}' class='logout button'>{$linkText}</a>";
             }
 
             if ($data->active) {
@@ -149,17 +152,31 @@ class Filters
                         }
                     }
 
-                    $output .= $disabled !== '' ? sprintf('<div class="valid_access"><strong>%s</strong>%s<textarea class="token">%s</textarea><a id="api_refresh_oauth_token" href="javascript:;" class="button button-primary" data-refresh="%s"><span class="dashicons dashicons-update"></span> %s</a></div>',
+                    $toggleVisibilityIcons = popActionIcon('eye') . popActionIcon('eye-off');
+                    $copyFieldIcons        = popActionIcon('copy') . popActionIcon('check');
+
+                    $output .= $disabled !== '' ? sprintf('<div class="valid_access"><strong>%s</strong>%s<span class="waf_secret_wrap"><input type="password" class="token" readonly="readonly" value="%s"><button type="button" class="waf_toggle_visibility" title="%s">%s</button><button type="button" class="waf_copy_field" title="%s">%s</button></span><span class="waf_token_actions"><a id="api_refresh_oauth_token" href="javascript:;" class="button button-primary" data-refresh="%s">%s</a>%s</span></div>',
                         __('Access Token:', WP_FATT_ARUBA_TEXTDOMAIN),
                         $expiredDateString,
                         $accessToken,
+                        __('Show/Hide', WP_FATT_ARUBA_TEXTDOMAIN),
+                        $toggleVisibilityIcons,
+                        __('Copy', WP_FATT_ARUBA_TEXTDOMAIN),
+                        $copyFieldIcons,
                         $refreshToken,
-                        __('Refresh Token.', WP_FATT_ARUBA_TEXTDOMAIN)
+                        __('Refresh Token.', WP_FATT_ARUBA_TEXTDOMAIN),
+                        $logoutButton
                     ) : '';
 
                     $output .= $disabled !== '' ? sprintf('<p class="connected">%s</p>',
                         __('Connessione Attiva!', WP_FATT_ARUBA_TEXTDOMAIN)) : '';
                 }
+            }
+
+            // Fallback: the logout button belongs next to "Aggiorna token"
+            // above, but still needs to render if that block was skipped.
+            if ('' === $disabled && '' !== $logoutButton) {
+                $output .= sprintf('<span class="waf_token_actions">%s</span>', $logoutButton);
             }
 
             $output .= '</div>';
@@ -202,16 +219,11 @@ class Filters
             return $output;
         }
 
-        $textState        = __('State', WP_FATT_ARUBA_TEXTDOMAIN) .
-                            "<span class='dashicons dashicons-info'></span>";
-        $textSendPdf      = __('Pro Forma', WP_FATT_ARUBA_TEXTDOMAIN) .
-                            "<span class='dashicons dashicons-pdf'></span>";
-        $textNotify       = __('Notifications', WP_FATT_ARUBA_TEXTDOMAIN) .
-                            "<span class='dashicons dashicons-bell'></span>";
-        $text             = __('Upload', WP_FATT_ARUBA_TEXTDOMAIN) .
-                            "<span class='dashicons dashicons-cloud-upload'></span>";
-        $textUploaded     = __('Uploaded', WP_FATT_ARUBA_TEXTDOMAIN) .
-                            "<span class='dashicons dashicons-yes-alt'></span>";
+        $textState        = __('State', WP_FATT_ARUBA_TEXTDOMAIN);
+        $textSendPdf      = __('Pro Forma', WP_FATT_ARUBA_TEXTDOMAIN);
+        $textNotify       = __('Notifications', WP_FATT_ARUBA_TEXTDOMAIN);
+        $text             = __('Upload', WP_FATT_ARUBA_TEXTDOMAIN);
+        $textUploaded     = __('Uploaded', WP_FATT_ARUBA_TEXTDOMAIN);
         $class            = '';
         $disabledProforma = 'disabled="disabled"';
 
@@ -235,10 +247,14 @@ class Filters
             }
 
             // Pec or sdi type 0000000 condition
-            if (preg_match(\WooPoPToFattureAruba\Api::$regexPEC, $item['sdi_type']) ||
+            $isSdiPecEmail = (
+                $item['sdi_type'] === '0000000' ||
+                preg_match(\WooPoPToFattureAruba\Api::$regexPEC, $item['sdi_type']) ||
                 preg_match(\WooPoPToFattureAruba\Api::$regexLEGALMAIL, $item['sdi_type']) ||
-                '0000000' === $item['sdi_type']
-            ) {
+                filter_var($item['sdi_type'], FILTER_VALIDATE_EMAIL) !== false
+            );
+
+            if ($isSdiPecEmail) {
                 $disabledProforma = '';
             }
 
@@ -248,10 +264,10 @@ class Filters
             $disabledProforma = apply_filters('waf-disabled_proforma', $disabledProforma, $item, $notifications);
 
             $output .= '<div class="waf_invoice_actions_wrapper">';
-            $output .= "<a {$disabled} href='javascript:;' class='{$class} api-action upload button button-primary'>{$text}</a>";
-            $output .= "<a href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docname='{$documentFileName}' class='api-action button state button-primary' id='api_state_{$id}'>{$textState}</a>";
-            $output .= "<a {$disabledProforma} href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docname='{$documentFileName}' class='api-action button send_pdf button-primary' id='api_send_pdf_{$id}'>{$textSendPdf}</a>";
-            $output .= "<a href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docname='{$documentFileName}' class='api-action button notify button-primary' id='api_notify_{$id}'>{$textNotify}</a>";
+            $output .= "<a {$disabled} title='{$text}' href='javascript:;' class='{$class} api-action upload button button-primary'>" . popActionIcon('check') . '</a>';
+            $output .= "<a title='{$textState}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docname='{$documentFileName}' class='api-action button state button-primary' id='api_state_{$id}'>" . popActionIcon('info') . '</a>';
+            $output .= "<a {$disabledProforma} title='{$textSendPdf}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docname='{$documentFileName}' class='api-action button send_pdf button-primary' id='api_send_pdf_{$id}'>" . popActionIcon('document') . '</a>';
+            $output .= "<a title='{$textNotify}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-docname='{$documentFileName}' class='api-action button notify button-primary' id='api_notify_{$id}'>" . popActionIcon('bell') . '</a>';
             $output .= '</div>';
 
             if ($sendingProforma !== null) {
@@ -288,7 +304,7 @@ class Filters
             $disabled = '';
         }
 
-        return $output . "<a {$disabled} href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' class='{$class} api-action upload button button-primary' id='api_import_{$id}'>{$text}</a>";
+        return $output . "<a {$disabled} title='{$text}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' class='{$class} api-action upload button button-primary' id='api_import_{$id}'>" . popActionIcon('upload') . '</a>';
     }
 
     /**
@@ -319,7 +335,7 @@ class Filters
         $wafToken   = \WcElectronInvoice\Functions\getPostMeta("waf_response_body_token_{$orderType}_{$id}", null, $id, true, 'order', $provider);
 
         if ($wafID && $wafToken) {
-            $output = $output . "<a href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' data-feid='{$wafID}' data-fetoken='{$wafToken}' class='{$class} api-action delete button button-primary' id='api_delete_{$id}'>{$text}</a>";
+            $output = $output . "<a title='{$text}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' data-feid='{$wafID}' data-fetoken='{$wafToken}' class='{$class} api-action delete button button-primary' id='api_delete_{$id}'>" . popActionIcon('trash') . '</a>';
         }
 
         return $output;
@@ -364,9 +380,15 @@ class Filters
             return;
         }
 
+        $customerType = $order->get_meta('_billing_invoice_type') ?: false;
+        $sanMarinoSupport = sanMarinoSupport();
+        if ('private' === $customerType && 'SM' === $sanMarinoSupport->shopCountry) {
+            return;
+        }
+
         if ($order instanceof $orderClass) {
             // Title
-            $text = __('Fatture Aruba actions', WP_FATT_ARUBA_TEXTDOMAIN);
+            $text = __('Fatture Aruba', WP_FATT_ARUBA_TEXTDOMAIN);
 
             $output   = '<div class="waf_order_actions_wrapper">';
             $output   .= "<hr><h4>{$text}:</h4>";
@@ -414,6 +436,12 @@ class Filters
             return;
         }
 
+        $customerType = $parentOrder->get_meta('_billing_invoice_type') ?: false;
+        $sanMarinoSupport = sanMarinoSupport();
+        if ('private' === $customerType && 'SM' === $sanMarinoSupport->shopCountry) {
+            return;
+        }
+
         $itemDAta = array(
             'provider'    => 'woocommerce',
             'order_type'  => 'shop_order_refund',
@@ -422,7 +450,7 @@ class Filters
         );
 
         // Title
-        $text = __('Fatture Aruba actions', WP_FATT_ARUBA_TEXTDOMAIN);
+        $text = __('Fatture Aruba', WP_FATT_ARUBA_TEXTDOMAIN);
 
         $output .= '</<tr><tr class="refund wc_el_inv__refund-invoice"><td></td><td colspan="7">';
         $output .= '<div class="waf_order_actions_wrapper">';

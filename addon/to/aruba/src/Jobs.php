@@ -3,7 +3,7 @@
  * Jobs.php
  *
  * @since      1.0.0
- * @package    WooPoPToFattureAruba
+ * @package    POPToFattureAruba
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -39,7 +39,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Jobs
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 class Jobs
@@ -49,7 +48,7 @@ class Jobs
      *
      * @var object
      */
-    public static $connected;
+    public static object $connected;
 
     /**
      * Scheduled events option
@@ -99,19 +98,19 @@ class Jobs
     public static function jobTiming($type = null)
     {
         // Upload
-        $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
-        $prodTime = time() + HOUR_IN_SECONDS * self::$scheduledEventsTimeUploadOption + mt_rand(1, 10);
+        $devTime  = time() + MINUTE_IN_SECONDS + wp_rand(1, 10);
+        $prodTime = time() + HOUR_IN_SECONDS * self::$scheduledEventsTimeUploadOption + wp_rand(1, 10);
 
         // Notifications
         if ('notify' === $type) {
-            $devTime  = time() + MINUTE_IN_SECONDS * 5 + mt_rand(1, 10);
-            $prodTime = time() + (HOUR_IN_SECONDS * self::$scheduledEventsTimeNotificationsOption) + mt_rand(1, 10);
+            $devTime  = time() + MINUTE_IN_SECONDS * 5 + wp_rand(1, 10);
+            $prodTime = time() + (HOUR_IN_SECONDS * self::$scheduledEventsTimeNotificationsOption) + wp_rand(1, 10);
         }
 
         // Email
         if ('email' === $type) {
-            $devTime  = time() + MINUTE_IN_SECONDS + mt_rand(1, 10);
-            $prodTime = time() + MINUTE_IN_SECONDS * 15 + mt_rand(1, 10);
+            $devTime  = time() + MINUTE_IN_SECONDS + wp_rand(1, 10);
+            $prodTime = time() + MINUTE_IN_SECONDS * 15 + wp_rand(1, 10);
         }
 
         $prodTime = apply_filters('waf-job_timing', $prodTime, $type);
@@ -131,27 +130,30 @@ class Jobs
      *
      * @return bool
      */
-    public static function scheduled($hook, $data, $time)
+    public static function scheduled(string $hook, array $data, int $time): bool
     {
         $scheduled = wp_schedule_single_event(
             $time,
             $hook,
-            is_array($data) ? $data : [$data]
+            $data
         );
 
+        $timeZone = new TimeZone();
+        $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
+        $dateTime = new \DateTime('now');
+        $dateTime->setTimezone($timeZone);
+        $date = $dateTime->format('d/m/Y H:i');
+
         if ($scheduled) {
-            $timeZone = new TimeZone();
-            $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
-            $dateTime = new \DateTime('now');
-            $dateTime->setTimezone($timeZone);
-            $date = $dateTime->format('d/m/Y H:i');
             // Log
-            \WooPoPToFattureAruba\Functions\log("Scheduled - {$hook} \nDate: {$date} \nTimeStamp: {$time}\nEvent Data: " . wp_json_encode(
-                    array($data)
-                ) . "\n");
+            \WooPoPToFattureAruba\Functions\log("Scheduled - {$hook} \nDate: {$date} \nTimeStamp: {$time}\nEvent Data: " . wp_json_encode(array($data)) . "\n");
 
             return true;
         }
+
+        \WooPoPToFattureAruba\Functions\log("Scheduled Error - {$hook} \nDate: {$date} \nTimeStamp: {$time}\nEvent Data: " . wp_json_encode(array($data)) . "\n");
+
+        return false;
     }
 
     /**
@@ -160,20 +162,18 @@ class Jobs
      * @param int    $orderID The order id
      * @param string $from    The from state
      * @param string $to      The to state
+     * @param string $provider
      *
      * @return bool
+     * @throws \Exception
      */
-    public static function changeStatus($orderID, $from, $to)
+    public static function changeStatus(int $orderID, string $from, string $to, string $provider = 'woocommerce'): bool
     {
         if ('on' !== self::$scheduledEventsOption) {
             return false;
         }
 
-		// This hook is called by WooCommerce only when the order status changes
-	    // Todo: this should be extended to be compatible with the other providers as well.
-	    //       A new parameter to know of which provider the order is, should be added to the function
-	    $provider = 'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
+        $order = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
         // Check if order exist.
         $wcOrderClass = \WooPoPToFattureAruba\Functions\wcOrderClassName($order, '\WC_Order');
@@ -188,8 +188,8 @@ class Jobs
             return false;
         }
 
-	    // Check if the invoice was already sent
-	    $checkSent = $order->get_meta("_invoice_sent");
+        // Check if the invoice was already sent
+        $checkSent = $order->get_meta("_invoice_sent");
         if ('sent' === $checkSent) {
             return false;
         }
@@ -199,11 +199,11 @@ class Jobs
         if ($valueOrderStatus === $from || $from === $to || $valueOrderStatus !== $to) {
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToFattureArubaJobsScheduledUpload',
-                [$order->get_id()]
+                [$order->get_id(), $provider]
             );
             // Clear scheduled
             if ($nextScheduled) {
-                wp_clear_scheduled_hook('WooPoPToFattureArubaJobsScheduledUpload', [$order->get_id()]);
+                wp_clear_scheduled_hook('WooPoPToFattureArubaJobsScheduledUpload', [$order->get_id(), $provider]);
             }
 
             return false;
@@ -213,14 +213,16 @@ class Jobs
         $time          = self::jobTiming();
         $nextScheduled = wp_next_scheduled(
             'WooPoPToFattureArubaJobsScheduledUpload',
-            [$order->get_id()]
+            [$order->get_id(), $provider]
         );
         if (! $nextScheduled) {
             self::scheduled(
                 'WooPoPToFattureArubaJobsScheduledUpload',
-                [$order->get_id()],
+                [$order->get_id(), $provider],
                 $time
             );
+        } else {
+            \WooPoPToFattureAruba\Functions\log("Event already scheduled for order {$order->get_id()} and provider {$provider} to the " . wp_date('Y-m-d H:i:s', $nextScheduled));
         }
 
         return true;
@@ -229,18 +231,18 @@ class Jobs
     /**
      * Auto complete trigger
      *
-     * @param int $id The order id
+     * @param int    $id The order id
+     * @param string $provider
      *
      * @return bool
+     * @throws \Exception
      */
-    public static function autoCompleted($id)
+    public static function autoCompleted(int $id, string $provider = 'woocommerce'): bool
     {
         if ('on' !== self::$scheduledEventsOption) {
             return false;
         }
 
-        // @todo allowed multi provider
-        $provider = 'woocommerce';
         $order     = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
         $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
 
@@ -270,14 +272,16 @@ class Jobs
             $time          = self::jobTiming();
             $nextScheduled = wp_next_scheduled(
                 'WooPoPToFattureArubaJobsScheduledUpload',
-                [$order->get_id()]
+                [$order->get_id(), $provider]
             );
             if (! $nextScheduled) {
                 self::scheduled(
                     'WooPoPToFattureArubaJobsScheduledUpload',
-                    [$order->get_id()],
+                    [$order->get_id(), $provider],
                     $time
                 );
+            } else {
+                \WooPoPToFattureAruba\Functions\log("Event already scheduled for order {$order->get_id()} and provider {$provider} to the " . wp_date('Y-m-d H:i:s', $nextScheduled));
             }
 
             return true;
@@ -296,6 +300,7 @@ class Jobs
     {
         $data = getActiveApi();
         if (! $data->active) {
+            wp_clear_scheduled_hook('twiceDailyWooPoPToFattureArubaJobsScheduledUpload');
             return;
         }
 
@@ -310,7 +315,7 @@ class Jobs
             }
 
             add_action("twiceDailyWooPoPToFattureArubaJobsScheduledUpload", function () {
-                $timeZone = new \WcElectronInvoice\Utils\TimeZone();
+                $timeZone = new TimeZone();
                 $timeZone = new \DateTimeZone($timeZone->getTimeZone()->getName());
                 $now      = new \DateTime('now');
                 $now->setTimezone($timeZone);
@@ -343,17 +348,16 @@ class Jobs
 
                 try {
                     if (! empty($orders)) {
-                        foreach ($orders as $orderID) {
-	                        // @todo allowed multi provider
-	                        $provider  = 'woocommerce';
-
-                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $orderID, true,
+                        foreach ($orders as $order) {
+                            $provider  = $order->get_provider() ?: 'woocommerce';
+                            $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null,
+                                $order->get_id(), true,
                                 'order', $provider);
                             if ('sent' === $checkSent) {
                                 continue;
                             }
 
-                            self::uploadInvoice((int)$orderID);
+                            self::uploadInvoice((int)$order->get_id(), $provider);
                         }
                     }
                 } catch (\Exception $e) {
@@ -363,22 +367,23 @@ class Jobs
                     );
                 }
             });
+        } else {
+            wp_clear_scheduled_hook('twiceDailyWooPoPToFattureArubaJobsScheduledUpload');
         }
     }
 
     /**
      * Create Invoice
      *
-     * @param int $id The order ID
+     * @param int    $id The order ID
+     * @param string $provider
      *
      * @return void
+     * @throws \Exception
      */
-    public static function uploadInvoice($id)
+    public static function uploadInvoice(int $id, string $provider = 'woocommerce')
     {
-        // @todo allowed multi provider
-        $provider = 'woocommerce';
-        $order    = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
-
+        $order      = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($id, $provider);
         $orderType  = $order->get_type();
         $orderID    = $order->get_id();
         $choiceType = $order->get_billing_choice_type() ?: 'invoice';
@@ -395,15 +400,15 @@ class Jobs
         }
 
         // Return if document is send
-        $documentSend = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
-        if ('sent' === $documentSend) {
+        $checkSent = \WcElectronInvoice\Functions\getPostMeta("_invoice_sent", null, $id, true, 'order', $provider);
+        if ('sent' === $checkSent) {
             return;
         }
 
         // Check scheduled running
         $nextScheduled = wp_get_scheduled_event(
             'WooPoPToFattureArubaJobsScheduledUpload',
-            [$order->get_id()]
+            [$order->get_id(), $provider]
         );
         if ($nextScheduled && $nextScheduled->timestamp &&
             1 === (int)did_action($nextScheduled->hook) &&
@@ -450,12 +455,12 @@ class Jobs
                         $time          = self::jobTiming('notify');
                         $nextScheduled = wp_next_scheduled(
                             'WooPoPToFattureArubaJobsScheduledNotify',
-                            [$order->get_id(), $data->fileName]
+                            [$order->get_id(), $data->fileName, $provider]
                         );
                         if (! $nextScheduled) {
                             self::scheduled(
                                 'WooPoPToFattureArubaJobsScheduledNotify',
-                                [$order->get_id(), $data->fileName],
+                                [$order->get_id(), $data->fileName, $provider],
                                 $time
                             );
                         }
@@ -490,10 +495,11 @@ class Jobs
      *
      * @param int    $orderID  The order ID
      * @param string $fileName The invoice uploaded file name
+     * @param string $provider
      *
      * @return void
      */
-    public static function getDocumentNotify($orderID, $fileName)
+    public static function getDocumentNotify(int $orderID, string $fileName, string $provider = 'woocommerce')
     {
         try {
             // Set all post parameters to be passed to simulate the AJAX request
@@ -501,8 +507,6 @@ class Jobs
                 define('DOING_AJAX', true);
             }
 
-            // @todo allowed multi provider
-            $provider = 'woocommerce';
             // Refreshing access token or Force SignIn
             if ($forceSignIn = refreshOAuthToken(true)) {
                 // Set $_POST data for request
@@ -541,14 +545,15 @@ class Jobs
     }
 
     /**
-     * getDocumentState
+     * sendProformaInvoicePdf
      *
      * @param int    $orderID  The order ID
      * @param string $fileName The invoice uploaded file name
+     * @param string $provider
      *
      * @return void
      */
-    public static function sendProformaInvoicePdf($orderID, $fileName)
+    public static function sendProformaInvoicePdf(int $orderID, string $fileName, string $provider = 'woocommerce')
     {
         try {
             // Set all post parameters to be passed to simulate the AJAX request
@@ -556,8 +561,6 @@ class Jobs
                 define('DOING_AJAX', true);
             }
 
-            // @todo allowed multi provider
-            $provider = 'woocommerce';
             // Has the email with the invoice been sent?
             $sendingProforma = \WcElectronInvoice\Functions\getPostMeta("waf-sending_proforma", null, $orderID, true,
                 'order', $provider) ?: false;

@@ -3,7 +3,6 @@
  * requires.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -30,11 +29,20 @@ if (! defined('ABSPATH')) {
 }
 
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Utils.php');
+require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Target.php');
+require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Lock.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Conditionals.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Invoice.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Query.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/CloudApi.php');
+require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/TempStorage.php');
 require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/Webhooks.php');
+require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/DocumentDataSnapshot.php');
+
+// Helpers of the invoice channels a channel-vertical package does not target.
+if (\WcElectronInvoice\Functions\packageShips('other-channels')) {
+    require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Functions/OtherChannels.php');
+}
 
 // Autoloader
 if (phpversion() >= 7.4) {
@@ -43,12 +51,12 @@ if (phpversion() >= 7.4) {
 } else {
     require_once \WcElectronInvoice\Plugin::getPluginDirPath('/src/Autoloader.php');
     // Setup Autoloader.
-    $autoloaderMapping = \WcElectronInvoice\Plugin::getPluginDirPath('/inc/autoloaderMapping.php');
-    if (file_exists($autoloaderMapping)) {
-        $loaderMap = include $autoloaderMapping;
-        $loader = new \WcElectronInvoice\Autoloader();
-        $loader->addNamespaces($loaderMap);
-        $loader->register();
+    $wc_el_inv_autoloaderMapping = \WcElectronInvoice\Plugin::getPluginDirPath('/inc/autoloaderMapping.php');
+    if (file_exists($wc_el_inv_autoloaderMapping)) {
+        $wc_el_inv_loaderMap = include $wc_el_inv_autoloaderMapping;
+        $wc_el_inv_loader = new \WcElectronInvoice\Autoloader();
+        $wc_el_inv_loader->addNamespaces($wc_el_inv_loaderMap);
+        $wc_el_inv_loader->register();
     } else {
         throw new Exception('autoloaderMapping not found');
     }

@@ -2,10 +2,7 @@
 /**
  * filters.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
-
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
  * Copyright (C) 2025 POP
@@ -29,7 +26,7 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$jobs          = new \WooPoPToFattureInCloud\Jobs();
+$jobs = new \WooPoPToFattureInCloud\Jobs();
 
 //
 //  array(
@@ -64,11 +61,14 @@ return apply_filters('wfc-filters', array(
              * Cron Jobs Import
              */
             array(
-                'filter'   => array(
+                'filter'        => array(
                     'WooPoPToFattureInCloudJobsScheduledImport',
                 ),
-                'callback' => 'WooPoPToFattureInCloud\\Jobs::createInvoice',
-                'priority' => 10,
+                'callback'      => function($id, $provider) {
+                    \WooPoPToFattureInCloud\Jobs::createInvoice($id, $provider);
+                },
+                'priority'      => 10,
+                'accepted_args' => 2,
             ),
 
             /**
@@ -83,7 +83,8 @@ return apply_filters('wfc-filters', array(
                     if (class_exists('WooPoPToFattureInCloud\Plugin') && 'off' !== $activeSendInvoiceEmail) {
                         if ($emailObj instanceof WC_Email && 'customer_invoice' === $emilID) {
                             $order      = $emailObj->object;
-                            $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $order->get_id());
+                            $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null,
+                                $order->get_id());
                             if (is_a($order, 'WC_Order') && $documentID) {
                                 $order->update_meta_data('wfc-sending_proforma', true);
                                 // Save
@@ -103,7 +104,7 @@ return apply_filters('wfc-filters', array(
                 'filter'        => 'wc_el_inv-allowed_email_id_for_attachment',
                 'callback'      => function ($allowedEmailID, $orderID) {
                     $order      = wc_get_order($orderID);
-                    $useFicPdf = get_option('wfc_use_fic_pdf');
+                    $useFicPdf  = get_option('wfc_use_fic_pdf');
                     $documentID = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID);
 
                     if ($order->has_status('completed') && ! $documentID && 'on' === $useFicPdf) {
@@ -149,8 +150,8 @@ return apply_filters('wfc-filters', array(
                         // Check WC_Order instance
                         $wcOrderClass = \WooPoPToFattureInCloud\Functions\wcOrderClassName($order, '\WC_Order');
 
-                        if($order instanceof $wcOrderClass) {
-                            return \WcElectronInvoice\Functions\stripTags($order->get_customer_note(), true) ?: '';
+                        if ($order instanceof $wcOrderClass) {
+                            return \WcElectronInvoice\Functions\plainTextFromHtml($order->get_customer_note(), true) ?: '';
                         }
                     }
 
@@ -166,8 +167,10 @@ return apply_filters('wfc-filters', array(
                     $useFicPdf = get_option('wfc_use_fic_pdf');
                     if ('on' === $useFicPdf) {
                         // Fic PDF
-                        $documentID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null, $orderID) ?? null;
-                        $documentPdfUrl = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_pdf_url', null, $orderID) ?? null;
+                        $documentID     = \WcElectronInvoice\Functions\getPostMeta("wfc-issued_document_id", null,
+                            $orderID) ?? null;
+                        $documentPdfUrl = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_document_pdf_url', null,
+                            $orderID) ?? null;
                         if ($documentID && $documentPdfUrl) {
                             if (! ini_get('allow_url_fopen')) {
                                 @ini_set('allow_url_fopen', '1');
@@ -186,6 +189,17 @@ return apply_filters('wfc-filters', array(
             ),
         ),
         'filter' => array(
+            array(
+                'filter'   => 'wc_el_inv-diagnostic_logs',
+                'callback' => function ($logs) {
+                    $config                 = \WooPoPToFattureInCloud\Functions\getLogConfig();
+                    $logs[$config['key']] = $config;
+
+                    return $logs;
+                },
+                'priority' => 10,
+            ),
+
             /**
              * WFC Options
              */
@@ -208,6 +222,27 @@ return apply_filters('wfc-filters', array(
                         } else {
                             // Default "completed"
                             update_option('wfc_scheduled_order_status', 'completed');
+                        }
+
+                        // Receipt/corrispettivo trigger status
+                        if (! empty($data) &&
+                            isset($data['wc_el_inv-settings-wfc_scheduled_receipt_order_status']) &&
+                            '' !== $data['wc_el_inv-settings-wfc_scheduled_receipt_order_status']
+                        ) {
+                            update_option('wfc_scheduled_receipt_order_status',
+                                $data['wc_el_inv-settings-wfc_scheduled_receipt_order_status']);
+                        } else {
+                            update_option('wfc_scheduled_receipt_order_status', 'completed');
+                        }
+
+                        // Receipt/corrispettivo auto-send (single event, immediate)
+                        if (! empty($data) &&
+                            isset($data['wc_el_inv-settings-wfc_scheduled_receipt_events']) &&
+                            'on' === $data['wc_el_inv-settings-wfc_scheduled_receipt_events']
+                        ) {
+                            update_option('wfc_scheduled_receipt_events', 'on');
+                        } else {
+                            update_option('wfc_scheduled_receipt_events', 'off');
                         }
 
                         // Active Cron Job (single event)
@@ -417,7 +452,8 @@ return apply_filters('wfc-filters', array(
                     'wc_el_inv-create-pdf-invoice-number',
                 ),
                 'callback'      => function ($number, $order, $prefix) {
-                    $numberFic = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_invoice_number', null, $order->get_id());
+                    $numberFic = \WcElectronInvoice\Functions\getPostMeta('wfc-issued_invoice_number', null,
+                        $order->get_id());
 
                     if ($numberFic) {
                         return "{$numberFic}{$prefix}";
@@ -427,6 +463,75 @@ return apply_filters('wfc-filters', array(
                 },
                 'priority'      => 30,
                 'accepted_args' => 3,
+            ),
+
+            /**
+             * Receipt scheduling gate — allows changeStatus() to schedule receipt jobs
+             * beyond the invoice-status guard.
+             */
+            array(
+                'filter'        => 'wfc-change_status_schedule_allowed',
+                'callback'      => function ($allowed, $order, $from, $to, $provider) {
+                    if ($allowed) {
+                        return true;
+                    }
+                    if ('on' !== get_option('wfc_scheduled_receipt_events')) {
+                        return false;
+                    }
+                    if ('receipt' !== $order->get_billing_choice_type()) {
+                        return false;
+                    }
+                    $receiptStatus = get_option('wfc_scheduled_receipt_order_status', 'completed');
+
+                    return \WooPoPToFattureInCloud\Jobs::hasReachedAutomationStatus((string)$to, (string)$receiptStatus);
+                },
+                'priority'      => 10,
+                'accepted_args' => 5,
+            ),
+
+            /**
+             * Receipt execution gate — allows the scheduled job to proceed for receipt orders.
+             */
+            array(
+                'filter'        => 'wfc-create_invoice_job_status_allowed',
+                'callback'      => function ($allowed, $order, $valueOrderStatus, $orderStatus, $provider) {
+                    if ($allowed) {
+                        return true;
+                    }
+                    if ('receipt' !== $order->get_billing_choice_type()) {
+                        return false;
+                    }
+                    $receiptStatus = get_option('wfc_scheduled_receipt_order_status', 'completed');
+
+                    return \WooPoPToFattureInCloud\Jobs::hasReachedAutomationStatus((string)$orderStatus, (string)$receiptStatus);
+                },
+                'priority'      => 10,
+                'accepted_args' => 5,
+            ),
+
+            /**
+             * Receipt status gate — allows createInvoice() (manual and job) for receipt orders.
+             */
+            array(
+                'filter'        => 'wfc-create_invoice_status_allowed',
+                'callback'      => function ($allowed, $order, $choiceType, $orderType, $jobEvent, $provider) {
+                    if ($allowed) {
+                        return true;
+                    }
+                    if ('receipt' !== $choiceType) {
+                        return false;
+                    }
+                    // Manual upload: always allow regardless of status.
+                    if (! $jobEvent) {
+                        return true;
+                    }
+                    // Scheduled job: check configured receipt trigger status.
+                    $receiptStatus = get_option('wfc_scheduled_receipt_order_status', 'completed');
+
+                    return \WooPoPToFattureInCloud\Jobs::hasReachedAutomationStatus((string)$order->get_status(), (string)$receiptStatus);
+                },
+                'priority'      => 10,
+                'accepted_args' => 6,
             ),
         ),
     ),

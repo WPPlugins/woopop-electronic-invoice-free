@@ -3,7 +3,6 @@
  * ordersIdsJsonArgs.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -34,13 +33,13 @@ if (! isset($orderID) && empty($orderData)) {
 }
 
 // Initialized data array
-$data = array(
+$wc_el_inv_data = array(
     'id'            => intval($orderID),
     'date_modified' => $orderData['date_modified'],
 );
 
 // Sanitize
-$args = array(
+$wc_el_inv_args = array(
     'id'            => FILTER_VALIDATE_INT,
     'date_modified' => array(
         'date'          => FILTER_UNSAFE_RAW,
@@ -54,9 +53,9 @@ $args = array(
  *
  * @since 1.0.0
  */
-$data = apply_filters('wc_el_inv-orders_ids_json_data', $data);
-$args = apply_filters('wc_el_inv-orders_ids_json_args_filter_var', $args);
+$wc_el_inv_data = apply_filters('wc_el_inv-orders_ids_json_data', $wc_el_inv_data);
+$wc_el_inv_args = apply_filters('wc_el_inv-orders_ids_json_args_filter_var', $wc_el_inv_args);
 
-$data = filter_var_array($data, $args);
+$wc_el_inv_data = filter_var_array($wc_el_inv_data, $wc_el_inv_args);
 
-return (object)$data;
+return (object)$wc_el_inv_data;

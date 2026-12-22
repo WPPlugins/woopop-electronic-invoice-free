@@ -3,7 +3,6 @@
  * Utils.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -29,6 +28,7 @@ namespace WooPoPToFattureInCloud\Functions;
 
 use WooPoPToFattureInCloud\Plugin;
 use function WcElectronInvoice\Functions\getPaymentMethodInvoiceCode;
+use function WcElectronInvoice\Functions\popActionIcon;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -44,6 +44,68 @@ if (! defined('ABSPATH')) {
 function isWooCommerceActive()
 {
     return function_exists('WC');
+}
+
+/**
+ * WooCommerce hooks on which an order can become ready for the automatic Fatture in Cloud import.
+ *
+ * One list for both places that register them: `inc/filtersFront.php` (full bootstrap) and
+ * registerAutoCompleteHooks() (frontend AJAX requests, which skip the full bootstrap).
+ *
+ * @return string[]
+ */
+function autoCompleteHooks()
+{
+    return array(
+        'woocommerce_payment_complete',
+        'woocommerce_payment_complete_order_status_completed',
+        'woocommerce_payment_complete_order_status_processing',
+        'woocommerce_order_status_completed',
+        'woocommerce_order_status_processing',
+    );
+}
+
+/**
+ * Callback of the auto-complete hooks: schedule the Fatture in Cloud import of the order.
+ *
+ * Several of these hooks fire for the same status change and the same order can change status in more than one
+ * request (the customer's browser and the gateway webhook): Jobs::autoCompleted() schedules the import once and
+ * skips orders that already have a document.
+ *
+ * @param int $orderID The order id.
+ *
+ * @return void
+ */
+function onOrderAutoComplete($orderID)
+{
+    $hook = function_exists('current_action') ? current_action() : '';
+
+    if (! \WcElectronInvoice\Integrations::isInvoiceChannelActive(\WcElectronInvoice\Integrations::CHANNEL_FIC)) {
+        log("autoCompleted skipped: OrderID {$orderID} - Fatture in Cloud is not the active invoice channel | hook={$hook}\n");
+
+        return;
+    }
+
+    log("autoCompleted hook: OrderID {$orderID} | hook={$hook}\n");
+
+    \WooPoPToFattureInCloud\Jobs::ensureInitialised();
+    \WooPoPToFattureInCloud\Jobs::autoCompleted($orderID);
+}
+
+/**
+ * Register only the auto-complete hooks.
+ *
+ * The addon does not bootstrap in frontend AJAX requests (wc-ajax), but the payment gateways confirm the payment
+ * from the customer's browser with exactly those requests: the first request that changes the order status is
+ * the one whose hooks run, so without these hooks an order paid at checkout was never scheduled.
+ *
+ * @return void
+ */
+function registerAutoCompleteHooks()
+{
+    foreach (autoCompleteHooks() as $hook) {
+        add_action($hook, __NAMESPACE__ . '\\onOrderAutoComplete', 10, 1);
+    }
 }
 
 /**
@@ -116,6 +178,48 @@ function isAjaxRequest()
     }
 
     return true;
+}
+
+/**
+ * Extract a readable API error message from a Fatture in Cloud response body.
+ *
+ * @param string $body Raw response body.
+ *
+ * @return string
+ */
+function getApiErrorMessageFromResponseBody($body)
+{
+    $json = json_decode($body, true);
+
+    if (! is_array($json) || empty($json['error']) || ! is_array($json['error'])) {
+        return $body;
+    }
+
+    $messages = array();
+
+    if (! empty($json['error']['validation_result']) && is_array($json['error']['validation_result'])) {
+        foreach ($json['error']['validation_result'] as $errors) {
+            if (is_array($errors)) {
+                foreach ($errors as $error) {
+                    if (is_string($error) && '' !== trim($error)) {
+                        $messages[] = trim($error);
+                    }
+                }
+            } elseif (is_string($errors) && '' !== trim($errors)) {
+                $messages[] = trim($errors);
+            }
+        }
+    }
+
+    if (! empty($messages)) {
+        return implode('; ', array_unique($messages));
+    }
+
+    if (! empty($json['error']['message']) && is_string($json['error']['message'])) {
+        return trim($json['error']['message']);
+    }
+
+    return $body;
 }
 
 /**
@@ -244,6 +348,24 @@ function wcOrderClassName($obj, $classname)
 }
 
 /**
+ * getLogConfig
+ *
+ * @return array
+ */
+function getLogConfig()
+{
+    $capability = property_exists(Plugin::class, 'capability') ? Plugin::$capability : 'manage_options';
+
+    return array(
+        'key'          => 'wfc',
+        'enabled'      => defined('WP_FATT_CLOUD_LOG') && WP_FATT_CLOUD_LOG,
+        'plugin_name'  => WP_FATT_CLOUD_NAME,
+        'capability'   => $capability,
+        'log_dir_slug' => 'pop-to-fattureincloud-log',
+    );
+}
+
+/**
  * Check
  */
 function addonOptions()
@@ -255,7 +377,7 @@ function addonOptions()
         add_action('wc_el_inv-before_closing_settings_form', function () {
             if (! current_user_can(Plugin::$capability)) {
                 echo sprintf('<p style="color:red">%s</p>',
-                    esc_html__('WooPOP Addon: You do not have the permissions to manage the add-on', WP_FATT_CLOUD_TEXTDOMAIN)
+                    esc_html__('POP Addon: You do not have the permissions to manage the add-on', WP_FATT_CLOUD_TEXTDOMAIN)
                 );
 
                 return;
@@ -264,6 +386,7 @@ function addonOptions()
             $valueOrderStatus       = get_option('wfc_scheduled_order_status', 'completed');
             $valueCronJob           = get_option('wfc_scheduled_events');
             $valueCronJobTwiceDaily = get_option('wfc_scheduled_twicedaily_events');
+            $valueReceiptCronJob    = get_option('wfc_scheduled_receipt_events');
             $disabledSending        = get_option('wfc_disabled_sending_sdi');
             $useFicPdf              = get_option('wfc_use_fic_pdf');
             $invoiceNotes           = get_option('wfc_invoice_notes');
@@ -278,6 +401,7 @@ function addonOptions()
             $valueCronJob           = 'on' === $valueCronJob ? 'checked="checked"' : '';
             $disabledSending        = 'on' === $disabledSending ? 'checked="checked"' : '';
             $valueCronJobTwiceDaily = 'on' === $valueCronJobTwiceDaily ? 'checked="checked"' : '';
+            $valueReceiptCronJob    = 'on' === $valueReceiptCronJob ? 'checked="checked"' : '';
             $invoiceNotes           = 'on' === $invoiceNotes ? 'checked="checked"' : '';
             $invoiceShippingAddress = 'on' === $invoiceShippingAddress ? 'checked="checked"' : '';
 
@@ -290,7 +414,7 @@ function addonOptions()
             $out .= '</div><!--/ addon-header -->';
             $out .= '<!-- addon --><div class="addon">';
 
-            // WooPOP FIC connect info
+            // POP FIC connect info
             $out .= '<!-- info --><div class="info config">';
             $out .= sprintf('<h3><strong>%s</strong></h3>',
                 __('How to connect Fatture In Cloud with POP ', WP_FATT_CLOUD_TEXTDOMAIN));
@@ -305,7 +429,7 @@ function addonOptions()
             );
             $out .= '<hr>';
             $out .= sprintf('<p><strong>%s</strong></p>',
-                __('Connect WooPOP to Fatture In Cloud:', WP_FATT_CLOUD_TEXTDOMAIN));
+                __('Connect POP to Fatture In Cloud:', WP_FATT_CLOUD_TEXTDOMAIN));
             $out .= sprintf('<ol><li>%s</li><li>%s</li></ol>',
                 __('<b>By clicking on Connect</b>, a popup will appear with a <b>code and a link</b> to authorize the connection. When you click, a page will open where you will have to authorize the connection by entering the code in the popup <u>(do not close the popup until the procedure is complete)</u>',
                     WP_FATT_CLOUD_TEXTDOMAIN),
@@ -314,7 +438,8 @@ function addonOptions()
             $out .= '<hr>';
 
             // General info
-            $out .= sprintf('<p class="notification_error"><span class="dashicons dashicons-info"></span> <strong>%s</strong></p>',
+            $out .= sprintf('<p class="notification_error">%s <strong>%s</strong></p>',
+                popActionIcon('warning'),
                 __('Si consiglia di verificare con molta attenzione che i dati per la Fatturazione elettronica inviati a
                         Fattura in Cloud siano corretti. L\'autore del plugin declina ogni responsabilità per errori o mancanze nella generazione della Fattura elettronica.',
                     WP_FATT_CLOUD_TEXTDOMAIN));
@@ -324,7 +449,7 @@ function addonOptions()
             // Authentication data
             $out .= sprintf('<h4>%s</h4>',
                 __('Fatture In Cloud Authentication data:', WP_FATT_CLOUD_TEXTDOMAIN));
-            $out .= sprintf('<p>%s - %s</p><p><code>define("WP_FATT_CLOUD_DELETE_DATA_WHEN_DEACTIVATE", false)</code><br><small>%s</small></p>',
+            $out .= sprintf('<p>%s - %s</p><p><code style="word-break: break-all;">define("WP_FATT_CLOUD_DELETE_DATA_WHEN_DEACTIVATE", false);</code><br><small>%s</small></p>',
                 __('Every time the plugin is deactivated, the authentication data is removed.',
                     WP_FATT_CLOUD_TEXTDOMAIN),
                 __('Do you want to keep data in memory?', WP_FATT_CLOUD_TEXTDOMAIN),
@@ -336,14 +461,15 @@ function addonOptions()
                 __('Automations:', WP_FATT_CLOUD_TEXTDOMAIN));
             $out .= '<input type="hidden" name="wfc_options" value="1">';
 
-            // ----------------------------------------------------- //
-            // Order status for cron job
+            // ---- Fatture ----------------------------------------- //
+            $out .= sprintf('<h5>%s</h5>', __('Fatture', WP_FATT_CLOUD_TEXTDOMAIN));
+
             $statuses = apply_filters('wfc-cron_job_statuses', [
                 'completed'  => __('Completed', WP_FATT_CLOUD_TEXTDOMAIN),
                 'processing' => __('Processing', WP_FATT_CLOUD_TEXTDOMAIN),
             ]);
-            $selectedValue = $valueOrderStatus ?? "completed";
-            $out .= '<p><label for="wc_el_inv-settings-wfc_scheduled_order_status">'.
+            $selectedValue = $valueOrderStatus ?? 'completed';
+            $out .= '<p><label for="wc_el_inv-settings-wfc_scheduled_order_status">' .
                     __('Enable auto-send for status:', WP_FATT_CLOUD_TEXTDOMAIN) .
                     '<select id="wc_el_inv-settings-wfc_scheduled_order_status" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_order_status]">';
             foreach ($statuses as $slug => $label) {
@@ -351,7 +477,6 @@ function addonOptions()
                 $out           .= '<option value="' . esc_attr($slug) . '" ' . $selected_attr . '>' . esc_html($label) . '</option>';
             }
             $out .= '</select></label></p>';
-            // ----------------------------------------------------- //
 
             $out .= sprintf('<p><label for="wc_el_inv-settings-wfc_scheduled_events">' .
                             '<input id="wc_el_inv-settings-wfc_scheduled_events" type="checkbox" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_events]" value="on" %s>' .
@@ -375,6 +500,40 @@ function addonOptions()
                 __('Time in hours for automatic sending of the invoice', WP_FATT_CLOUD_TEXTDOMAIN),
                 $valueCronJobTime
             );
+
+            // ---- Ricevute/Corrispettivi --------------------------- //
+            $companyPermissions  = get_option('wfc_company_details_permissions', []);
+            $receiptsPermission  = isset($companyPermissions['receipts']) ? $companyPermissions['receipts'] : 'none';
+            $issuedRecPermission = isset($companyPermissions['issued_receipts']) ? $companyPermissions['issued_receipts'] : 'none';
+            if ('none' !== $receiptsPermission || 'none' !== $issuedRecPermission) {
+                $out .= sprintf('<h5>%s</h5>', __('Ricevute/Corrispettivi', WP_FATT_CLOUD_TEXTDOMAIN));
+
+                $receiptStatuses = apply_filters('wfc-receipt_cron_job_statuses', [
+                    'completed'  => __('Completed', WP_FATT_CLOUD_TEXTDOMAIN),
+                    'processing' => __('Processing', WP_FATT_CLOUD_TEXTDOMAIN),
+                    'on-hold'    => __('On hold', WP_FATT_CLOUD_TEXTDOMAIN),
+                    'pending'    => __('Pending payment', WP_FATT_CLOUD_TEXTDOMAIN),
+                ]);
+                $selectedReceiptValue = get_option('wfc_scheduled_receipt_order_status', 'completed');
+                $out .= '<p><label for="wc_el_inv-settings-wfc_scheduled_receipt_order_status">' .
+                        __('Enable auto-send for status:', WP_FATT_CLOUD_TEXTDOMAIN) .
+                        '<select id="wc_el_inv-settings-wfc_scheduled_receipt_order_status" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_receipt_order_status]">';
+                foreach ($receiptStatuses as $slug => $label) {
+                    $selected_attr = selected($slug, $selectedReceiptValue, false);
+                    $out           .= '<option value="' . esc_attr($slug) . '" ' . $selected_attr . '>' . esc_html($label) . '</option>';
+                }
+                $out .= '</select></label></p>';
+
+                $out .= sprintf('<p><label for="wc_el_inv-settings-wfc_scheduled_receipt_events">' .
+                                '<input id="wc_el_inv-settings-wfc_scheduled_receipt_events" type="checkbox" name="wc_el_inv_options[wc_el_inv-settings-wfc_scheduled_receipt_events]" value="on" %s>' .
+                                '%s </label></p>', $valueReceiptCronJob,
+                    __('Enable automatic sending', WP_FATT_CLOUD_TEXTDOMAIN));
+                $out .= sprintf('<p><small>%s</small></p>',
+                    __('When enabled, receipts/corrispettivi are sent immediately when the order reaches the selected status.',
+                        WP_FATT_CLOUD_TEXTDOMAIN));
+            }
+            // ------------------------------------------------------ //
+
             $out .= '</div><!--/ info -->';
 
             $out .= '<!-- info --><div class="info">';
@@ -450,21 +609,30 @@ function addonOptions()
             $out .= '<!-- info --><div class="info">';
             // Event log
             if (WP_FATT_CLOUD_LOG) {
+                $logConfig = getLogConfig();
+                $logStatus = \WcElectronInvoice\Functions\prepareDiagnosticLog($logConfig, true);
                 $out     .= sprintf('<h4>%s: <span style="color:#46b450">%s</span></h4>',
                     __('Event log ', WP_FATT_CLOUD_TEXTDOMAIN),
                     __('Activated', WP_FATT_CLOUD_TEXTDOMAIN)
                 );
-                $logFile = site_url() . '/wp-content/pop-to-fattureincloud-log/debug.log';
-                if(file_exists(ABSPATH . '/wp-content/pop-to-fattureincloud-log/debug.log')) {
-                    $out .= sprintf('<p><a target="_blank" class="log-link" href="%s"><span class="dashicons dashicons-text-page"></span> %s</a><hr></p>',
-                        esc_url($logFile),
+
+                if (! empty($logStatus['error'])) {
+                    $out .= sprintf('<p><small style="color:#b32d2e">%s</small></p>',
+                        esc_html($logStatus['error'])
+                    );
+                }
+
+                if ($logStatus['ready']) {
+                    $out .= sprintf('<p><a target="_blank" class="log-link" href="%s">%s %s</a><hr></p>',
+                        esc_url(\WcElectronInvoice\Functions\getDiagnosticLogViewerUrl($logConfig['key'])),
+                        popActionIcon('document'),
                         __('View the event log ', WP_FATT_CLOUD_TEXTDOMAIN)
                     );
                 }
             } else {
                 $out .= sprintf('<h4>%s:</h4>',
                     __('Event log ', WP_FATT_CLOUD_TEXTDOMAIN));
-                $out .= sprintf('<p><code> define("WP_FATT_CLOUD_LOG", true) </code><br><small>%s</small></p>',
+                $out .= sprintf('<p><code style="word-break: break-all;">define("WP_FATT_CLOUD_LOG", true);</code><br><small>%s</small></p>',
                     __('Enter this code in wp-config.php to activate the event log.', WP_FATT_CLOUD_TEXTDOMAIN)
                 );
             }
@@ -484,8 +652,14 @@ function addonOptions()
                             '%s </label></p>', $valueCheck,
                 __('Enable slack integration notify', WP_FATT_CLOUD_TEXTDOMAIN));
             $out .= sprintf('<p><label for="wc_el_inv-settings-wfc_slack_integration_token">%s<br>' .
-                            '<input id="wc_el_inv-settings-wfc_slack_integration_token" type="text" name="wc_el_inv_options[wc_el_inv-settings-wfc_slack_integration_token]" value="%s">' .
-                            '</label></p>', __('Slack API Token', WP_FATT_CLOUD_TEXTDOMAIN), $valueToken);
+                            '<span class="wfc_secret_wrap">' .
+                            '<input id="wc_el_inv-settings-wfc_slack_integration_token" type="password" autocomplete="off" name="wc_el_inv_options[wc_el_inv-settings-wfc_slack_integration_token]" value="%s">' .
+                            '<button type="button" class="wfc_toggle_visibility" title="%s">%s</button>' .
+                            '<button type="button" class="wfc_copy_field" title="%s">%s</button>' .
+                            '</span>' .
+                            '</label></p>', __('Slack API Token', WP_FATT_CLOUD_TEXTDOMAIN), $valueToken,
+                __('Show/Hide', WP_FATT_CLOUD_TEXTDOMAIN), popActionIcon('eye') . popActionIcon('eye-off'),
+                __('Copy', WP_FATT_CLOUD_TEXTDOMAIN), popActionIcon('copy') . popActionIcon('check'));
             $out .= sprintf('<p><label for="wc_el_inv-settings-wfc_slack_integration_channel">%s<br>' .
                             '<input id="wc_el_inv-settings-wfc_slack_integration_channel" type="text" name="wc_el_inv_options[wc_el_inv-settings-wfc_slack_integration_channel]" value="%s">' .
                             '</label></p>', __('Slack Channel', WP_FATT_CLOUD_TEXTDOMAIN), $valueChannel);
@@ -506,24 +680,9 @@ function addonOptions()
  */
 function log($message)
 {
-    if (defined('WP_FATT_CLOUD_LOG') && WP_FATT_CLOUD_LOG) {
-        $logDir = trailingslashit(WP_CONTENT_DIR) . 'pop-to-fattureincloud-log/';
-        if (!is_dir($logDir)) {
-            $created = wp_mkdir_p($logDir);
-            if (!$created) {
-                error_log("Impossibile creare la cartella log: $logDir");
-                return;
-            }
-        }
-
-        $logFile = $logDir . 'debug.log';
-
-        $fullMessage = WP_FATT_CLOUD_NAME . "\n" . trim($message) . "\n# ------------------------------------------- #\n";
-        $logEntry = '[' . date_i18n('d/m/Y H:i') . '] - ' . $fullMessage . PHP_EOL;
-
-        error_log($logEntry, 3, $logFile);
-
-        \WooPoPToFattureInCloud\Functions\slack("DEBUG: " . trim($message));
+    if (\WcElectronInvoice\Functions\writeDiagnosticLog($message, getLogConfig())) {
+        $text = is_array($message) ? wp_json_encode($message) : (string) $message;
+        \WooPoPToFattureInCloud\Functions\slack("DEBUG: " . trim($text));
     }
 }
 
@@ -540,7 +699,7 @@ function log($message)
  * 2. chat:write.customize
  * 3. incoming-webhook
  *
- * Use: \WooPoPToFattureInCloud\Functions\slack('message ....', 'channel_name');
+ * Use: \POPToFattureInCloud\Functions\slack('message ....', 'channel_name');
  *
  * @param string $message      The message
  * @param string $slackChannel The Slack channel (debug is a developer channel)
@@ -565,25 +724,27 @@ function slack($message, $slackChannel = 'debug', $emoji = ':robot_face:', $debu
     $siteUrl = site_url('/');
 
     if ($channel && 'on' === $active && '' !== $token) {
-        $ch   = curl_init("https://slack.com/api/chat.postMessage");
-        $data = http_build_query([
-            "username"   => WP_FATT_CLOUD_NAME . " Bot",
-            "token"      => $token,
-            // "#mychannel" channel ID,
-            "channel"    => $channel,
-            "text"       => $emoji . " WebSite: {$siteUrl} - " . date_i18n('d/m/Y H:i') . "\n" . $message,
-            // :robot_face: - :warning: - :no_entry_sign: - :dart: - :boom: - :white_check_mark: - :information_source:
-            "icon_emoji" => ":robot_face:",
-        ]);
+        $response = wp_remote_post(
+            'https://slack.com/api/chat.postMessage',
+            [
+                'timeout' => 5,
+                'headers' => ['Authorization' => 'Bearer ' . $token],
+                'body'    => [
+                    "username"   => WP_FATT_CLOUD_NAME . " Bot",
+                    // "#mychannel" channel ID,
+                    "channel"    => $channel,
+                    "text"       => $emoji . " WebSite: {$siteUrl} - " . date_i18n('d/m/Y H:i') . "\n" . $message,
+                    // :robot_face: - :warning: - :no_entry_sign: - :dart: - :boom: - :white_check_mark: - :information_source:
+                    "icon_emoji" => ":robot_face:",
+                ],
+            ]
+        );
 
-        curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
-        curl_setopt($ch, CURLOPT_POSTFIELDS, $data);
-        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-        curl_setopt($ch, CURLOPT_SSL_VERIFYPEER, false);
-        $result = curl_exec($ch);
-        curl_close($ch);
+        if (is_wp_error($response)) {
+            return false;
+        }
 
-        return $result;
+        return wp_remote_retrieve_body($response);
     }
 
     return false;
@@ -1084,6 +1245,7 @@ function sendEmailToAdminForInvoiceCreateError($emailBody, $orderID)
     $adminEmail      = get_bloginfo('admin_email');
     if ('on' === $sendErrorsEmail && function_exists('wp_mail')) {
         wp_mail($adminEmail,
+            // translators: %s: the order ID.
             sprintf(__('Error creating invoice for order: #%s', WP_FATT_CLOUD_TEXTDOMAIN), $orderID),
             $emailBody
         );
@@ -1109,4 +1271,469 @@ function percentageDiscount($initial, $discounted)
             return $percent;
         }
     }
+}
+
+/**
+ * Normalize FIC VAT descriptions for stable comparisons.
+ *
+ * @param string|null $value
+ *
+ * @return string
+ */
+function normalizeFicVatDescription(?string $value): string
+{
+    $value = trim((string)$value);
+    if ('' === $value) {
+        return '';
+    }
+
+    $value = strtolower(remove_accents($value));
+    $value = preg_replace('/[^a-z0-9]+/', '-', $value);
+
+    return trim((string)$value, '-');
+}
+
+/**
+ * Try to resolve a FIC VAT type id using VAT rate, nature and optional reference.
+ *
+ * @param array<int|string,mixed> $vatTypes
+ * @param mixed                   $vatValue
+ * @param string|null             $natureNumber
+ * @param string|null             $refNormative
+ *
+ * @return int|null
+ */
+function findFicVatTypeIdByNature(
+    array $vatTypes,
+    $vatValue,
+    ?string $natureNumber,
+    ?string $refNormative = null
+): ?int {
+    $natureNumber = trim((string)$natureNumber);
+    if ('' === $natureNumber) {
+        return null;
+    }
+
+    $candidates = [];
+    foreach ($vatTypes as $vat) {
+        if (! is_array($vat)) {
+            continue;
+        }
+
+        if (! isset($vat['id'], $vat['value'], $vat['ei_type'])) {
+            continue;
+        }
+
+        if ((float)$vatValue !== (float)$vat['value']) {
+            continue;
+        }
+
+        if ($natureNumber !== trim((string)$vat['ei_type'])) {
+            continue;
+        }
+
+        $candidates[] = $vat;
+    }
+
+    if (empty($candidates)) {
+        return null;
+    }
+
+    $normalizedRef = normalizeFicVatDescription($refNormative);
+    if ('' !== $normalizedRef) {
+        foreach ($candidates as $candidate) {
+            if ($normalizedRef === normalizeFicVatDescription((string)($candidate['ei_description'] ?? ''))) {
+                return (int)$candidate['id'];
+            }
+        }
+
+        return null;
+    }
+
+    if (1 === count($candidates)) {
+        return (int)$candidates[0]['id'];
+    }
+
+    return null;
+}
+
+/**
+ * Try to resolve a FIC VAT type id by nature when the normative reference is missing.
+ *
+ * @param array<int|string,mixed> $vatTypes
+ * @param mixed                   $vatValue
+ * @param string|null             $natureNumber
+ *
+ * @return int|null
+ */
+function findFicVatTypeIdByNatureFallback(array $vatTypes, $vatValue, ?string $natureNumber): ?int
+{
+    $natureNumber = trim((string)$natureNumber);
+    if ('' === $natureNumber) {
+        return null;
+    }
+
+    $candidates = [];
+    foreach ($vatTypes as $vat) {
+        if (! is_array($vat) || ! isset($vat['id'], $vat['value'], $vat['ei_type'])) {
+            continue;
+        }
+
+        if ((float)$vatValue !== (float)$vat['value']) {
+            continue;
+        }
+
+        if ($natureNumber !== trim((string)$vat['ei_type'])) {
+            continue;
+        }
+
+        $candidates[] = $vat;
+    }
+
+    if (empty($candidates)) {
+        return null;
+    }
+
+    if (1 === count($candidates)) {
+        return (int)$candidates[0]['id'];
+    }
+
+    $preferredDescriptions = [
+        '2.2' => [
+            'fuori-campo-iva',
+        ],
+    ];
+
+    if (! empty($preferredDescriptions[$natureNumber])) {
+        foreach ($preferredDescriptions[$natureNumber] as $preferredDescription) {
+            foreach ($candidates as $candidate) {
+                if ($preferredDescription === normalizeFicVatDescription((string)($candidate['ei_description'] ?? ''))) {
+                    return (int)$candidate['id'];
+                }
+            }
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Build the cached FIC VAT type map from a fresh API payload.
+ *
+ * The first row for a VAT value keeps the numeric key used by legacy lookups.
+ * Additional rows for the same value are stored under a composite key so
+ * nature-aware resolution can still inspect every candidate.
+ *
+ * @param array<int,mixed> $vatTypeRows
+ *
+ * @return array<int|string,array{id:int|null,value:mixed,ei_type:mixed,ei_description:mixed}>
+ */
+function buildFicVatTypeListCache(array $vatTypeRows): array
+{
+    $vatTypeList = [];
+
+    foreach ($vatTypeRows as $vatData) {
+        if (! is_object($vatData) || ! method_exists($vatData, 'getValue') || ! method_exists($vatData, 'getId')) {
+            continue;
+        }
+
+        $value = $vatData->getValue();
+        $key   = $value;
+
+        if (! empty($vatTypeList[$key])) {
+            $key = $vatData->getId() . '-' . $value . '__' . $vatData->getEiType();
+        }
+
+        $vatTypeList[$key] = array(
+            'id'             => $vatData->getId(),
+            'value'          => $value,
+            'ei_type'        => $vatData->getEiType(),
+            'ei_description' => $vatData->getEiDescription(),
+        );
+    }
+
+    return $vatTypeList;
+}
+
+/**
+ * Resolve the FIC VAT type id for an issued-document line.
+ *
+ * @param array<int|string,mixed> $vatTypes
+ * @param mixed                   $vatValue
+ * @param int|null                $defaultVatId
+ * @param string|null             $natureNumber
+ * @param string|null             $refNormative
+ * @param string|null             $taxRegime
+ * @param string|null             $countryCode
+ * @param bool                    $isGiftProduct
+ *
+ * @return array{id:int|null,source:string,apply_n4_override:bool}
+ */
+function resolveFicVatTypeId(
+    array $vatTypes,
+    $vatValue,
+    ?int $defaultVatId,
+    ?string $natureNumber = null,
+    ?string $refNormative = null,
+    ?string $taxRegime = null,
+    ?string $countryCode = null,
+    bool $isGiftProduct = false
+): array {
+    $normalizedRef = trim((string)$refNormative);
+    $matchedVatId  = '' !== $normalizedRef
+        ? findFicVatTypeIdByNature($vatTypes, $vatValue, $natureNumber, $normalizedRef)
+        : null;
+    if (null !== $matchedVatId) {
+        return [
+            'id'                => $matchedVatId,
+            'source'            => 'nature',
+            'apply_n4_override' => false,
+        ];
+    }
+
+    if ('IT' === $countryCode && 0.0 === (float)$vatValue) {
+        if ('RF19' === $taxRegime) {
+            return [
+                'id'                => 66,
+                'source'            => 'rf19_zero_vat',
+                'apply_n4_override' => false,
+            ];
+        }
+
+        if ('RF02' === $taxRegime) {
+            return [
+                'id'                => 7,
+                'source'            => 'rf02_zero_vat',
+                'apply_n4_override' => false,
+            ];
+        }
+
+        if ('RF11' === $taxRegime) {
+            return [
+                'id'                => 23,
+                'source'            => 'rf11_zero_vat',
+                'apply_n4_override' => false,
+            ];
+        }
+
+        $natureFallbackVatId = findFicVatTypeIdByNatureFallback($vatTypes, $vatValue,
+            $natureNumber);
+        if (null !== $natureFallbackVatId) {
+            return [
+                'id'                => $natureFallbackVatId,
+                'source'            => 'nature_fallback',
+                'apply_n4_override' => false,
+            ];
+        }
+
+        if ($isGiftProduct) {
+            return [
+                'id'                => 9,
+                'source'            => 'gift_zero_vat',
+                'apply_n4_override' => false,
+            ];
+        }
+
+        return [
+            'id'                => 6,
+            'source'            => 'domestic_zero_vat_n4_fallback',
+            'apply_n4_override' => true,
+        ];
+    }
+
+    $natureFallbackVatId = findFicVatTypeIdByNatureFallback($vatTypes, $vatValue, $natureNumber);
+    if (null !== $natureFallbackVatId) {
+        return [
+            'id'                => $natureFallbackVatId,
+            'source'            => 'nature_fallback',
+            'apply_n4_override' => false,
+        ];
+    }
+
+    return [
+        'id'                => $defaultVatId,
+        'source'            => 'default_rate',
+        'apply_n4_override' => false,
+    ];
+}
+
+/**
+ * Evaluate whether FIC send action can continue.
+ *
+ * @param int         $docID
+ * @param int         $issuedDocumentID
+ * @param mixed       $issuedSendDocument
+ * @param string|null $invoiceSent
+ *
+ * @return array{allowed:bool,reason:string}
+ */
+function evaluateFicSendDecision(
+    int $docID,
+    int $issuedDocumentID,
+    $issuedSendDocument,
+    ?string $invoiceSent
+): array {
+    if ($issuedDocumentID <= 0) {
+        return ['allowed' => false, 'reason' => 'missing_issued_document'];
+    }
+
+    if (\WcElectronInvoice\Functions\normalizeBooleanMeta($issuedSendDocument)) {
+        return ['allowed' => false, 'reason' => 'already_sent_fic'];
+    }
+
+    if ($docID <= 0) {
+        return ['allowed' => false, 'reason' => 'missing_doc_id'];
+    }
+
+    if ($docID !== $issuedDocumentID) {
+        return ['allowed' => false, 'reason' => 'doc_id_mismatch'];
+    }
+
+    if ('sent' === (string)$invoiceSent) {
+        return ['allowed' => false, 'reason' => 'already_sent_meta'];
+    }
+
+    return ['allowed' => true, 'reason' => 'ok'];
+}
+
+/**
+ * Evaluate whether FIC create action can continue.
+ *
+ * @param bool  $statusAllowed
+ * @param bool  $invoiceBlockedOnZero
+ * @param mixed $existingDocumentID
+ *
+ * @return array{allowed:bool,reason:string}
+ */
+function evaluateFicCreateDecision(
+    bool $statusAllowed,
+    bool $invoiceBlockedOnZero,
+    $existingDocumentID = null
+): array {
+    if (! $statusAllowed) {
+        return ['allowed' => false, 'reason' => 'status_not_allowed'];
+    }
+
+    if ($invoiceBlockedOnZero) {
+        return ['allowed' => false, 'reason' => 'total_zero_not_allowed'];
+    }
+
+    if (! empty($existingDocumentID)) {
+        return ['allowed' => false, 'reason' => 'already_created'];
+    }
+
+    return ['allowed' => true, 'reason' => 'ok'];
+}
+
+/**
+ * Map FIC send decision reason to normalized error metadata.
+ *
+ * @param string $reason
+ *
+ * @return array{code:int,message_key:string}
+ */
+function mapFicSendDecisionError(string $reason): array
+{
+    $map = [
+        'missing_issued_document' => ['code' => 422, 'message_key' => 'missing_issued_document'],
+        'missing_doc_id'          => ['code' => 422, 'message_key' => 'missing_doc_id'],
+        'doc_id_mismatch'         => ['code' => 422, 'message_key' => 'doc_id_mismatch'],
+        'already_sent_fic'        => ['code' => 422, 'message_key' => 'already_sent'],
+        'already_sent_meta'       => ['code' => 422, 'message_key' => 'already_sent'],
+    ];
+
+    if (isset($map[$reason])) {
+        return $map[$reason];
+    }
+
+    return ['code' => 422, 'message_key' => 'action_not_allowed'];
+}
+
+/**
+ * Map FIC create decision reason to normalized error metadata.
+ *
+ * @param string $reason
+ *
+ * @return array{code:int,message_key:string}
+ */
+function mapFicCreateDecisionError(string $reason): array
+{
+    $map = [
+        'status_not_allowed'     => ['code' => 501, 'message_key' => 'status_not_allowed'],
+        'total_zero_not_allowed' => ['code' => 501, 'message_key' => 'total_zero_not_allowed'],
+        'already_created'        => ['code' => 422, 'message_key' => 'already_created'],
+    ];
+
+    if (isset($map[$reason])) {
+        return $map[$reason];
+    }
+
+    return ['code' => 422, 'message_key' => 'action_not_allowed'];
+}
+
+/**
+ * Build stable FIC document display options.
+ *
+ * @return array<string,mixed>
+ */
+function buildFicDocumentDisplayOptions(): array
+{
+    return [
+        'show_totals'              => 'all',
+        'show_paypal_button'       => false,
+        'show_notification_button' => false,
+        'accompanying_invoice'     => false,
+        'show_payment_method'      => true,
+        'show_payments'            => true,
+    ];
+}
+
+/**
+ * Build FIC ei_data payload with optional fields.
+ *
+ * @param string      $odDate
+ * @param string      $invoiceDate
+ * @param string|null $creditNoteInvoiceNumber
+ * @param array|null  $bankData ['iban' => string, 'name' => string, 'beneficiary' => string]
+ *
+ * @return array<string,mixed>
+ */
+function buildFicEiDataPayload(
+    string $odDate,
+    string $invoiceDate,
+    ?string $creditNoteInvoiceNumber = null,
+    ?array $bankData = null
+): array {
+    $payload = [
+        'od_date'      => $odDate,
+        'invoice_date' => $invoiceDate,
+    ];
+
+    if (is_string($creditNoteInvoiceNumber) && '' !== trim($creditNoteInvoiceNumber)) {
+        $payload['invoice_number'] = $creditNoteInvoiceNumber;
+    }
+
+    if (is_array($bankData) && ! empty($bankData['iban'])) {
+        $payload['bank_iban']        = (string)$bankData['iban'];
+        $payload['bank_name']        = (string)($bankData['name'] ?? '');
+        $payload['bank_beneficiary'] = (string)($bankData['beneficiary'] ?? '');
+    }
+
+    return $payload;
+}
+
+/**
+ * Minimal consistency check for marking invoice as sent in FIC flow.
+ *
+ * @param bool  $responseValid
+ * @param int   $docID
+ * @param mixed $alreadySentOnFic
+ *
+ * @return bool
+ */
+function canMarkInvoiceSentWithFicSend(bool $responseValid, int $docID, $alreadySentOnFic = false): bool
+{
+    return $responseValid &&
+           $docID > 0 &&
+           ! \WcElectronInvoice\Functions\normalizeBooleanMeta($alreadySentOnFic);
 }

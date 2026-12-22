@@ -1,6 +1,6 @@
 <?php
 /**
- * WooPopEmails.php
+ * POPEmails.php
  *
  * @since
  * @package    WcElectronInvoice\WooCommerce\Emails
@@ -32,9 +32,8 @@ if (! defined('ABSPATH')) {
 }
 
 /**
- * Class WooPopEmails
+ * Class POPEmails
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 final class WooPopEmails

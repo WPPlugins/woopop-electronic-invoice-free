@@ -1,221 +1,149 @@
 <?php
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
-use function WcElectronInvoice\Functions\filterInput;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$uidOption  = (int)get_option('pop_account_user_id', false);
-$licenseKey = OptionPage::init()->getOptions('license_key') ?: null;
-$secretKey  = OptionPage::getK() ?: null;
+$wc_el_inv_uidOption  = (int)get_option('pop_account_user_id', false);
+$wc_el_inv_licenseKey = OptionPage::init()->getOptions('license_key') ?: null;
+$wc_el_inv_secretKey  = OptionPage::getK() ?: null;
 
-// Return if POP connected
-if ($uidOption && $licenseKey && $secretKey) : ?>
-    <style>.wc_el_inv-form.pop_connected {display: none !important;}</style>
-    <script id="wizard_not_allowed" type="text/javascript">
-        window.location = '<?php echo esc_url_raw(admin_url('admin.php?page=wc_el_inv-options-page&tab=general')); ?>';
-    </script>
-    <?php return; endif; ?>
+// Already connected: nothing to configure here, send the admin to the General tab.
+if ($wc_el_inv_uidOption && $wc_el_inv_licenseKey && $wc_el_inv_secretKey) {
+    wp_register_style('wc_el_inv-wizard-connected', false, array(), WC_EL_INV_VERSION);
+    wp_enqueue_style('wc_el_inv-wizard-connected');
+    wp_add_inline_style('wc_el_inv-wizard-connected', '.wc_el_inv-form.pop_connected{display:none !important;}');
 
-<?php
-$requiredFields = \WcElectronInvoice\Functions\checkOptions('general');
-$tab            = filterInput($_GET, 'tab', FILTER_UNSAFE_RAW) ?: null;
-$wizard         = filterInput($_GET, 'wizard', FILTER_UNSAFE_RAW) ?: null; ?>
+    wp_register_script('wc_el_inv-wizard-connected', false, array(), WC_EL_INV_VERSION, true);
+    wp_enqueue_script('wc_el_inv-wizard-connected');
+    wp_add_inline_script(
+        'wc_el_inv-wizard-connected',
+        'window.location = ' . wp_json_encode(\WcElectronInvoice\Admin\AdminRoute::url('general')) . ';'
+    );
 
-<!-- #wizard_script -->
-<?php
-$localized = json_encode(array(
-    'ajax_url'         => admin_url('admin-ajax.php'),
-    'pop_general_page' => admin_url('/admin.php?page=wc_el_inv-options-page&tab=general'),
-    'nonce'            => wp_create_nonce('ajax_wizard_nonce'),
-    'mode'             => WC_EL_INV_ENV,
-    'default_error'    => esc_html__("Unknown Wizard Error", WC_EL_INV_TEXTDOMAIN),
-    'loading_expired'  => esc_html__("Time is up. Try again...", WC_EL_INV_TEXTDOMAIN),
-    'loading_setup'    => esc_html__("Setup configuration, please wait...", WC_EL_INV_TEXTDOMAIN),
-    'completed'        => esc_html__("Process completed successfully!", WC_EL_INV_TEXTDOMAIN),
-    'config_error'     => esc_html__("Error in the setup process, please try again...", WC_EL_INV_TEXTDOMAIN),
-    'loading_popup'    => esc_html__("The window could not be opened. Please disable your pop-up blocker and try again.",
-        WC_EL_INV_TEXTDOMAIN),
-    'window_closed'    => esc_html__("The window was closed without completing the process.", WC_EL_INV_TEXTDOMAIN),
-));
-echo "<script id='wizard_script_localized' type='text/javascript'>\n/* <![CDATA[ */\n";
-// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-echo "wizard" . " = {$localized}\n";
-echo "/* ]]> */</script>\n";
+    return;
+}
 ?>
 
-<?php if ('init' === $wizard && 'wizard' === $tab) : ?>
-    <?php if ('prod' === WC_EL_INV_ENV && $requiredFields && $uidOption) : ?>
-        <div id="config-end">
-            <?php
-            echo sprintf('<div class="pop-notice notice-info"><p><span class="dashicons dashicons-info"></span> %s</p></div>',
-                esc_html__("The data configuration has been completed. You will shortly be redirected to the 'General' section.",
-                    WC_EL_INV_TEXTDOMAIN)
-            ); ?>
+<div id="pop-native-wizard" class="pop-native-wizard">
+    <div class="pop-native-wizard__logo">
+        <img src="<?php echo esc_url(WC_EL_INV_URL . 'assets/images/pop-x-wordpress.svg'); ?>" alt="POP + WordPress">
+    </div>
+
+    <ol class="pop-native-wizard__steps" aria-hidden="true">
+        <li class="pop-native-wizard__step is-active" data-step="account">
+            <span class="pop-native-wizard__circle">1</span>
+            <span class="pop-native-wizard__step-label" data-i18n="step_account"></span>
+        </li>
+        <li class="pop-native-wizard__step" data-step="verify">
+            <span class="pop-native-wizard__circle">2</span>
+            <span class="pop-native-wizard__step-label" data-i18n="step_verify"></span>
+        </li>
+        <li class="pop-native-wizard__step" data-step="details">
+            <span class="pop-native-wizard__circle">3</span>
+            <span class="pop-native-wizard__step-label" data-i18n="step_details"></span>
+        </li>
+        <li class="pop-native-wizard__step" data-step="channels">
+            <span class="pop-native-wizard__circle">4</span>
+            <span class="pop-native-wizard__step-label" data-i18n="step_channels"></span>
+        </li>
+        <li class="pop-native-wizard__step" data-step="done">
+            <span class="pop-native-wizard__flag" aria-hidden="true">&#9873;</span>
+            <span class="pop-native-wizard__step-label" data-i18n="step_done"></span>
+        </li>
+    </ol>
+
+    <div class="pop-native-wizard__layout">
+        <div class="pop-native-wizard__main">
+            <div class="pop-native-wizard__panel" data-panel="account">
+                <p class="pop-native-wizard__intro" data-i18n="email_intro"></p>
+                <label class="pop-native-wizard__label" for="pop-wizard-email" data-i18n="email_label"></label>
+                <input type="email" id="pop-wizard-email" class="pop-native-wizard__input" autocomplete="email">
+                <p class="pop-native-wizard__error" data-error="account" hidden></p>
+                <div class="pop-native-wizard__actions">
+                    <button type="button" class="button-primary" id="pop-wizard-request-otp" data-i18n="continue"></button>
+                </div>
+            </div>
+
+            <div class="pop-native-wizard__panel" data-panel="verify" hidden>
+                <p class="pop-native-wizard__intro" data-i18n="otp_intro"></p>
+                <label class="pop-native-wizard__label" for="pop-wizard-otp" data-i18n="otp_label"></label>
+                <input type="text" id="pop-wizard-otp" class="pop-native-wizard__input pop-native-wizard__input--otp"
+                       inputmode="numeric" maxlength="6" autocomplete="one-time-code">
+                <p class="pop-native-wizard__error" data-error="verify" hidden></p>
+                <div class="pop-native-wizard__actions">
+                    <button type="button" class="button" id="pop-wizard-back-to-account" data-i18n="back"></button>
+                    <button type="button" class="button-primary" id="pop-wizard-verify-otp" data-i18n="verify"></button>
+                </div>
+                <button type="button" class="pop-native-wizard__link" id="pop-wizard-resend-otp" data-i18n="resend_code"></button>
+            </div>
+
+            <div class="pop-native-wizard__panel" data-panel="details" hidden>
+                <p class="pop-native-wizard__intro" data-i18n="details_intro"></p>
+                <div id="pop-wizard-fields"></div>
+                <details class="pop-native-wizard__optional-details">
+                    <summary class="pop-native-wizard__optional-heading" data-i18n="optional_heading"></summary>
+                    <div id="pop-wizard-optional-fields"></div>
+                </details>
+                <p class="pop-native-wizard__error" data-error="details" hidden></p>
+                <div class="pop-native-wizard__actions">
+                    <button type="button" class="button-primary" id="pop-wizard-save-step" data-i18n="save_continue"></button>
+                </div>
+            </div>
+
+            <div class="pop-native-wizard__panel" data-panel="channels" hidden>
+                <p class="pop-native-wizard__intro" data-i18n="channels_intro" id="pop-wizard-channels-intro"></p>
+                <div id="pop-wizard-channels"></div>
+                <div class="pop-native-wizard__consents">
+                    <p class="pop-native-wizard__field pop-native-wizard__field--checkbox">
+                        <label class="pop-native-wizard__checkbox-label">
+                            <input type="checkbox" id="pop-wizard-consent-disclaimer" data-field="pop_disclaimer">
+                            <span data-i18n="consent_disclaimer"></span>
+                        </label>
+                    </p>
+                    <p class="pop-native-wizard__field pop-native-wizard__field--checkbox">
+                        <label class="pop-native-wizard__checkbox-label">
+                            <input type="checkbox" id="pop-wizard-consent-privacy" data-consent-local="privacy_cookie_policy">
+                            <span data-i18n="consent_privacy"></span>
+                        </label>
+                    </p>
+                    <p class="pop-native-wizard__field pop-native-wizard__field--checkbox">
+                        <label class="pop-native-wizard__checkbox-label">
+                            <input type="checkbox" id="pop-wizard-consent-newsletter" data-field="pop_newsletter">
+                            <span data-i18n="consent_newsletter"></span>
+                        </label>
+                    </p>
+                    <?php if (class_exists('\WcElectronInvoice\UsageConsent')) : ?>
+                    <p class="pop-native-wizard__field pop-native-wizard__field--checkbox">
+                        <label class="pop-native-wizard__checkbox-label">
+                            <input type="checkbox" id="pop-wizard-consent-usage">
+                            <span data-i18n="consent_usage"></span>
+                        </label>
+                    </p>
+                    <?php endif; ?>
+                </div>
+                <p class="pop-native-wizard__error" data-error="channels" hidden></p>
+                <div class="pop-native-wizard__actions">
+                    <button type="button" class="button" id="pop-wizard-back-to-details" data-i18n="back"></button>
+                    <button type="button" class="button" id="pop-wizard-skip-channels" data-i18n="skip_for_now"></button>
+                    <button type="button" class="button-primary" id="pop-wizard-save-channels" data-i18n="finish"></button>
+                </div>
+            </div>
+
+            <div class="pop-native-wizard__panel" data-panel="done" hidden>
+                <div class="pop-native-wizard__spinner" aria-hidden="true"></div>
+                <p class="pop-native-wizard__intro" id="pop-wizard-done-message"></p>
+            </div>
         </div>
-        <script id="wizard_end" type="text/javascript">
-            setTimeout(() => {
-                window.location = '<?php echo esc_url_raw(admin_url('admin.php?page=wc_el_inv-options-page&tab=general')); ?>';
-            }, 2500);
-        </script>
-    <?php else: ?>
-        <div id="loading-overlay"><?php echo esc_html__("Loading, please wait...", WC_EL_INV_TEXTDOMAIN) ?></div>
-        <script id="wizard_init" type="text/javascript">
-            window.wizard = wizard || {};
 
-            /**
-             * openNewWindow
-             * @param url
-             */
-            function openNewWindow(url)
-            {
-                const windowFeatures = "width=900,height=700,top=100,left=100,resizable=yes,scrollbars=yes";
-                const popup = window.open(url, "otpWindow", windowFeatures);
-
-                if (!popup) {
-                    alert(window.wizard.loading_popup);
-                } else {
-                    popup.opener = null;
-                }
-
-                monitorWindow(popup);
-            }
-
-            /**
-             * monitorWindow
-             * @param popup
-             */
-            function monitorWindow(popup)
-            {
-                const checkIntervalMs = 1000; // 1 seconds
-                const maxWaitTime = 60000 * 5; // 5 minutes
-                let elapsed = 0;
-
-                const checkInterval = setInterval(() => {
-                    elapsed += checkIntervalMs;
-                    console.log('listening... ', elapsed);
-
-                    if (!popup || popup.closed || elapsed >= maxWaitTime) {
-                        const loadingOverlay = document.getElementById("loading-overlay");
-                        clearInterval(checkInterval);
-
-                        if (elapsed >= maxWaitTime) {
-                            console.log("Timeout: Process took too long.");
-                            alert(window.wizard.loading_expired);
-                        } else {
-                            console.log("The window has been closed.");
-                        }
-
-                        loadingOverlay.classList.add("hidden");
-                        loadingOverlay.classList.remove("loading");
-                        handleWindowClosed();
-                    } else {
-                        try {
-                            const popupUrl = popup.location.href;
-                            if (popupUrl.includes("wp-admin/admin.php?page=wc_el_inv-options-page")) {
-                                clearInterval(checkInterval);
-                                console.log("Redirect detected: ", popupUrl);
-                                popup.close();
-                                handleProcessCompleted(popupUrl);
-                            }
-                        } catch (error) {
-                            // Ignore CORS error
-                        }
-                    }
-                }, 1000);
-            }
-
-            /**
-             * handleProcessCompleted
-             * @param url
-             */
-            function handleProcessCompleted(url)
-            {
-                const loadingOverlay = document.getElementById("loading-overlay");
-                const params = new URLSearchParams(new URL(url).search);
-                const userId = params.get("user_id");
-                const licenseKey = params.get("license_key");
-                const status = params.get("status");
-
-                if ('completed' === status && userId) {
-                    console.log("Process completed! User ID:", userId, "License Key:", licenseKey);
-                    loadingOverlay.innerText = window.wizard.loading_setup
-                    loadingOverlay.classList.add("loading");
-
-                    jQuery.ajax({
-                        url: window.wizard.ajax_url,
-                        method: "POST",
-                        data: {
-                            action: "wizard_config_get",
-                            security: window.wizard.nonce,
-                            user_id: userId,
-                            license_key: licenseKey.toString()
-                        },
-                        success: function (response) {
-                            console.log('response', response);
-                            alert(window.wizard.completed);
-                            setTimeout(() => {
-                                let url = window.wizard.pop_general_page;
-                                url = url.replace(/&#038;/g, "&");
-                                console.log('url', url);
-                                loadingOverlay.classList.add("hidden");
-                                loadingOverlay.classList.remove("loading");
-                                window.location = url;
-                            }, 100);
-                        },
-                        error: function (xhr, ajaxOptions, thrownError) {
-                            let errorObj = JSON.parse(xhr.responseText);
-                            console.log('error')
-                            console.log(errorObj);
-                            loadingOverlay.classList.add("hidden");
-                            loadingOverlay.classList.remove("loading");
-                        },
-                        complete: function () {
-                            console.log('wizard_config_get > complete');
-                            loadingOverlay.classList.add("hidden");
-                            loadingOverlay.classList.remove("loading");
-                        },
-                    });
-
-                } else {
-                    alert(window.wizard.config_error);
-                    console.log(userId, status, licenseKey)
-                    loadingOverlay.classList.add("hidden");
-                    loadingOverlay.classList.remove("loading");
-                }
-            }
-
-            /**
-             * handleWindowClosed
-             */
-            function handleWindowClosed()
-            {
-                alert(window.wizard.window_closed);
-                setTimeout(() => {
-                    window.location = '<?php echo esc_url_raw(admin_url('admin.php?page=wc_el_inv-options-page&tab=general')); ?>';
-                }, 500);
-            }
-
-            window.addEventListener("load", function () {
-                const loadingOverlay = document.getElementById("loading-overlay");
-                setTimeout(() => {
-                    if (loadingOverlay) {
-                        loadingOverlay.classList.remove("hidden");
-                        loadingOverlay.classList.add("loading");
-                    }
-                    const site = "<?php echo esc_url_raw(site_url('/')); ?>";
-                    <?php
-                    $domain = esc_url_raw(WC_EL_INV_API_DOMAIN);
-                    $pv = esc_attr(WC_EL_INV_VERSION);
-                    $code = esc_attr(\WcElectronInvoice\Wizard::randomCode());
-                    // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
-                    let url = `<?php echo $domain; ?>/otp-login/?site=${encodeURIComponent(site)}&platform=wordpress&lang=<?php echo substr(get_locale(), 0, 2); ?>&pv=<?php echo $pv; ?>&v=<?php echo $code; ?>`;
-                    url = url.replace(/%3A/g, ":").replace(/%2F/g, "/");
-                    openNewWindow(url);
-                }, 2000);
-            });
-        </script>
-    <?php endif; ?>
-<?php endif; ?>
+        <aside class="pop-native-wizard__sidebar">
+            <div class="pop-native-wizard__sidebar-summary" id="pop-wizard-summary" hidden>
+                <h4 data-i18n="summary_title"></h4>
+                <ul id="pop-wizard-summary-list"></ul>
+            </div>
+            <div class="pop-native-wizard__sidebar-context" id="pop-wizard-context-card" hidden></div>
+        </aside>
+    </div>
+</div>

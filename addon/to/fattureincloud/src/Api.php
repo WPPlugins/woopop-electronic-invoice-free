@@ -3,7 +3,7 @@
  * Api.php
  *
  * @since      1.0.0
- * @package    WooPoPToFattureInCloud
+ * @package    POPToFattureInCloud
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -28,6 +28,7 @@
 namespace WooPoPToFattureInCloud;
 
 use FattureInCloud\Api\InfoApi;
+use function WooPoPToFattureInCloud\Functions\buildFicVatTypeListCache;
 use function WooPoPToFattureInCloud\Functions\filterInput;
 use function WooPoPToFattureInCloud\Functions\getActiveApi;
 use function WooPoPToFattureInCloud\Functions\getKey;
@@ -43,7 +44,6 @@ if (! defined('ABSPATH')) {
  *
  * V2 api: https://api-v2.fattureincloud.it
  *
- * @since  ${SINCE}
  * @author alfiopiccione <alfio.piccione@gmail.com>
  */
 final class Api
@@ -71,7 +71,7 @@ final class Api
     public static $oauthFlow = 'oauth_device';
 
     /**
-     * WooPOP to Fic public app client_id
+     * POP to Fic public app client_id
      *
      * @var string
      */
@@ -389,19 +389,7 @@ final class Api
                 $vatTypes        = $InfoApi->listVatTypes($userAndCompanies->companyID, 'detailed');
                 $vatTypeListData = $vatTypes->getData();
                 if (! empty($vatTypeListData)) {
-                    foreach ($vatTypeListData as $vatData) {
-                        $key = $vatData->getValue();
-                        if (! empty($vatTypeList[$key])) {
-                            // vat list bay vat id, value and ei_type
-                            $key = $vatData->getId() . '-' . $vatData->getValue() . '__' . $vatData->getEiType();
-                        }
-                        $vatTypeList[$key] = array(
-                            'id'             => $vatData->getId(),
-                            'value'          => $vatData->getValue(),
-                            'ei_type'        => $vatData->getEiType(),
-                            'ei_description' => $vatData->getEiDescription(),
-                        );
-                    }
+                    $vatTypeList = buildFicVatTypeListCache($vatTypeListData);
                     update_option('wfc_vat_types', $vatTypeList);
                 }
             } catch (\Exception $e) {

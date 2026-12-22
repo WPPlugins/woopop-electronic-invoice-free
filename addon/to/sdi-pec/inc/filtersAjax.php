@@ -2,8 +2,6 @@
 /**
  * filtersAjax.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2

@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ListClientsResponsePageTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -145,7 +146,7 @@ class ListClientsResponsePageTest extends TestCase
 
         $this->array = json_decode($json, true);
 
-        $this->object = ObjectSerializer::deserialize($json, '\FattureInCloud\Model\ListClientsResponse');
+        $this->object = ObjectSerializer::deserialize($json, '\FattureInCloud\Model\ListClientsResponsePage');
     }
 
     /**
@@ -167,9 +168,7 @@ class ListClientsResponsePageTest extends TestCase
      */
     public function testListClientsResponsePage()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ListClientsResponsePage::class, $this->object);
     }
 
     /**
@@ -177,8 +176,6 @@ class ListClientsResponsePageTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertIsArray($this->object->getData());
     }
 }

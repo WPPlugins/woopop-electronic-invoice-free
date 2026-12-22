@@ -174,7 +174,7 @@ class Select extends Text
 
         if (isset($this->args['description'])) {
             $description = sprintf('<small>%s</small>',
-                esc_html__($this->args['description'], WC_EL_INV_TEXTDOMAIN));
+                esc_html($this->args['description']));
         }
 
         if (isset($this->args['label'])) {
@@ -185,7 +185,7 @@ class Select extends Text
         }
 
         foreach ($this->args['options'] as $value => $name) {
-            $optionName = esc_html__($name, WC_EL_INV_TEXTDOMAIN);
+            $optionName = esc_html($name);
             $options[]  = sprintf(
                 '<option value="%1$s" %2$s>%3$s</option>',
                 $this->escape($value),

@@ -3,7 +3,6 @@
  * pageSettingsTabs.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -28,21 +27,21 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-$uidOption = (int)get_option('pop_account_user_id', false);
+$wc_el_inv_uidOption = (int)get_option('pop_account_user_id', false);
 $tabs      = array(
     // General tab.
     'general'              => array(
         'header'     => array(
-            '<i class="dashicons dashicons-admin-settings"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('settings'),
             esc_html__('General', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_general',
-        'submit'     => false,
+        'submit'     => true,
     ),
     // Provider Integration.
     'provider-integration' => array(
         'header'     => array(
-            '<i class="dashicons dashicons-cart"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('cart'),
             esc_html__('Checkout', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_provider-integration',
@@ -51,7 +50,7 @@ $tabs      = array(
     // Numeration.
     'numeration'           => array(
         'header'     => array(
-            '<i class="dashicons dashicons-editor-ol-rtl"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('hash'),
             esc_html__('Numeration', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_numeration',
@@ -60,7 +59,7 @@ $tabs      = array(
     // Invoice / Documents
     'invoice'              => array(
         'header'     => array(
-            '<i class="dashicons dashicons-media-text"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('document'),
             esc_html__('Documents', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_invoice',
@@ -69,7 +68,7 @@ $tabs      = array(
     // Advanced
     'advanced'             => array(
         'header'     => array(
-            '<i class="dashicons dashicons-admin-generic"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('sliders'),
             esc_html__('Advanced', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_advanced',
@@ -78,7 +77,7 @@ $tabs      = array(
     // Xml tab.
     'xml'                  => array(
         'header'     => array(
-            '<i class="dashicons dashicons-media-code"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('list'),
             esc_html__('Invoices', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_xml',
@@ -88,41 +87,32 @@ $tabs      = array(
 
 $tabs['integration'] = array(
     'header'     => array(
-        '<i class="dashicons dashicons-store"></i>',
+        \WcElectronInvoice\Functions\popActionIcon('grid'),
         esc_html__('Integrations', WC_EL_INV_TEXTDOMAIN),
     ),
     'section_id' => 'setting_section_integration',
     'submit'     => false,
 );
 
-// Addon.
-$sdiPecActive = boolval(get_option('wc_el_inv-addon-sdi-pec'));
-$arubaActive  = boolval(get_option('wc_el_inv-addon-aruba'));
-$ficActive    = boolval(get_option('wc_el_inv-addon-fattureincloud'));
-
-$addonTitle = null;
-if ($sdiPecActive) {
-    $addonTitle = 'SdI PEC';
-} elseif ($arubaActive) {
-    $addonTitle = 'Fatture Aruba';
-} elseif ($ficActive) {
-    $addonTitle = 'Fatture in Cloud';
-}
-if ($addonTitle) {
+// Addon of an invoice channel this package does not target: the tab is titled after the one that is switched on.
+$wc_el_inv_addonTitle = \WcElectronInvoice\Functions\packageShips('other-channels')
+    ? \WcElectronInvoice\OtherChannels::activeAddonTitle()
+    : null;
+if ($wc_el_inv_addonTitle) {
     $tabs['addon'] = array(
         'header'     => array(
-            '<i class="dashicons dashicons-admin-settings"></i>',
-            esc_html__($addonTitle, WC_EL_INV_TEXTDOMAIN),
+            \WcElectronInvoice\Functions\popActionIcon('settings'),
+            esc_html($wc_el_inv_addonTitle),
         ),
         'section_id' => 'setting_section_addon',
         'submit'     => true,
     );
 }
-if (! $uidOption) {
+if (! $wc_el_inv_uidOption) {
     // Wizard tab.
     $tabs['wizard'] = array(
         'header'     => array(
-            '<i class="dashicons dashicons-admin-settings"></i>',
+            \WcElectronInvoice\Functions\popActionIcon('wand'),
             esc_html__('Wizard setup', WC_EL_INV_TEXTDOMAIN),
         ),
         'section_id' => 'setting_section_wizard',

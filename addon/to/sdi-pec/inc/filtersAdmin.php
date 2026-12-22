@@ -3,7 +3,6 @@
  * filtersAdmin.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -109,19 +108,21 @@ return apply_filters('woopopsdi-filters_admin', array(
                     $currentSmtpExpiredPassDate = get_option('wsdipec_smtp_pass_expiration', null);
                     $smtpConnected  = get_option('wsdipec_smtp_connected', null);
                     if ($smtpConnected && $currentSmtpExpiredPassDate) {
-                        $currentDate = date('Y-m-d');
+                        $currentDate = current_time('Y-m-d');
                         $dateDiff    = (strtotime($currentSmtpExpiredPassDate) - strtotime($currentDate)) / (60 * 60 * 24);
 
                         if ($dateDiff <= 15 && $dateDiff > 0) {
-                            echo sprintf('<div class="pop-notice notice-warning"><p><span class="dashicons dashicons-warning"></span> %s %s. %s</p></div>',
+                            echo sprintf('<div class="pop-notice notice-warning"><p>%s %s %s. %s</p></div>',
+                                \WcElectronInvoice\Functions\popActionIcon('warning'),
                                 esc_html__('Warning: Your password will expire on', WP_FATT_SDI_PEC_TEXTDOMAIN),
-                                esc_attr(date('d/m/Y', strtotime($currentSmtpExpiredPassDate))),
+                                esc_attr(wp_date('d/m/Y', strtotime($currentSmtpExpiredPassDate))),
                                 esc_html__('Please consider updating it soon.', WP_FATT_SDI_PEC_TEXTDOMAIN)
                             );
                         } elseif ($dateDiff <= 0) {
-                            echo sprintf('<div class="pop-notice notice-error"><p><span class="dashicons dashicons-no"></span> %s %s. %s</p></div>',
+                            echo sprintf('<div class="pop-notice notice-error"><p>%s %s %s. %s</p></div>',
+                                \WcElectronInvoice\Functions\popActionIcon('x-circle'),
                                 esc_html__('Your password expired on', WP_FATT_SDI_PEC_TEXTDOMAIN),
-                                esc_attr(date('d/m/Y', strtotime($currentSmtpExpiredPassDate))),
+                                esc_attr(wp_date('d/m/Y', strtotime($currentSmtpExpiredPassDate))),
                                 esc_html__('Please update it immediately.', WP_FATT_SDI_PEC_TEXTDOMAIN)
                             );
                         }
@@ -162,7 +163,7 @@ return apply_filters('woopopsdi-filters_admin', array(
                                 __('SdI does not manage receipts, unable to send the xml', WP_FATT_SDI_PEC_TEXTDOMAIN));
                     }
 
-                    $text = __('Fatture SdI PEC actions', WP_FATT_SDI_PEC_TEXTDOMAIN);
+                    $text = __('Fatture SdI PEC', WP_FATT_SDI_PEC_TEXTDOMAIN);
 
                     return $output . "<h4>{$text}:</h4>";
                 },

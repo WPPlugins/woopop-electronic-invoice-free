@@ -3,7 +3,7 @@
  * Init.php
  *
  * @since      1.0.0
- * @package    WooPoPToFattureInCloud
+ * @package    POPToFattureInCloud
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2

@@ -1,8 +1,9 @@
 <?php
+
 /**
  * UploadArchiveAttachmentResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -88,9 +89,10 @@ class UploadArchiveAttachmentResponseTest extends TestCase
      */
     public function testUploadArchiveAttachmentResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(
+            \FattureInCloud\Model\UploadArchiveAttachmentResponse::class,
+            $this->object
+        );
     }
 
     /**
@@ -98,8 +100,8 @@ class UploadArchiveAttachmentResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $data = $this->object->getData();
+        $this->assertInstanceOf(\FattureInCloud\Model\AttachmentData::class, $data);
+        $this->assertEquals($this->array['data']['attachment_token'], $data->getAttachmentToken());
     }
 }

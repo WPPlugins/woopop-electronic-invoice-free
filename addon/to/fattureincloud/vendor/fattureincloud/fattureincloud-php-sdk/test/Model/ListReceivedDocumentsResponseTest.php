@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ListReceivedDocumentsResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -204,9 +205,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testListReceivedDocumentsResponse()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ListReceivedDocumentsResponse::class, $this->object);
     }
 
     /**
@@ -214,7 +213,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyCurrentPage()
     {
-        TestCase::assertEquals($this->object['current_page'], $this->array['current_page']);
+        $this->assertEquals($this->array['current_page'], $this->object->getCurrentPage());
     }
 
     /**
@@ -222,7 +221,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyFirstPageUrl()
     {
-        TestCase::assertEquals($this->object['first_page_url'], $this->array['first_page_url']);
+        $this->assertEquals($this->array['first_page_url'], $this->object->getFirstPageUrl());
     }
 
     /**
@@ -230,7 +229,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyFrom()
     {
-        TestCase::assertEquals($this->object['from'], $this->array['from']);
+        $this->assertEquals($this->array['from'], $this->object->getFrom());
     }
 
     /**
@@ -238,7 +237,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyLastPage()
     {
-        TestCase::assertEquals($this->object['last_page'], $this->array['last_page']);
+        $this->assertEquals($this->array['last_page'], $this->object->getLastPage());
     }
 
     /**
@@ -246,7 +245,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyLastPageUrl()
     {
-        TestCase::assertEquals($this->object['last_page_url'], $this->array['last_page_url']);
+        $this->assertEquals($this->array['last_page_url'], $this->object->getLastPageUrl());
     }
 
     /**
@@ -254,7 +253,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyNextPageUrl()
     {
-        TestCase::assertEquals($this->object['next_page_url'], $this->array['next_page_url']);
+        $this->assertEquals($this->array['next_page_url'], $this->object->getNextPageUrl());
     }
 
     /**
@@ -262,7 +261,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyPath()
     {
-        TestCase::assertEquals($this->object['path'], $this->array['path']);
+        $this->assertEquals($this->array['path'], $this->object->getPath());
     }
 
     /**
@@ -270,7 +269,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyPerPage()
     {
-        TestCase::assertEquals($this->object['per_page'], $this->array['per_page']);
+        $this->assertEquals($this->array['per_page'], $this->object->getPerPage());
     }
 
     /**
@@ -278,7 +277,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyPrevPageUrl()
     {
-        TestCase::assertEquals($this->object['prev_page_url'], $this->array['prev_page_url']);
+        $this->assertEquals($this->array['prev_page_url'], $this->object->getPrevPageUrl());
     }
 
     /**
@@ -286,7 +285,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyTo()
     {
-        TestCase::assertEquals($this->object['to'], $this->array['to']);
+        $this->assertEquals($this->array['to'], $this->object->getTo());
     }
 
     /**
@@ -294,7 +293,7 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyTotal()
     {
-        TestCase::assertEquals($this->object['total'], $this->array['total']);
+        $this->assertEquals($this->array['total'], $this->object->getTotal());
     }
 
     /**
@@ -302,8 +301,6 @@ class ListReceivedDocumentsResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertIsArray($this->object->getData());
     }
 }

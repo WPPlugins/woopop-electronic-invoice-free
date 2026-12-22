@@ -6,9 +6,9 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
         "use strict";
 
         /**
-         * WooPoPToFattureInCloud.api
+         * POPToFattureInCloud.api
          *
-         * @type {{copyClipBoard: WooPoPToFattureInCloud.api.copyClipBoard, setPaymentAccount: WooPoPToFattureInCloud.api.setPaymentAccount, oAuthExchange: WooPoPToFattureInCloud.api.oAuthExchange, Connected: null, localized: *, deleteEndpoint: string, oAuthEndpoint: string, construct: WooPoPToFattureInCloud.api.construct, oAuth: WooPoPToFattureInCloud.api.oAuth, removeParam: (function(*, *): string), sendEndpoint: string, closePoUP: WooPoPToFattureInCloud.api.closePoUP, verifyEInvoice: WooPoPToFattureInCloud.api.verifyEInvoice, modalContent: Element, settingsPaymentAccountEndpoint: string, refreshOAuthTokenEndpoint: string, settingsMappingGatewayEndpoint: string, oAuthDevice: WooPoPToFattureInCloud.api.oAuthDevice, ajaxRequest: WooPoPToFattureInCloud.api.ajaxRequest, createInvoiceEndpoint: string, loginActionWrap: Element, reduce: WooPoPToFattureInCloud.api.reduce, init: WooPoPToFattureInCloud.api.init, sendEInvoice: WooPoPToFattureInCloud.api.sendEInvoice, deleteInvoice: WooPoPToFattureInCloud.api.deleteInvoice, refreshOAuthToken: WooPoPToFattureInCloud.api.refreshOAuthToken, settingsCompanyEndpoint: string, settingsMappingPaymentEndpoint: string, syncEInvoice: WooPoPToFattureInCloud.api.syncEInvoice, mappingPayGatewayAndPayMethod: WooPoPToFattureInCloud.api.mappingPayGatewayAndPayMethod, mappingPayMethodAndPayAccount: WooPoPToFattureInCloud.api.mappingPayMethodAndPayAccount, getParameterByName: ((function(*, string=): (string|null))|*), createInvoice: WooPoPToFattureInCloud.api.createInvoice, modalContainer: Element, syncEInvoiceEndpoint: string, verifyEndpoint: string, responseMessage: WooPoPToFattureInCloud.api.responseMessage, setCompanyId: WooPoPToFattureInCloud.api.setCompanyId, oAuthExchangeEndpoint: string}}
+         * @type {{copyClipBoard: POPToFattureInCloud.api.copyClipBoard, setPaymentAccount: POPToFattureInCloud.api.setPaymentAccount, oAuthExchange: POPToFattureInCloud.api.oAuthExchange, Connected: null, localized: *, deleteEndpoint: string, oAuthEndpoint: string, construct: POPToFattureInCloud.api.construct, oAuth: POPToFattureInCloud.api.oAuth, removeParam: (function(*, *): string), sendEndpoint: string, closePoUP: POPToFattureInCloud.api.closePoUP, verifyEInvoice: POPToFattureInCloud.api.verifyEInvoice, modalContent: Element, settingsPaymentAccountEndpoint: string, refreshOAuthTokenEndpoint: string, settingsMappingGatewayEndpoint: string, oAuthDevice: POPToFattureInCloud.api.oAuthDevice, ajaxRequest: POPToFattureInCloud.api.ajaxRequest, createInvoiceEndpoint: string, loginActionWrap: Element, reduce: POPToFattureInCloud.api.reduce, init: POPToFattureInCloud.api.init, sendEInvoice: POPToFattureInCloud.api.sendEInvoice, deleteInvoice: POPToFattureInCloud.api.deleteInvoice, refreshOAuthToken: POPToFattureInCloud.api.refreshOAuthToken, settingsCompanyEndpoint: string, settingsMappingPaymentEndpoint: string, syncEInvoice: POPToFattureInCloud.api.syncEInvoice, mappingPayGatewayAndPayMethod: POPToFattureInCloud.api.mappingPayGatewayAndPayMethod, mappingPayMethodAndPayAccount: POPToFattureInCloud.api.mappingPayMethodAndPayAccount, getParameterByName: ((function(*, string=): (string|null))|*), createInvoice: POPToFattureInCloud.api.createInvoice, modalContainer: Element, syncEInvoiceEndpoint: string, verifyEndpoint: string, responseMessage: POPToFattureInCloud.api.responseMessage, setCompanyId: POPToFattureInCloud.api.setCompanyId, oAuthExchangeEndpoint: string}}
          */
         WooPoPToFattureInCloud.api = {
 
@@ -52,6 +52,26 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
              * Connected
              */
             Connected: null,
+
+            notifyDialog: function (message, options) {
+                options = options || {};
+
+                if (!window.Swal || 'function' !== typeof window.Swal.fire) {
+                    window.alert(message);
+                    return Promise.resolve();
+                }
+
+                return window.Swal.fire({
+                    title: options.title || '',
+                    text: message,
+                    icon: options.icon || 'info',
+                    timer: options.timer || 2200,
+                    timerProgressBar: true,
+                    showConfirmButton: false,
+                }).then(function () {
+                    return true;
+                });
+            },
 
             /**
              * copyClipBoard
@@ -147,6 +167,7 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
                 this.syncEInvoice();
                 this.sendEInvoice();
                 this.deleteInvoice();
+                this.initSecretFields();
             },
 
             /**
@@ -314,7 +335,10 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
                         time++;
                     } else {
                         clearInterval(intervalVar);
-                        alert(WooPoPToFattureInCloud.api.localized.wait_timeout);
+                        WooPoPToFattureInCloud.api.notifyDialog(
+                            WooPoPToFattureInCloud.api.localized.wait_timeout,
+                            {icon: 'warning', timer: 2600}
+                        );
                         return false;
                     }
                 }, Number(interval * 1000));
@@ -658,7 +682,7 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
                             let docID = action.getAttribute('data-docid');
                             let id = action.getAttribute('data-id');
                             let provider = action.getAttribute('data-provider');
-                            let icon = action.querySelector('.dashicons');
+                            let icon = action.querySelector('.pop-action-icon');
                             if (icon) {
                                 icon.classList.add('spin');
                             }
@@ -785,6 +809,43 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
             },
 
             /**
+             * Secret fields: mask/reveal (native password type toggling) +
+             * copy to clipboard.
+             */
+            initSecretFields: function () {
+                let wraps = document.querySelectorAll('.wfc_secret_wrap');
+                wraps.forEach(function (wrap) {
+                    let field = wrap.querySelector('input[type="password"]');
+                    let toggleBtn = wrap.querySelector('.wfc_toggle_visibility');
+                    let copyBtn = wrap.querySelector('.wfc_copy_field');
+
+                    if (!field) {
+                        return;
+                    }
+
+                    if (toggleBtn) {
+                        toggleBtn.addEventListener('click', function () {
+                            let revealed = 'password' === field.getAttribute('type');
+                            field.setAttribute('type', revealed ? 'text' : 'password');
+                            toggleBtn.classList.toggle('is-revealed', revealed);
+                        });
+                    }
+
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', function () {
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(field.value);
+                            }
+                            copyBtn.classList.add('is-copied');
+                            setTimeout(function () {
+                                copyBtn.classList.remove('is-copied');
+                            }, 1200);
+                        });
+                    }
+                });
+            },
+
+            /**
              * Response Message
              *
              * @param response
@@ -792,6 +853,19 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
              */
             responseMessage: function (response, type) {
                 let message = '';
+                let overquotaPayload = typeof window.wcElInvExtractPopApiOverquotaPayload === 'function'
+                                       ? window.wcElInvExtractPopApiOverquotaPayload(response)
+                                       : null;
+
+                if (overquotaPayload && typeof window.wcElInvShowPopApiOverquotaDialog === 'function') {
+                    WooPoPToFattureInCloud.api.modalContainer.classList.add('close');
+                    WooPoPToFattureInCloud.api.modalContainer.classList.remove('open');
+                    WooPoPToFattureInCloud.api.modalContainer.classList.remove('success');
+                    WooPoPToFattureInCloud.api.modalContent.classList.add('close');
+                    WooPoPToFattureInCloud.api.modalContent.classList.remove('open');
+                    window.wcElInvShowPopApiOverquotaDialog(overquotaPayload);
+                    return;
+                }
 
                 console.table(response);
 
@@ -918,6 +992,7 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
                     'ajaxRequest',
                     'closePoUP',
                     'copyClipBoard',
+                    'initSecretFields',
                 );
 
                 this.init();
@@ -926,7 +1001,7 @@ window.WooPoPToFattureInCloud = window.WooPoPToFattureInCloud || {};
 
         window.addEventListener('load', function (evt) {
             WooPoPToFattureInCloud.api.construct();
-            console.log('WooPop to FattureInCloud - load');
+            console.log('POP to FattureInCloud - load');
         });
 
     }(_, window.jQuery, window.wfcScripts)

@@ -1,8 +1,9 @@
 <?php
+
 /**
  * GetF24ResponseTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -97,9 +98,7 @@ class GetF24ResponseTest extends TestCase
      */
     public function testGetF24Response()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\GetF24Response', $this->object);
     }
 
     /**
@@ -107,8 +106,6 @@ class GetF24ResponseTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertInstanceOf('\FattureInCloud\Model\F24', $this->object->getData());
     }
 }

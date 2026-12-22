@@ -129,6 +129,8 @@ abstract class OrderAbstract {
 	abstract function get_edit_user_url();
 	abstract function get_edit_order_url();
 
+	function refresh_meta_data(): void {}
+
 	function get_provider() {
 		return $this->provider->name();
 	}

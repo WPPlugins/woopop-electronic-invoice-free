@@ -1,6 +1,6 @@
 <?php
 /**
- * WooPop Wrapper for PHP DateTime which adds support for gmt/utc offset when a
+ * POP Wrapper for PHP DateTime which adds support for gmt/utc offset when a
  * timezone is absent
  *
  * @since   3.0.0

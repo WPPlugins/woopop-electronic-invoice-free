@@ -1,7 +1,8 @@
 <?php
+
 /**
  * SettingsApiTest
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -101,7 +102,7 @@ class SettingsApiTest extends TestCase
         $result = $apiInstance->createPaymentAccount($company_id, $create_payment_account_request);
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\CreatePaymentAccountResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 
     /**
@@ -128,7 +129,7 @@ class SettingsApiTest extends TestCase
         $result = $apiInstance->createPaymentMethod($company_id, $create_payment_method_request);
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\CreatePaymentMethodResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 
     /**
@@ -139,7 +140,7 @@ class SettingsApiTest extends TestCase
      */
     public function testDeletePaymentAccount()
     {
-        TestCase::assertEquals(1, 1);
+        $this->assertEquals(1, 1);
     }
 
     /**
@@ -150,7 +151,7 @@ class SettingsApiTest extends TestCase
      */
     public function testDeletePaymentMethod()
     {
-        TestCase::assertEquals(1, 1);
+        $this->assertEquals(1, 1);
     }
 
     /**
@@ -177,7 +178,7 @@ class SettingsApiTest extends TestCase
         $result = $apiInstance->getPaymentAccount($company_id, $payment_account_id);
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\GetPaymentAccountResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 
     /**
@@ -204,7 +205,7 @@ class SettingsApiTest extends TestCase
         $result = $apiInstance->getPaymentMethod($company_id, $payment_method_id);
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\GetPaymentMethodResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 
     /**
@@ -231,7 +232,7 @@ class SettingsApiTest extends TestCase
         $result = $apiInstance->modifyPaymentAccount($company_id, $modify_payment_account_request);
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\ModifyPaymentAccountResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
 
     /**
@@ -258,6 +259,68 @@ class SettingsApiTest extends TestCase
         $result = $apiInstance->modifyPaymentMethod($company_id, $modify_payment_method_request);
         $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\ModifyPaymentMethodResponse');
 
-        TestCase::assertEquals($obj, $result);
+        $this->assertEquals($obj, $result);
     }
+
+    /**
+     * Test case for getTaxProfile
+     *
+     * Get Tax Profile.
+     *
+     */
+    public function testGetTaxProfile()
+    {
+        $stream = '{ 
+            "data": {
+                "company_type": "individual",
+                "company_subtype": "artigiani",
+                "profession": "test",
+                "regime": "forfettario_5",
+                "rivalsa_name": "",
+                "default_rivalsa": 0,
+                "cassa_name": "",
+                "default_cassa": 0,
+                "default_cassa_taxable": 100,
+                "cassa2_name": "",
+                "default_cassa2": 0,
+                "default_cassa2_taxable": 0,
+                "default_withholding_tax": 0,
+                "default_withholding_tax_taxable": 100,
+                "default_other_withholding_tax": 0,
+                "enasarco": false,
+                "enasarco_type": "null",
+                "contributions_percentage": 0,
+                "med": false,
+                "default_vat": {
+                    "id": 66,
+                    "value": 0,
+                    "description": "Contribuenti forfettari",
+                    "notes": "Operazione non soggetta a IVA ai sensi dell\'art. 1, commi 54-89, Legge n. 190\/2014 e succ. modifiche\/integrazioni",
+                    "e_invoice": true,
+                    "ei_type": "2.2",
+                    "ei_description": "Non soggetta art. 1\/54-89 L. 190\/2014 e succ. modifiche\/integrazioni",
+                    "editable": false,
+                    "is_disabled": false,
+                    "default": true
+                }
+            }
+        }';
+        $mock = new MockHandler([new Response(
+            200,
+            ['Content-Type' => 'application/json'],
+            $stream
+        )]);
+
+        $handler = HandlerStack::create($mock);
+        $apiInstance = new \FattureInCloud\Api\SettingsApi(
+            new \GuzzleHttp\Client(['handler' => $handler])
+        );
+        $company_id = 2;
+        $result = $apiInstance->getTaxProfile($company_id);
+        $obj = ObjectSerializer::deserialize($stream, '\FattureInCloud\Model\GetTaxProfileResponse');
+
+        $this->assertEquals($obj, $result);
+    }
+
+
 }

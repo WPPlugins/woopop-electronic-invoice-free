@@ -7,4 +7,18 @@ $baseDir = dirname($vendorDir);
 
 return array(
     'Composer\\InstalledVersions' => $vendorDir . '/composer/InstalledVersions.php',
+    'WooPoPCozmosLabsPMS\\Functions\\Utils' => $baseDir . '/src/Functions/Utils.php',
+    'WooPoPCozmosLabsPMS\\Init' => $baseDir . '/src/Init.php',
+    'WooPoPCozmosLabsPMS\\Loader' => $baseDir . '/src/Loader.php',
+    'WooPoPCozmosLabsPMS\\LoaderInterface' => $baseDir . '/src/LoaderInterface.php',
+    'WooPoPCozmosLabsPMS\\Plugin' => $baseDir . '/src/Plugin.php',
+    'WooPoPCozmosLabsPMS\\Providers\\Order' => $baseDir . '/src/Providers/Order.php',
+    'WooPoPCozmosLabsPMS\\Providers\\OrderItem' => $baseDir . '/src/Providers/OrderItem.php',
+    'WooPoPCozmosLabsPMS\\Providers\\OrderRefund' => $baseDir . '/src/Providers/OrderRefund.php',
+    'WooPoPCozmosLabsPMS\\Providers\\OrdersProvider' => $baseDir . '/src/Providers/OrdersProvider.php',
+    'WooPoPCozmosLabsPMS\\Providers\\Product' => $baseDir . '/src/Providers/Product.php',
+    'WooPoPCozmosLabsPMS\\Providers\\ProductsProvider' => $baseDir . '/src/Providers/ProductsProvider.php',
+    'WooPoPCozmosLabsPMS\\Providers\\SubscriptionPlanDecorator' => $baseDir . '/src/Providers/SubscriptionPlanDecorator.php',
+    'WooPoPCozmosLabsPMS\\Providers\\TaxOrderItem' => $baseDir . '/src/Providers/TaxOrderItem.php',
+    'WooPoPCozmosLabsPMS\\Providers\\TaxesProvider' => $baseDir . '/src/Providers/TaxesProvider.php',
 );

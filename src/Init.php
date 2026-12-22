@@ -84,6 +84,7 @@ class Init
      */
     public function __wakeup()
     {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error -- standard singleton anti-clone/wakeup guard, not development code
         trigger_error(esc_html__('Cheatin&#8217; huh?', WC_EL_INV_TEXTDOMAIN), E_USER_ERROR);
     }
 
@@ -96,6 +97,7 @@ class Init
      */
     public function __clone()
     {
+        // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_trigger_error -- standard singleton anti-clone/wakeup guard, not development code
         trigger_error(esc_html__('Cheatin&#8217; huh?', WC_EL_INV_TEXTDOMAIN), E_USER_ERROR);
     }
 

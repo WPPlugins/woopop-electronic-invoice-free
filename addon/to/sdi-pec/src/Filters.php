@@ -3,7 +3,6 @@
  * Filters.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     POP <info@popapi.io>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -29,6 +28,8 @@ namespace WooPoPToSdIPec;
 
 use WcElectronInvoice\Admin\Settings\OptionPage;
 use function WcElectronInvoice\Functions\disableInvoiceOnOrderTotalZero;
+use function WcElectronInvoice\Functions\popActionIcon;
+use function WcElectronInvoice\Functions\sanMarinoSupport;
 use function WooPoPToSdIPec\Functions\filterInput;
 use function WooPoPToSdIPec\Functions\getActiveApi;
 use function WooPoPToSdIPec\Functions\wcOrderClassName;
@@ -40,7 +41,6 @@ if (! defined('ABSPATH')) {
 /**
  * Class Filters
  *
- * @since  ${SINCE}
  * @author POP <info@popapi.io>
  */
 class Filters
@@ -78,8 +78,7 @@ class Filters
             $smtpHostPl   = __('Server host SMTP', WP_FATT_SDI_PEC_TEXTDOMAIN);
             $smtpSecurePl = __('Tipo di autenticazione e numero della porta', WP_FATT_SDI_PEC_TEXTDOMAIN);
 
-            $linkText  = "<span class='dashicons dashicons-admin-users'></span> " . __('Save',
-                    WP_FATT_SDI_PEC_TEXTDOMAIN);
+            $linkText  = __('Save', WP_FATT_SDI_PEC_TEXTDOMAIN);
             $loginText = __('SMTP Credentials:', WP_FATT_SDI_PEC_TEXTDOMAIN);
 
             // Get current login data
@@ -96,15 +95,25 @@ class Filters
 
             $output .= "<strong class='login_title'>{$loginText}</strong>";
 
+            $output .= "<label for='wsdipec_smtp_user'>{$smtpUserPl}</label>";
             $output .= "<input id='wsdipec_smtp_user' type='text' value='{$currentSmtpUser}' name='smtp_user' placeholder='{$smtpUserPl}'>";
             $output .= "<p><label for='wsdipec_smtp_pass_expiration'><b>" .
                        esc_html__('2FA Password Expiration:', WP_FATT_SDI_PEC_TEXTDOMAIN) . "</b></label><br>" .
                        "<input name='wsdipec_smtp_pass_expiration' type='date' value='$currentSmtpExpiredPassDate' id='wsdipec_smtp_pass_expiration'><br><small>" .
-                       sprintf("%s <a href='https://help.popapi.io/come-configurare-addon-per-invio-a-sdi-via-pec/' target='_blank'>%s</a>",
+                       sprintf("%s <a href='https://docs.popapi.io/it/guides/integrations/sdi-via-pec/' target='_blank'>%s</a>",
                            esc_html__('Set the expiration date for the password used for authentication. This field is optional. Make sure to create an Application Password required for two-factor authentication.',
                                WP_FATT_SDI_PEC_TEXTDOMAIN),
                            esc_html__('Check the guide to create an Application Password.', WP_FATT_SDI_PEC_TEXTDOMAIN)) . "</small></p>";
-            $output .= "<input id='wsdipec_smtp_pass' type='password' value='{$currentSmtpPass}' name='smtp_pass' placeholder='{$smtpPassPl}'>";
+            $output .= "<label for='wsdipec_smtp_pass'>{$smtpPassPl}</label>";
+            $output .= sprintf('<span class="wsdipec_secret_wrap"><input id="wsdipec_smtp_pass" type="password" value="%s" name="smtp_pass" placeholder="%s"><button type="button" class="wsdipec_toggle_visibility" title="%s">%s</button><button type="button" class="wsdipec_copy_field" title="%s">%s</button></span>',
+                $currentSmtpPass,
+                $smtpPassPl,
+                __('Show/Hide', WP_FATT_SDI_PEC_TEXTDOMAIN),
+                popActionIcon('eye') . popActionIcon('eye-off'),
+                __('Copy', WP_FATT_SDI_PEC_TEXTDOMAIN),
+                popActionIcon('copy') . popActionIcon('check')
+            );
+            $output .= "<label for='wsdipec_smtp_host'>{$smtpHostPl}</label>";
             $output .= "<input id='wsdipec_smtp_host' type='text' value='{$currentSmtpHost}' name='smtp_host' placeholder='{$smtpHostPl}'>";
             $output .= "<select id='wsdipec_smtp_secure' type='text' name='smtp_secure'>";
             $output .= "<option value>{$smtpSecurePl}...</option>";
@@ -155,10 +164,8 @@ class Filters
             return $output;
         }
 
-        $text     = __('Send', WP_FATT_SDI_PEC_TEXTDOMAIN) .
-                    "<span class='dashicons dashicons-cloud-upload'></span>";
-        $textSent = __('Sent', WP_FATT_SDI_PEC_TEXTDOMAIN) .
-                    "<span class='dashicons dashicons-yes-alt'></span>";
+        $text     = __('Send', WP_FATT_SDI_PEC_TEXTDOMAIN);
+        $textSent = __('Sent', WP_FATT_SDI_PEC_TEXTDOMAIN);
         $class    = '';
 
         // Disabled if signed send
@@ -168,7 +175,7 @@ class Filters
             $class    = 'imported';
 
             $output .= '<div class="wsdipec_invoice_actions_wrapper">';
-            $output .= "<a {$disabled} href='javascript:;' class='{$class} api-action upload button button-primary'>{$text}</a>";
+            $output .= "<a {$disabled} title='{$text}' href='javascript:;' class='{$class} api-action upload button button-primary'>" . popActionIcon('check') . '</a>';
             $output .= '</div>';
 
             return $output;
@@ -180,7 +187,7 @@ class Filters
             $disabled = '';
         }
 
-        return $output . "<a {$disabled} href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' class='{$class} api-action upload button button-primary' id='api_import_{$id}'>{$text}</a>";
+        return $output . "<a {$disabled} title='{$text}' href='javascript:;' data-provider='{$provider}' data-id='{$id}' data-otype='{$orderType}' data-ctype='{$choiceType}' class='{$class} api-action upload button button-primary' id='api_import_{$id}'>" . popActionIcon('upload') . '</a>';
     }
 
     /**
@@ -222,9 +229,15 @@ class Filters
             return;
         }
 
+        $customerType = $order->get_meta('_billing_invoice_type') ?: false;
+        $sanMarinoSupport = sanMarinoSupport();
+        if ('private' === $customerType && 'SM' === $sanMarinoSupport->shopCountry) {
+            return;
+        }
+
         if ($order instanceof $orderClass) {
             // Title
-            $text = __('Fatture SdI PEC actions', WP_FATT_SDI_PEC_TEXTDOMAIN);
+            $text = __('Fatture SdI PEC', WP_FATT_SDI_PEC_TEXTDOMAIN);
 
             $output   = '<div class="wsdipec_order_actions_wrapper">';
             $output   .= "<hr><h4>{$text}:</h4>";
@@ -272,6 +285,12 @@ class Filters
             return;
         }
 
+        $customerType = $parentOrder->get_meta('_billing_invoice_type') ?: false;
+        $sanMarinoSupport = sanMarinoSupport();
+        if ('private' === $customerType && 'SM' === $sanMarinoSupport->shopCountry) {
+            return;
+        }
+
         $itemDAta = array(
             'provider'    => 'woocommerce',
             'order_type'  => 'shop_order_refund',
@@ -280,7 +299,7 @@ class Filters
         );
 
         // Title
-        $text = __('Fatture SdI PEC actions', WP_FATT_SDI_PEC_TEXTDOMAIN);
+        $text = __('Fatture SdI PEC', WP_FATT_SDI_PEC_TEXTDOMAIN);
 
         $output .= '</<tr><tr class="refund wc_el_inv__refund-invoice"><td></td><td colspan="7">';
         $output .= '<div class="wsdipec_order_actions_wrapper">';

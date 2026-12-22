@@ -1,8 +1,9 @@
 <?php
+
 /**
  * ListF24ResponsePageTest
  *
- * PHP version 7.3
+ * PHP version 7.4
  *
  * @category Class
  * @package  FattureInCloud
@@ -111,9 +112,7 @@ class ListF24ResponsePageTest extends TestCase
      */
     public function testListF24ResponsePage()
     {
-        foreach ($this->array as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object);
-        }
+        $this->assertInstanceOf(\FattureInCloud\Model\ListF24ResponsePage::class, $this->object);
     }
 
     /**
@@ -121,8 +120,6 @@ class ListF24ResponsePageTest extends TestCase
      */
     public function testPropertyData()
     {
-        foreach ($this->array['data'] as $key => $value) {
-            Testcase::assertArrayHasKey($key, $this->object['data']);
-        }
+        $this->assertIsArray($this->object->getData());
     }
 }

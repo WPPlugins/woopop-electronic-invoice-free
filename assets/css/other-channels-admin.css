@@ -1,0 +1,40 @@
+/* Admin styles of the invoice channels a channel-vertical package does not target: the Fatture in Cloud
+   add-on locks the numeration fields. Loaded after wc-inv-admin.css. */
+
+/* fic addon */
+.wc_el_inv-fic-addon.current-setting_section_xml .wrap .woopop-invoices td.invoice_number input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_digits input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .reset_numerations input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_invoice input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year_format input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_invoice input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_receipt input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note_receipt input[disabled=disabled],
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note_receipt input[disabled=disabled] {
+  background-color: #eee;
+}
+
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_digits th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .reset_numerations th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_invoice th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .suffix_year_format th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_invoice th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_receipt th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .numeration_credit_note_receipt th,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap .form-table .number_next_credit_note_receipt th {
+  color: #999;
+}
+
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_invoice_next_number,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_receipt_next_number,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_credit_note_next_number,
+.wc_el_inv-fic-addon.current-setting_section_numeration .wrap #edit_credit_note_receipt_next_number {
+  pointer-events: none !important;
+  cursor:         not-allowed !important;
+}

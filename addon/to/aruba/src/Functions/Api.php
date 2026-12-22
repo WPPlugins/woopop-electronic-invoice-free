@@ -2,8 +2,6 @@
 /**
  * Api.php
  *
- * @since      ${SINCE}
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
  *
@@ -31,9 +29,13 @@ use WcElectronInvoice\Xml\CreateXml;
 use WooPoPToFattureAruba\Api;
 use WooPoPToFattureAruba\Jobs;
 use WooPoPToFattureAruba\TimeZone;
+use function WcElectronInvoice\Functions\fsCopy;
+use function WcElectronInvoice\Functions\fsDelete;
+use function WcElectronInvoice\Functions\fsPutContents;
+use function WcElectronInvoice\Functions\getSecureTempDir;
 use function WcElectronInvoice\Functions\getXmlFromOrder;
 use function WcElectronInvoice\Functions\isXml;
-use function WcElectronInvoice\Functions\stripTags;
+use function WcElectronInvoice\Functions\plainTextFromHtml;
 
 if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
@@ -67,7 +69,7 @@ function resetApi($delete = false)
         delete_option('waf_refresh_token');
 
         if (intval($reset) === 1) {
-            wp_redirect(admin_url('admin.php?page=wc_el_inv-options-page&tab=addon'));
+            wp_redirect(\WcElectronInvoice\Admin\AdminRoute::url('addon'));
             die();
         }
     }
@@ -161,8 +163,6 @@ function authSignIn($background = false)
         die();
     }
 
-    // Store login check
-    update_option('waf_store_login', true);
     update_option('waf_api_uid', "{$apiUid}");
     update_option('waf_api_key', "{$apiKey}");
 
@@ -184,6 +184,8 @@ function authSignIn($background = false)
         $data = json_decode($response->getBody());
 
         if ($data && $data->token_type === 'bearer') {
+            // Store login state only after successful authentication
+            update_option('waf_store_login', true);
             // Store access_token and refresh_token
             updateTokenData($data);
 
@@ -214,6 +216,7 @@ function authSignIn($background = false)
                 return true;
             }
         } else {
+            delete_option('waf_store_login');
             $responseArgs = array(
                 'message' => esc_html__('Invalid OAuth request', WP_FATT_ARUBA_TEXTDOMAIN),
                 'data'    => $data,
@@ -235,7 +238,7 @@ function authSignIn($background = false)
                 return false;
             }
         }
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         if (400 === $e->getCode()) {
             $dataException = array(
                 'message'   => esc_html__('Error, The token is expired.', WP_FATT_ARUBA_TEXTDOMAIN),
@@ -250,6 +253,8 @@ function authSignIn($background = false)
             wp_send_json($dataException);
             die();
         }
+
+        delete_option('waf_store_login');
 
         $traceString = '';
         if ('dev' === WP_FATT_ARUBA) {
@@ -375,7 +380,7 @@ function refreshOAuthToken($background = false)
                     return false;
                 }
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $traceString = '';
             if ('dev' === WP_FATT_ARUBA) {
                 $traceString = ' Trace: ' . $e->getTraceAsString();
@@ -433,7 +438,10 @@ function uploadInvoice()
     // Return if invoice is sent
     $scheduledCronJob = get_option('waf_scheduled_events');
     $checkSent        = \WcElectronInvoice\Functions\getPostMeta('_invoice_sent', null, $orderID, true, 'order', $provider);
-    if ('on' === $scheduledCronJob && 'feCronJobUploadRequest' === $ajaxAction && 'sent' === $checkSent) {
+    if ('on' === $scheduledCronJob &&
+        \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest']) &&
+        'sent' === $checkSent
+    ) {
         return;
     }
 
@@ -441,7 +449,7 @@ function uploadInvoice()
     $order   = \WcElectronInvoice\Providers\OrderQuery::instance()->getProviderOrder($orderID, $provider);
 
     // auto refreshOAuthToken
-    if ($ajaxAction !== 'feCronJobUploadRequest' &&
+    if (\WcElectronInvoice\Functions\shouldRespondWithImmediateError($ajaxAction, ['feCronJobUploadRequest']) &&
         (! $apiData->expireAccessToken || (int)$apiData->expireAccessToken < time())
     ) {
         refreshOAuthToken(true);
@@ -457,7 +465,7 @@ function uploadInvoice()
           $order instanceof $wcOrderRefundClass))
     ) {
 
-        // Get WooPOP XML
+        // Get POP XML
         $key = get_option('wc_el_inv-secret-api-key');
         // Order ID
         $orderID = $order->get_id();
@@ -470,7 +478,8 @@ function uploadInvoice()
         $xml             = false;
         $isXmlFromRemoTe = false;
         $validXML        = false;
-        if('feCronJobUploadRequest' !== $ajaxAction) {
+        if (\WcElectronInvoice\Functions\shouldRespondWithImmediateError($ajaxAction,
+                ['feCronJobUploadRequest'])) {
             $url = esc_url_raw(add_query_arg([
                 CreateXml::LIST_TYPE => $orderID,
                 'provider'           => $provider,
@@ -478,6 +487,7 @@ function uploadInvoice()
                 'format'             => 'xml',
                 'choice_type'        => $choiceType,
                 'addon'              => 'fatturearuba',
+                '_wpnonce'           => \WcElectronInvoice\Xml\ExportRequest::nonce(),
                 'v'                  => time(),
             ], site_url('/' . \WcElectronInvoice\EndPoint\Endpoints::ENDPOINT)));
             $xml = wp_remote_get($url, \WcElectronInvoice\Functions\getSessionCookieArgs('application/xml'));
@@ -489,22 +499,31 @@ function uploadInvoice()
         }
 
         // Fallback for get XML
-        if (! is_object($isXmlFromRemoTe) && ! $validXML) {
+        if ((is_object($isXmlFromRemoTe) && ! $validXML) || ! $isXmlFromRemoTe) {
             // Get xml from order
-            $xml = getXmlFromOrder($order);
+            $xml = getXmlFromOrder($order, 'aruba');
         }
 
         // Is valid XML ?
         $isXml = isXml($xml);
+        $overquotaPayload = \WcElectronInvoice\Functions\extractPopApiOverquotaUiPayload($xml);
 
         // Not valid ?
         if (! $isXml->valid) {
+            if (is_array($overquotaPayload)) {
+                wp_send_json($overquotaPayload, (int)($overquotaPayload['status'] ?? 500));
+                die();
+            }
+
+            $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('aruba', 'xml_invalid');
             $noXmlResponse = array(
                 'title'   => __('Oops, something is wrong!', WP_FATT_ARUBA_TEXTDOMAIN),
                 'errors'  => $isXml->errors,
                 'xml'     => $isXml->xml,
-                'message' => __('Request error: xml not valid', WP_FATT_ARUBA_TEXTDOMAIN),
-                'code'    => 501,
+                'message' => \WcElectronInvoice\Xml\DocumentBlockedException::lastMessage()
+                    ?: \WcElectronInvoice\Xml\CreditNoteSupport::messageForOrder($order)
+                    ?: __('Request error: xml not valid', WP_FATT_ARUBA_TEXTDOMAIN),
+                'code'    => $uploadError['code'],
             );
 
             // Send error email
@@ -523,17 +542,60 @@ function uploadInvoice()
             die();
         }
 
+        $lockKey = \WcElectronInvoice\Functions\buildDbLockKey('aruba', 'upload_invoice', (int)$orderID,
+            (string)$provider, (string)$choiceType);
+        $lockDecision = \WcElectronInvoice\Functions\evaluateLockBusyDecision(
+            \WcElectronInvoice\Functions\acquireDbLock($lockKey, 0),
+            \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest'])
+        );
+        if (! $lockDecision['continue']) {
+            if ($lockDecision['respond_error']) {
+                $lockError = \WcElectronInvoice\Functions\mapLockBusyError('aruba', 'upload_invoice');
+                wp_send_json(array(
+                    'message' => __('Action skipped: another upload process is already running for this order.',
+                        WP_FATT_ARUBA_TEXTDOMAIN),
+                    'orderID' => $orderID,
+                    'code'    => $lockError['code'],
+                ));
+                die();
+            }
+
+            return;
+        }
+
         try {
             // XML in Base64
             $xmlB64 = base64_encode($xml);
 
-            $body = array(
-                'dataFile'        => $xmlB64,
-                'credential'      => '',
-                'domain'          => '',
-                'senderPIVA'      => '',
-                'skipExtraSchema' => false,
-            );
+            $body = \WcElectronInvoice\Functions\buildArubaUploadPayload($xmlB64);
+
+            // Sandbox dry-run: Aruba has no test environment of its own -- a "sandbox"
+            // upload here would still be a real invoice, just uncharged (see
+            // docs/fic-aruba-pec-sandbox-dry-run-plan.md). Validate/build everything
+            // locally, then stop before the real Aruba call: never touch order meta,
+            // never charge a credit (chargeSendCredit() is only reached further down,
+            // past this branch, so it is never called here).
+            if ('sandbox' === \WcElectronInvoice\Functions\getPopApiEnvironment()) {
+                \WooPoPToFattureAruba\Functions\log(WP_FATT_ARUBA_NAME . ' dry-run (sandbox): upload skipped for order ' . $orderID);
+
+                $dryRunArgs = \WooPoPToFattureAruba\Functions\buildArubaSandboxDryRunResponse($body, $orderID);
+
+                if ('on' === $scheduledCronJob &&
+                    \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest']) &&
+                    'sent' !== $checkSent
+                ) {
+                    \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+                    return (object)array(
+                        'fileName' => null,
+                        'status'   => $dryRunArgs['code'],
+                        'dry_run'  => true,
+                    );
+                }
+
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
+                wp_send_json($dryRunArgs);
+                die();
+            }
 
             $baseUri = getActiveApi()->apiWsUrl;
             $uri     = $baseUri . \WooPoPToFattureAruba\Api::$routes['upload'];
@@ -555,20 +617,48 @@ function uploadInvoice()
             if (property_exists($responseData, 'uploadFileName') && 200 === $response->getStatusCode()) {
                 // Synchronous Controls
                 // @see https://fatturazioneelettronica.aruba.it/apidoc/docs.html#synchronous-checks
-                if ("0000" !== $responseData->errorCode && $responseData->uploadFileName === '') {
+                if ("0000" !== $responseData->errorCode ||
+                    ! \WcElectronInvoice\Functions\canMarkInvoiceSentWithUploadFileName($responseData->uploadFileName)
+                ) {
+                    $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('aruba', 'upload_failed');
                     $responseArgs = array(
                         'body'           => $responseData,
-                        'message'        => $responseData->errorDescription,
+                        'message'        => ! empty($responseData->errorDescription) ? $responseData->errorDescription : __('Invoice upload error!',
+                            WP_FATT_ARUBA_TEXTDOMAIN),
                         'orderID'        => $orderID,
                         'jobForceSignIn' => $jobForceSignIn,
                         'requestURI'     => $uri,
-                        'code'           => $response->getStatusCode(),
+                        'code'           => $uploadError['code'],
                     );
                 } else {
                     $order->update_meta('waf-upload_file_name', $responseData->uploadFileName);
-                    $order->update_meta('_invoice_sent', 'sent');
+                    if (\WcElectronInvoice\Functions\canMarkInvoiceSentWithUploadFileName($responseData->uploadFileName)) {
+                        $order->update_meta('_invoice_sent', 'sent');
+                    }
                     // Save
                     $order->save();
+
+                    // Charge the send credit only now, after Aruba has confirmed
+                    // the invoice was actually uploaded — see docs/fic-aruba-pec-send-credit-plan.md.
+                    // Use POP's own assigned invoice/credit-note number: it's logged as
+                    // document_number on pop-api and is user-visible there, so it must be a
+                    // real, meaningful number rather than an internal correlation string.
+                    // Credit notes use a dedicated meta key, not order_number_invoice — same
+                    // branching as WooPoPToSdIPec\Functions\wcOrderInvoiceNumber().
+                    $sentDocumentNumber = 'shop_order_refund' === $order->get_type()
+                        ? $order->get_meta("refund_number_invoice-{$order->get_id()}")
+                        : $order->get_meta('order_number_invoice');
+                    // Routed through SendCreditRetryQueue rather than calling
+                    // chargeSendCredit() directly — see its docblock (or the equivalent
+                    // comment in the FIC addon) for why a plain call here isn't durable
+                    // against a lost response or a mid-request crash.
+                    \WcElectronInvoice\SendCreditRetryQueue::charge(
+                        $order,
+                        'aruba',
+                        (string)$sentDocumentNumber,
+                        (string)$order->get_id()
+                    );
+
                     $responseArgs = array(
                         'body'           => $responseData,
                         'message'        => sprintf('%s:%s - %s',
@@ -583,13 +673,14 @@ function uploadInvoice()
                     );
                 }
             } else {
+                $uploadError = \WcElectronInvoice\Functions\mapUploadPreconditionError('aruba', 'upload_failed');
                 $responseArgs = array(
                     'body'           => $responseData,
                     'message'        => __('Invoice upload error!', WP_FATT_ARUBA_TEXTDOMAIN),
                     'orderID'        => $orderID,
                     'jobForceSignIn' => $jobForceSignIn,
                     'requestURI'     => $uri,
-                    'code'           => $response->getStatusCode(),
+                    'code'           => $uploadError['code'],
                 );
             }
 
@@ -618,18 +709,20 @@ function uploadInvoice()
 
             // Cron Job return data
             if ('on' === $scheduledCronJob &&
-                'feCronJobUploadRequest' === $ajaxAction &&
+                \WcElectronInvoice\Functions\isBackgroundExecutionMode($ajaxAction, ['feCronJobUploadRequest']) &&
                 'sent' !== $checkSent
             ) {
+                \WcElectronInvoice\Functions\releaseDbLock($lockKey);
                 return (object)array(
                     'fileName' => property_exists($responseData, 'uploadFileName') ? $responseData->uploadFileName : null,
                     'status'   => $responseArgs['code'],
                 );
             }
 
+            \WcElectronInvoice\Functions\releaseDbLock($lockKey);
             wp_send_json($responseArgs);
             die();
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             if (401 === $e->getCode()) {
                 $dataException = array(
                     'message'   => esc_html__('Unauthorized: the Token seems to be invalid, update it!',
@@ -660,6 +753,7 @@ function uploadInvoice()
             \WooPoPToFattureAruba\Functions\log(WP_FATT_ARUBA_NAME . ' ' . print_r($dataException,
                     true));
 
+            \WcElectronInvoice\Functions\releaseDbLock($lockKey);
             wp_send_json($dataException);
             die();
         }
@@ -769,12 +863,15 @@ function getDocumentState()
             if (class_exists('WC_Email_Customer_Invoice')) {
                 // Set attachments
                 add_filter('woocommerce_email_attachments',
-                    function ($attachments, $emailID, $order, $wcEmail) use ($pdfFile, $responseData) {
-                        $pdfPath = \WooPoPToFattureAruba\Plugin::getPluginDirPath('/tempPdf/invoice.pdf');
-                        file_put_contents($pdfPath, $pdfFile);
-                        if ($pdfPath) {
-                            $attachments[] = \WooPoPToFattureAruba\Plugin::getPluginDirPath('/tempPdf') . '/invoice.pdf';
+                    function ($attachments, $emailID, $order, $wcEmail) use ($pdfFile, $responseData, $orderID) {
+                        $pdfDir      = getSecureTempDir('pdf');
+                        $scratchPath = $pdfDir . wp_generate_uuid4() . '.pdf';
+                        $finalPath   = $pdfDir . 'proforma-' . (int)$orderID . '.pdf';
+
+                        if (fsPutContents($scratchPath, $pdfFile) && fsCopy($scratchPath, $finalPath)) {
+                            $attachments[] = $finalPath;
                         }
+                        fsDelete($scratchPath);
 
                         return $attachments;
                     }, PHP_INT_MAX, 4);
@@ -791,17 +888,16 @@ function getDocumentState()
                     unset($responseData->pdfFile);
                     $responseArgs['emailSending'] = 1;
                     $responseArgs['message']      = __('Sent PDF Pro Forma', WP_FATT_ARUBA_TEXTDOMAIN);
-                    $responseArgs['invoiceLink']  = \WooPoPToFattureAruba\Plugin::getPluginDirUrl('/tempPdf') . '/invoice.pdf';
                 } else {
-                    $order->update_meta_data('waf-sending_proforma', false);
                     $responseArgs['emailSending'] = 0;
                     $responseArgs['message']      = __('Error Sending PDF Pro Forma - Order null',
                         WP_FATT_ARUBA_TEXTDOMAIN);
-                    $responseArgs['invoiceLink']  = null;
                 }
 
                 // Save
-                $order->save();
+                if ($order instanceof \WC_Order) {
+                    $order->save();
+                }
             }
         }
 
@@ -819,7 +915,7 @@ function getDocumentState()
 
         wp_send_json($responseArgs);
         die();
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         if (401 === $e->getCode()) {
             $dataException = array(
                 'message'   => esc_html__('Unauthorized: the Token seems to be invalid, update it!',
@@ -920,32 +1016,49 @@ function getDocumentNotify()
                     $type = $notification->docType;
 
                     // Send Proforma PDF
-                    if (! $sendScheduled && (
-                            // State RC condition
-                            'RC' === $type ||
-                            // Private and state MC condition
-                            ('MC' === $type && 'private' === $invoiceType) ||
-                            // Pec or sdi type 0000000 condition and state (RC/MC) condition
-                            (('RC' === $type || 'MC' === $type) &&
-                             ($sdiType === '0000000' ||
-                              preg_match(\WooPoPToFattureAruba\Api::$regexPEC, $sdiType) ||
-                              preg_match(\WooPoPToFattureAruba\Api::$regexLEGALMAIL, $sdiType)
-                             )) ||
-                            // Filter for always allowed proforma
-                            true === apply_filters('waf_always_scheduled_proforma', false, $order,
-                                $responseData->notifications))
-                    ) {
-                        $nextScheduled = wp_next_scheduled(
-                            'WooPoPToFattureArubaJobsScheduledSendProformaInvoicePdf',
-                            [$order->get_id(), $docName, true]
+                    if (! $sendScheduled) {
+                        // State RC condition
+                        $isStateRC      = $type === 'RC';
+                        // Private and state MC condition
+                        $isPrivateMC    = ($type === 'MC' && $invoiceType === 'private');
+                        // State RC/MC condition
+                        $isStateRCorMC  = in_array($type, ['RC', 'MC'], true);
+
+                        // Pec or sdi type 0000000 condition and state (RC/MC) condition
+                        $isSdiPecEmail  = (
+                            $sdiType === '0000000' ||
+                            preg_match(\WooPoPToFattureAruba\Api::$regexPEC, $sdiType) ||
+                            preg_match(\WooPoPToFattureAruba\Api::$regexLEGALMAIL, $sdiType) ||
+                            filter_var($sdiType, FILTER_VALIDATE_EMAIL) !== false
                         );
-                        if (! $nextScheduled) {
-                            Jobs::scheduled(
+
+                        // Filter for always allowed proforma
+                        $alwaysAllowed  = apply_filters(
+                            'waf_always_scheduled_proforma',
+                            false,
+                            $order,
+                            $responseData->notifications
+                        );
+
+                        if (
+                            $isStateRC ||
+                            $isPrivateMC ||
+                            ($isStateRCorMC && $isSdiPecEmail) ||
+                            $alwaysAllowed
+                        ) {
+                            $nextScheduled = wp_next_scheduled(
                                 'WooPoPToFattureArubaJobsScheduledSendProformaInvoicePdf',
-                                [$order->get_id(), $docName, true],
-                                Jobs::jobTiming('email')
+                                [$order->get_id(), $docName, $provider]
                             );
-                            $sendScheduled = true;
+
+                            if (! $nextScheduled) {
+                                Jobs::scheduled(
+                                    'WooPoPToFattureArubaJobsScheduledSendProformaInvoicePdf',
+                                    [$order->get_id(), $docName, $provider],
+                                    Jobs::jobTiming('email')
+                                );
+                                $sendScheduled = true;
+                            }
                         }
                     }
 
@@ -975,14 +1088,14 @@ function getDocumentNotify()
                                 $time          = Jobs::jobTiming('notify');
                                 $nextScheduled = wp_next_scheduled(
                                     'WooPoPToFattureArubaJobsScheduledNotify',
-                                    [$order->get_id(), $notification->fileName]
+                                    [$order->get_id(), $notification->fileName, $provider]
                                 );
                                 if (! $nextScheduled) {
                                     $newScheduledMessage = __('New schedule for the notification set',
                                         WP_FATT_ARUBA_TEXTDOMAIN);
                                     Jobs::scheduled(
                                         'WooPoPToFattureArubaJobsScheduledNotify',
-                                        [$order->get_id(), $notification->fileName],
+                                        [$order->get_id(), $notification->fileName, $provider],
                                         $time
                                     );
                                 }
@@ -1000,12 +1113,12 @@ function getDocumentNotify()
                 if (true === apply_filters('waf_always_scheduled_proforma', false, $order, array())) {
                     $nextScheduled = wp_next_scheduled(
                         'WooPoPToFattureArubaJobsScheduledSendProformaInvoicePdf',
-                        [$order->get_id(), $docName, true]
+                        [$order->get_id(), $docName, $provider]
                     );
                     if (! $nextScheduled) {
                         Jobs::scheduled(
                             'WooPoPToFattureArubaJobsScheduledSendProformaInvoicePdf',
-                            [$order->get_id(), $docName, true],
+                            [$order->get_id(), $docName, $provider],
                             Jobs::jobTiming('email')
                         );
                     }
@@ -1018,13 +1131,13 @@ function getDocumentNotify()
                     $time          = Jobs::jobTiming('notify');
                     $nextScheduled = wp_next_scheduled(
                         'WooPoPToFattureArubaJobsScheduledNotify',
-                        [$order->get_id(), $docName]
+                        [$order->get_id(), $docName, $provider]
                     );
                     if (! $nextScheduled) {
                         $newScheduledMessage = __('New schedule for the notification set', WP_FATT_ARUBA_TEXTDOMAIN);
                         Jobs::scheduled(
                             'WooPoPToFattureArubaJobsScheduledNotify',
-                            [$order->get_id(), $docName],
+                            [$order->get_id(), $docName, $provider],
                             $time
                         );
                     }
@@ -1035,7 +1148,7 @@ function getDocumentNotify()
         $notificationMessagesText = '';
         if (! empty($notificationMessages)) {
             foreach ($notificationMessages as $notificationMessage) {
-                $notificationMessagesText .= $notificationMessage['date'] . "\n" . stripTags($notificationMessage['message']) . "\n";
+                $notificationMessagesText .= $notificationMessage['date'] . "\n" . plainTextFromHtml($notificationMessage['message'], true) . "\n";
             }
         } else {
             $timeZone = new TimeZone();
@@ -1102,7 +1215,7 @@ function getDocumentNotify()
 
         wp_send_json($responseArgs);
         die();
-    } catch (\Exception $e) {
+    } catch (\Throwable $e) {
         if (401 === $e->getCode()) {
             $dataException = array(
                 'message'   => esc_html__('Unauthorized: the Token seems to be invalid, update it!',

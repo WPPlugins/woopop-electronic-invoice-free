@@ -6,7 +6,7 @@ window.WooPoPToFattureAruba = window.WooPoPToFattureAruba || {};
         "use strict";
 
         /**
-         * WooPoPToFattureAruba.api
+         * POPToFattureAruba.api
          */
         WooPoPToFattureAruba.api = {
 
@@ -115,6 +115,44 @@ window.WooPoPToFattureAruba = window.WooPoPToFattureAruba || {};
                 this.sendInvoicePDF();
                 this.getDocumentNotify();
                 this.afterLogOut();
+                this.initSecretFields();
+            },
+
+            /**
+             * Secret fields: mask/reveal (native password type toggling) +
+             * copy to clipboard.
+             */
+            initSecretFields: function () {
+                let wraps = document.querySelectorAll('.waf_secret_wrap');
+                wraps.forEach(function (wrap) {
+                    let field = wrap.querySelector('input[type="password"]');
+                    let toggleBtn = wrap.querySelector('.waf_toggle_visibility');
+                    let copyBtn = wrap.querySelector('.waf_copy_field');
+
+                    if (!field) {
+                        return;
+                    }
+
+                    if (toggleBtn) {
+                        toggleBtn.addEventListener('click', function () {
+                            let revealed = 'password' === field.getAttribute('type');
+                            field.setAttribute('type', revealed ? 'text' : 'password');
+                            toggleBtn.classList.toggle('is-revealed', revealed);
+                        });
+                    }
+
+                    if (copyBtn) {
+                        copyBtn.addEventListener('click', function () {
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(field.value);
+                            }
+                            copyBtn.classList.add('is-copied');
+                            setTimeout(function () {
+                                copyBtn.classList.remove('is-copied');
+                            }, 1200);
+                        });
+                    }
+                });
             },
 
             /**
@@ -409,6 +447,19 @@ window.WooPoPToFattureAruba = window.WooPoPToFattureAruba || {};
              */
             responseMessage: function (response, type) {
                 let message = '';
+                let overquotaPayload = typeof window.wcElInvExtractPopApiOverquotaPayload === 'function'
+                                       ? window.wcElInvExtractPopApiOverquotaPayload(response)
+                                       : null;
+
+                if (overquotaPayload && typeof window.wcElInvShowPopApiOverquotaDialog === 'function') {
+                    WooPoPToFattureAruba.api.modalContainer.classList.add('close');
+                    WooPoPToFattureAruba.api.modalContainer.classList.remove('open');
+                    WooPoPToFattureAruba.api.modalContainer.classList.remove('success');
+                    WooPoPToFattureAruba.api.modalContent.classList.add('close');
+                    WooPoPToFattureAruba.api.modalContent.classList.remove('open');
+                    window.wcElInvShowPopApiOverquotaDialog(overquotaPayload);
+                    return;
+                }
 
                 // Not found
                 if (!response) {
@@ -568,6 +619,7 @@ window.WooPoPToFattureAruba = window.WooPoPToFattureAruba || {};
                     'ajaxRequest',
                     'closePoUP',
                     'afterLogOut',
+                    'initSecretFields',
                 );
 
                 this.init();
@@ -576,7 +628,7 @@ window.WooPoPToFattureAruba = window.WooPoPToFattureAruba || {};
 
         window.addEventListener('load', function (evt) {
             WooPoPToFattureAruba.api.construct();
-            console.log('WooPop to Fatture Aruba - load');
+            console.log('POP to Fatture Aruba - load');
         });
 
     }(_, window.jQuery, window.wafScripts)

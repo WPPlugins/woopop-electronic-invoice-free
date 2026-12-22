@@ -34,6 +34,11 @@ class OrderQuery
         $orders = array();
 
         foreach ($this->ordersProviders as $provider) {
+            if (! empty($args['provider']) && 'all' !== $args['provider']) {
+                if ($provider->name() !== $args['provider']) {
+                    continue;
+                }
+            }
 
             foreach ($provider->getOrders($args) as $order) {
 				$orders[] = $order;
@@ -41,6 +46,36 @@ class OrderQuery
         }
 
         return $orders;
+    }
+
+    /**
+     * Get normalized document summaries from all eligible providers.
+     *
+     * @param array $args
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getProvidersOrderSummaries(array $args = array())
+    {
+        if (! empty($args['limit']) && $args['limit'] == -1) {
+            $args['limit'] = apply_filters('wc_el_inv-list-orders-limit-max', 500);
+        }
+
+        $summaries = array();
+
+        foreach ($this->ordersProviders as $provider) {
+            if (! empty($args['provider']) && 'all' !== $args['provider']) {
+                if ($provider->name() !== $args['provider']) {
+                    continue;
+                }
+            }
+
+            foreach ($provider->getOrderSummaries($args) as $summary) {
+                $summaries[] = $summary;
+            }
+        }
+
+        return $summaries;
     }
 
     /**

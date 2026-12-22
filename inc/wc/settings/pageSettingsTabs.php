@@ -3,7 +3,6 @@
  * pageSettingsTabs.php
  *
  * @since      1.0.0
- * @package    ${NAMESPACE}
  * @author     alfiopiccione <alfio.piccione@gmail.com>
 
  * @license    http://opensource.org/licenses/gpl-2.0.php GPL v2
@@ -35,7 +34,7 @@ if ( ! \WcElectronInvoice\Functions\isWooCommerceActive() ) {
 }
 
 // Provider Integration
-$wcTabs['provider-integration'] = array(
+$wc_el_inv_wcTabs['provider-integration'] = array(
 	'header'     => array(
 		'<i class="dashicons dashicons-admin-plugins"></i>',
 		esc_html__( 'Checkout', WC_EL_INV_TEXTDOMAIN ),
@@ -44,6 +43,6 @@ $wcTabs['provider-integration'] = array(
 	'submit'     => true
 );
 
-add_filter( 'wc_el_inv-page_settings_tab', function ( $tabs ) use ( $wcTabs ) {
-    return \WcElectronInvoice\Functions\arrayInsertInPos($tabs, $wcTabs, 2);
+add_filter( 'wc_el_inv-page_settings_tab', function ( $tabs ) use ( $wc_el_inv_wcTabs ) {
+    return \WcElectronInvoice\Functions\arrayInsertInPos($tabs, $wc_el_inv_wcTabs, 2);
 }, 10, 1 );

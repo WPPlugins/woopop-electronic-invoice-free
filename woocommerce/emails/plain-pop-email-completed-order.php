@@ -1,6 +1,6 @@
 <?php
 /**
- * WooPOP Email plain completed order
+ * POP Email plain completed order
  *
  * @since       3.0.0
  * @author      alfiopiccione <alfio.piccione@gmail.com>
@@ -33,7 +33,7 @@ echo esc_html(wp_strip_all_tags($email_heading));
 echo "\n=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=-=\n\n";
 
 echo sprintf(esc_html__('Hi,', WC_EL_INV_TEXTDOMAIN)) . "\n\n";
-echo esc_html__('We have finished processing your order.', 'woocommerce') . "\n\n";
+echo esc_html__('We have finished processing your order.', WC_EL_INV_TEXTDOMAIN) . "\n\n";
 
 /**
  * Show user-defined additional content - this is set in each email's settings.
@@ -47,8 +47,10 @@ if ($additional_content) {
  * @hooked WC_Emails::customer_details() Shows customer details
  * @hooked WC_Emails::email_address() Shows email address
  */
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- required WooCommerce email template hook, not ours to prefix.
 do_action('woocommerce_email_customer_details', $order, $sent_to_admin, $plain_text, $email);
 
 echo "\n\n----------------------------------------\n\n";
 
+// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WooCommerce's own core filter for the email footer text option, not ours to prefix.
 echo wp_kses_post(apply_filters('woocommerce_email_footer_text', get_option('woocommerce_email_footer_text')));
